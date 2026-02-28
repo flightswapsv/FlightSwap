@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../features/auth/auth_service.dart';
 import 'home_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,11 +28,9 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-
               Image.asset('assets/images/logo.png', width: 80, height: 80),
               const SizedBox(height: 10),
 
-              /// Title
               const Text(
                 "CrewSwap",
                 style: TextStyle(
@@ -88,7 +87,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 24),
 
-              /// Login Button
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -101,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     elevation: 4,
                   ),
                   onPressed: () {
-                    print("Login pressed");
+                    Navigator.pushReplacement(context,MaterialPageRoute(builder: (context) => HomeScreen()));
                   },
                   child: const Text(
                     "Login",
@@ -112,16 +110,26 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 24),
 
-              /// Create Account
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
+                children: [
                   Text("Don’t have an Account? "),
-                  Text(
-                    "Create Account",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      decoration: TextDecoration.underline,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const RegisterScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      "Create Account",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        decoration: TextDecoration.underline,
+                        color: Color(0xFF2E4A6B),
+                      ),
                     ),
                   ),
                 ],
