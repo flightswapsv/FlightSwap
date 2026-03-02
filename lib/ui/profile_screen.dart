@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:future/ui/communications_screen.dart';
 import 'package:future/ui/home_screen.dart';
 import 'package:future/widgets/app_bottom_nav.dart';
+
+import 'confirmation_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -204,6 +207,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               context,
               MaterialPageRoute(
                 builder: (_) => const HomeScreen(),
+              ),
+            );
+          } else if (i == 2) {
+
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CommunicationsScreen(),
+              ),
+            );
+          }  else if (i == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ConfirmationScreen(),
               ),
             );
           } else {

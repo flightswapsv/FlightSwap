@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:future/ui/confirmation_screen.dart';
 import 'package:future/ui/profile_screen.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/flight_list_item.dart';
 import '../widgets/banner_toast.dart';
+import 'communications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,7 +23,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool showAddTrip = false;
 
-  // banners
   bool bannerVisible = false;
   String bannerText = "";
   Color bannerColor = Colors.green;
@@ -29,12 +30,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final searchCtrl = TextEditingController();
 
-  // Crew filters
   final crewFlightCtrl = TextEditingController();
   final destinationCtrl = TextEditingController();
   String crewType = "International";
 
-  // MyTrips add form
   final addFlightCtrl = TextEditingController();
   final addFromCtrl = TextEditingController();
   final addToCtrl = TextEditingController();
@@ -120,7 +119,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Top controls differ by tab
                 if (tabIndex == 0) _myTripsControls(deep),
                 if (tabIndex == 1) _browseControls(line),
                 if (tabIndex == 2) _crewControls(deep, line),
@@ -136,16 +134,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 80), // space for bottom nav + banner
+                const SizedBox(height: 80),
               ],
             ),
           ),
 
-          // banner bottom
           Positioned(
             left: 0,
             right: 0,
-            bottom: 76, // above nav
+            bottom: 76,
             child: BannerToast(
               text: bannerText,
               color: bannerColor,
@@ -162,6 +159,20 @@ class _HomeScreenState extends State<HomeScreen> {
               context,
               MaterialPageRoute(
                 builder: (_) => const ProfileScreen(),
+              ),
+            );
+          } else if (i == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CommunicationsScreen(),
+              ),
+            );
+          } else if (i == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ConfirmationScreen(),
               ),
             );
           } else {
@@ -279,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
           data: flights[i],
           expanded: expandedIndex == i,
           onToggle: () => _toggleExpand(i),
-          showDelete: isMyTrips && expandedIndex == i, // delete in my trips expanded
+          showDelete: isMyTrips && expandedIndex == i,
           onDelete: () {
             setState(() {
               flights.removeAt(i);
