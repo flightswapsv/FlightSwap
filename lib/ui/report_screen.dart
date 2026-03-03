@@ -26,7 +26,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0.6,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: deep),

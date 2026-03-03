@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 
 class SearchField extends StatelessWidget {
   final TextEditingController controller;
@@ -12,23 +13,32 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const line = Color(0xFF2B4EA1);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final border = isDark ? AppColors.lineDark : AppColors.lineLight;
+    final fill = isDark ? AppColors.surfaceDark2 : Colors.white;
+    final hintColor = isDark ? AppColors.textMutedDark : Colors.grey;
+    final textColor = isDark ? AppColors.textDark : AppColors.textLight;
 
     return SizedBox(
       height: 44,
       child: TextField(
         controller: controller,
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
           hintText: hint,
+          hintStyle: TextStyle(color: hintColor),
+          filled: true,
+          fillColor: fill,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: line),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: border),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: line, width: 1.4),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: border, width: 1.4),
           ),
         ),
       ),

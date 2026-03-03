@@ -90,12 +90,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const appBarColor = Color(0xFF3D5E86);
+    final appBarColor = Theme.of(context).colorScheme.primary;
     const deep = Color(0xFF1B2A41);
     const line = Color(0xFF2B4EA1);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: appBarColor,
         centerTitle: true,

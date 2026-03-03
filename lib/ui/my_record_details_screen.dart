@@ -9,9 +9,9 @@ class MyRecordDetailsScreen extends StatelessWidget {
     const deep = Color(0xFF1B2A41);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0.6,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: deep),

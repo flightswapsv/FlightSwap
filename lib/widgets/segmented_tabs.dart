@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 
 class SegmentedTabs extends StatelessWidget {
   final List<String> tabs;
@@ -14,11 +15,15 @@ class SegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const border = Color(0xFF1B2A41);
-    const selected = Color(0xFF1B2A41);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final border = isDark ? AppColors.lineDark : AppColors.deepLight;
+    final selectedBg = isDark ? AppColors.primaryDark : AppColors.deepLight;
+    final containerBg = isDark ? AppColors.surfaceDark2 : Colors.transparent;
 
     return Container(
       decoration: BoxDecoration(
+        color: containerBg,
         border: Border.all(color: border, width: 1),
         borderRadius: BorderRadius.circular(10),
       ),
@@ -31,7 +36,7 @@ class SegmentedTabs extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSel ? selected : Colors.transparent,
+                  color: isSel ? selectedBg : Colors.transparent,
                   borderRadius: BorderRadius.horizontal(
                     left: Radius.circular(i == 0 ? 10 : 0),
                     right: Radius.circular(i == tabs.length - 1 ? 10 : 0),
@@ -41,8 +46,10 @@ class SegmentedTabs extends StatelessWidget {
                   child: Text(
                     tabs[i],
                     style: TextStyle(
-                      color: isSel ? Colors.white : border,
-                      fontWeight: FontWeight.w600,
+                      color: isSel
+                          ? (isDark ? AppColors.textDark : Colors.white)
+                          : (isDark ? AppColors.textDark : AppColors.deepLight),
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),

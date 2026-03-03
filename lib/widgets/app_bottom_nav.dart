@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/app_theme.dart';
 
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -11,10 +12,6 @@ class AppBottomNav extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _bg = Color(0xFFE6E6E6);
-  static const _blue = Color(0xFF3C5A86);
-  static const _inactive = Color(0x993C5A86);
-
   void _handleTap(int i) {
     HapticFeedback.selectionClick();
     onTap(i);
@@ -22,21 +19,29 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final barBg = isDark ? AppColors.navBgDark : const Color(0xFFE6E6E6);
+    final pillBg = isDark ? AppColors.navPillDark : Colors.white;
+    final activeIcon = isDark ? AppColors.navIconActiveDark : const Color(0xFF3C5A86);
+    final inactiveIcon = isDark ? AppColors.navIconDark : const Color(0x993C5A86);
+    final pillText = isDark ? AppColors.navIconActiveDark : const Color(0xFF3C5A86);
+
     return SafeArea(
       top: false,
       child: Container(
-        color: Colors.white,
+        color: Colors.transparent,
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
         child: Container(
-          height: 64,
+          height: 62,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: _bg,
-            borderRadius: BorderRadius.circular(18),
+            color: barBg,
+            borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
-                blurRadius: 14,
-                offset: Offset(0, 7),
+                blurRadius: 12,
+                offset: Offset(0, 6),
                 color: Color(0x22000000),
               ),
             ],
@@ -44,38 +49,54 @@ class AppBottomNav extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _ProfileItem(
+              _PillOrIcon(
                 icon: Icons.person,
-                label: 'Profile',
+                label: "Profile",
                 selected: currentIndex == 0,
+                pillBg: pillBg,
+                pillText: pillText,
+                activeIcon: activeIcon,
+                inactiveIcon: inactiveIcon,
                 onTap: () => _handleTap(0),
               ),
-
-              _IconItem(
+              _PillOrIcon(
                 icon: Icons.flight,
-                label: 'Flight',
+                label: "Flight",
                 selected: currentIndex == 1,
+                pillBg: pillBg,
+                pillText: pillText,
+                activeIcon: activeIcon,
+                inactiveIcon: inactiveIcon,
                 onTap: () => _handleTap(1),
               ),
-
-              _IconItem(
+              _PillOrIcon(
                 icon: Icons.chat_bubble_outline,
-                label: 'Chat',
+                label: "Chat",
                 selected: currentIndex == 2,
+                pillBg: pillBg,
+                pillText: pillText,
+                activeIcon: activeIcon,
+                inactiveIcon: inactiveIcon,
                 onTap: () => _handleTap(2),
               ),
-
-              _IconItem(
+              _PillOrIcon(
                 icon: Icons.swap_horiz,
-                label: 'Swap',
+                label: "Confirm",
                 selected: currentIndex == 3,
+                pillBg: pillBg,
+                pillText: pillText,
+                activeIcon: activeIcon,
+                inactiveIcon: inactiveIcon,
                 onTap: () => _handleTap(3),
               ),
-
-              _IconItem(
+              _PillOrIcon(
                 icon: Icons.menu,
-                label: 'Menu',
+                label: "More",
                 selected: currentIndex == 4,
+                pillBg: pillBg,
+                pillText: pillText,
+                activeIcon: activeIcon,
+                inactiveIcon: inactiveIcon,
                 onTap: () => _handleTap(4),
               ),
             ],
@@ -86,108 +107,49 @@ class AppBottomNav extends StatelessWidget {
   }
 }
 
-class _ProfileItem extends StatelessWidget {
+class _PillOrIcon extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
+  final Color pillBg;
+  final Color pillText;
+  final Color activeIcon;
+  final Color inactiveIcon;
   final VoidCallback onTap;
 
-  const _ProfileItem({
+  const _PillOrIcon({
     required this.icon,
     required this.label,
     required this.selected,
+    required this.pillBg,
+    required this.pillText,
+    required this.activeIcon,
+    required this.inactiveIcon,
     required this.onTap,
   });
-
-  static const _blue = Color(0xFF3C5A86);
-  static const _inactive = Color(0x993C5A86);
 
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
       child: selected
           ? InkWell(
-        key: const ValueKey("profile_selected"),
+        key: ValueKey("${label}_pill"),
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: pillBg,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [
-              Icon(icon, color: _blue),
+              Icon(icon, color: activeIcon),
               const SizedBox(width: 8),
               Text(
                 label,
-                style: const TextStyle(
-                  color: _blue,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      )
-          : IconButton(
-        key: const ValueKey("profile_unselected"),
-        onPressed: onTap,
-        icon: const Icon(Icons.person, color: _inactive, size: 26),
-        splashRadius: 22,
-      ),
-    );
-  }
-}
-
-class _IconItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _IconItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  static const _blue = Color(0xFF3C5A86);
-  static const _inactive = Color(0x993C5A86);
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
-      child: selected
-          ? InkWell(
-        key: ValueKey(label),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: _blue),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: _blue,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: TextStyle(color: pillText, fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -196,7 +158,7 @@ class _IconItem extends StatelessWidget {
           : IconButton(
         key: ValueKey("${label}_icon"),
         onPressed: onTap,
-        icon: Icon(icon, color: _inactive, size: 26),
+        icon: Icon(icon, color: inactiveIcon, size: 26),
         splashRadius: 22,
       ),
     );

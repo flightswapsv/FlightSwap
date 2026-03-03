@@ -32,7 +32,7 @@ class ReportChips extends StatelessWidget {
             ),
             selected: isSel,
             selectedColor: deep,
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             side: const BorderSide(color: line),
             onSelected: (_) => onChanged(v),
           ),

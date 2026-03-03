@@ -4,6 +4,10 @@ import 'package:future/ui/splash_screen.dart';
 import 'core/api_client.dart';
 import 'features/notifications/notification_service.dart';
 import 'ui/login_screen.dart';
+import 'core/app_theme.dart';
+import 'core/theme_controller.dart';
+
+final themeController = ThemeController();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,9 +24,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: SplashScreen(),
+    return AnimatedBuilder(
+      animation: themeController,
+      builder: (_, __) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeController.mode,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

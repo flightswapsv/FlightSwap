@@ -34,7 +34,7 @@ class _CommunicationsScreenState extends State<CommunicationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const appBarColor = Color(0xFF3D5E86);
+    final appBarColor = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
       appBar: AppBar(
@@ -92,9 +92,9 @@ class _CommunicationsScreenState extends State<CommunicationsScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(
                         children: [
-                          const CircleAvatar(
+                          CircleAvatar(
                             radius: 28,
-                            backgroundColor: Color(0xFF3D5E86),
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                           ),
                           const SizedBox(width: 12),
                           Expanded(

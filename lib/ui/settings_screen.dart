@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../main.dart';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const appBarColor = Color(0xFF3D5E86);
+    final appBarColor = Theme.of(context).colorScheme.primary;
     const line = Color(0xFFE6E6E6);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: appBarColor,
         centerTitle: true,
@@ -26,7 +28,9 @@ class SettingsScreen extends StatelessWidget {
         children: [
           _row(title: "Language", onTap: () {}),
           const Divider(height: 1, color: line),
-          _row(title: "Mode", onTap: () {}),
+          _row(title: "Mode", onTap: () {
+            themeController.toggle();
+          }),
           const Divider(height: 1, color: line),
           _row(title: "About App", onTap: () {}),
           const Divider(height: 1, color: line),

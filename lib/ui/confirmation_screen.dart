@@ -74,12 +74,12 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const appBarColor = Color(0xFF3D5E86);
+    final appBarColor = Theme.of(context).colorScheme.primary;
     const line = Color(0xFF2B4EA1);
     const deep = Color(0xFF1B2A41);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: appBarColor,
         centerTitle: true,
