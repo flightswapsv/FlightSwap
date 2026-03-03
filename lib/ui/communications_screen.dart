@@ -4,6 +4,7 @@ import '../widgets/search_field.dart';
 import 'chat_screen.dart';
 import 'confirmation_screen.dart';
 import 'home_screen.dart';
+import 'more_screen.dart';
 import 'profile_screen.dart';
 
 class CommunicationsScreen extends StatefulWidget {
@@ -181,6 +182,13 @@ class _CommunicationsScreenState extends State<CommunicationsScreen> {
                 builder: (_) => const ConfirmationScreen(),
               ),
             );
+          }
+          if (i == 4) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const MoreScreen()),
+            );
+            return;
           }
         },
       ),

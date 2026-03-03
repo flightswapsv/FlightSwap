@@ -82,7 +82,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
 
-                  /// Logo
                   Image.asset(
                     'assets/images/logo.png',
                     width: 80,

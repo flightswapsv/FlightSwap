@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:future/ui/profile_screen.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/search_field.dart';
 import '../widgets/flight_list_item.dart';
+import 'communications_screen.dart';
+import 'home_screen.dart';
+import 'more_screen.dart';
 
 class ConfirmationScreen extends StatefulWidget {
   const ConfirmationScreen({super.key});
@@ -62,7 +66,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         return;
       }
 
-      // لو الاتنين موجودين: استبدل bottom
       selectedBottom = i;
     });
   }
@@ -81,7 +84,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         backgroundColor: appBarColor,
         centerTitle: true,
         title: Text(
-          tabIndex == 1 ? "Communications" : "Confirmation",
+          "Confirmation",
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
       ),
@@ -89,7 +92,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
         child: Column(
           children: [
-            // Tabs Sent / Recive
             SegmentedTabs(
               tabs: const ["Sent", "Recive"],
               selectedIndex: tabIndex,
@@ -104,7 +106,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Search row
             Row(
               children: [
                 Expanded(child: SearchField(controller: searchCtrl, hint: "Search")),
@@ -134,7 +135,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                           onTap: () => _selectForSwap(i),
                           child: Column(
                             children: [
-                              // Header line (نفس flight item)
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 child: _rowHeader(
@@ -146,7 +146,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                               ),
                               const Divider(height: 1, color: line),
 
-                              // Expanded details
                               AnimatedCrossFade(
                                 duration: const Duration(milliseconds: 200),
                                 crossFadeState: expandedIndex == i
@@ -165,7 +164,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                     },
                   ),
 
-                  // Swap overlay (بين اختيارين)
                   if (_canSwap)
                     Positioned(
                       left: 0,
@@ -185,7 +183,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               onPressed: () {
-                                // هنا منطق السواب الحقيقي لاحقًا
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text("Swap done (UI فقط)")),
                                 );
@@ -208,19 +205,52 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         ),
       ),
 
-      // Bottom nav
       bottomNavigationBar: AppBottomNav(
         currentIndex: bottomIndex,
         onTap: (i) {
-          setState(() => bottomIndex = i);
-          // اربط التنقل بنفس طريقتك (pushReplacement) لو محتاج:
-          // 0 Profile, 1 Flight, 2 Chat, 3 Confirmation, 4 Menu
+          if (i == bottomIndex) return;
+
+          if (i == 0) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
+            return;
+          }
+
+          if (i == 1) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const HomeScreen()),
+            );
+            return;
+          }
+
+          if (i == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const CommunicationsScreen()),
+            );
+            return;
+          }
+
+          if (i == 3) {
+            // أنت بالفعل في Confirmation
+            setState(() => bottomIndex = 3);
+            return;
+          }
+
+          if (i == 4) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const MoreScreen()),
+            );
+            return;
+          }
         },
       ),
     );
   }
-
-  // ===== UI parts =====
 
   Widget _iconBox(IconData icon, Color border, VoidCallback onTap) {
     return InkWell(
@@ -239,7 +269,6 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   }
 
   Widget _statusIcon(int i) {
-    // زي ألوان الصح في الصور (رمادي/برتقالي/أخضر/أحمر)
     final mod = i % 5;
     Color c;
     if (mod == 0) c = Colors.grey;

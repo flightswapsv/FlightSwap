@@ -4,6 +4,7 @@ import 'package:future/ui/home_screen.dart';
 import 'package:future/widgets/app_bottom_nav.dart';
 
 import 'confirmation_screen.dart';
+import 'more_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,7 +18,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _handleNavTap(int index) {
     setState(() => _navIndex = index);
-    // TODO: اربط الصفحات لاحقاً حسب الـindex
   }
 
   @override
@@ -48,7 +48,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -118,7 +117,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const SizedBox(height: 16),
 
-              // Info Card
               Container(
                 decoration: BoxDecoration(
                   color: cardBg,
@@ -173,7 +171,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const SizedBox(height: 18),
 
-              // Logout
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -224,6 +221,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 builder: (_) => const ConfirmationScreen(),
               ),
             );
+          } else if (i == 4) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const MoreScreen()),
+            );
+            return;
           } else {
             setState(() => _navIndex = i);
           }

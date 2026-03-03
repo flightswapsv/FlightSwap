@@ -52,7 +52,6 @@ class _ReportScreenState extends State<ReportScreen> {
             PrimaryButton(
               text: "Send report",
               onTap: () {
-                // TODO: integrate API
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text("Report sent: $_reason")),
                 );

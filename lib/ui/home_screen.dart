@@ -7,6 +7,7 @@ import '../widgets/segmented_tabs.dart';
 import '../widgets/flight_list_item.dart';
 import '../widgets/banner_toast.dart';
 import 'communications_screen.dart';
+import 'more_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -175,6 +176,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => const ConfirmationScreen(),
               ),
             );
+          } else if (i == 4) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const MoreScreen()),
+            );
+            return;
           } else {
             setState(() => bottomIndex = i);
           }
