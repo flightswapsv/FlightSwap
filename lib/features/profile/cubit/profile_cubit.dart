@@ -1,0 +1,123 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../../auth/cubit/auth_cubit.dart';
+import '../data/repositories/profile_repository.dart';
+import 'profile_state.dart';
+
+class ProfileCubit extends Cubit<ProfileState> {
+  ProfileCubit({
+    required ProfileRepository repository,
+    required AuthCubit authCubit,
+  }) : _repository = repository,
+       _authCubit = authCubit,
+       super(const ProfileState());
+
+  final ProfileRepository _repository;
+  final AuthCubit _authCubit;
+
+  Future<void> load() async {
+    emit(
+      state.copyWith(
+        user: _repository.currentUser,
+        isLoading: true,
+        clearError: true,
+      ),
+    );
+
+    try {
+      final user = await _repository.fetchCurrentUser();
+      emit(state.copyWith(user: user, isLoading: false, clearError: true));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          user: _repository.currentUser,
+          isLoading: false,
+          error: errorMessageFrom(e),
+        ),
+      );
+    }
+  }
+
+  void toggleEditing(String field) {
+    final editing = Set<String>.from(state.editingFields);
+
+    if (editing.contains(field)) {
+      editing.remove(field);
+    } else {
+      editing.add(field);
+    }
+
+    emit(state.copyWith(editingFields: editing, clearError: true));
+  }
+
+  Future<void> saveField({required String key, required dynamic value}) async {
+    final saving = Set<String>.from(state.savingFields)..add(key);
+
+    emit(state.copyWith(savingFields: saving, clearError: true));
+
+    try {
+      final user = await _repository.updateSingleField(key: key, value: value);
+
+      final editing = Set<String>.from(state.editingFields)..remove(key);
+      final updatedSaving = Set<String>.from(state.savingFields)..remove(key);
+
+      await _authCubit.updateCurrentUser(user);
+
+      emit(
+        state.copyWith(
+          user: user,
+          editingFields: editing,
+          savingFields: updatedSaving,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      final updatedSaving = Set<String>.from(state.savingFields)..remove(key);
+
+      emit(
+        state.copyWith(savingFields: updatedSaving, error: errorMessageFrom(e)),
+      );
+    }
+  }
+
+  Future<void> updateVisibility({
+    bool? profileVisible,
+    bool? phoneVisible,
+  }) async {
+    final savingField = profileVisible != null
+        ? 'profile_visible'
+        : 'phone_visible';
+
+    final saving = Set<String>.from(state.savingFields)..add(savingField);
+
+    emit(state.copyWith(savingFields: saving, clearError: true));
+
+    try {
+      final user = await _repository.updateVisibility(
+        profileVisible: profileVisible,
+        phoneVisible: phoneVisible,
+      );
+
+      final updatedSaving = Set<String>.from(state.savingFields)
+        ..remove(savingField);
+
+      await _authCubit.updateCurrentUser(user);
+
+      emit(
+        state.copyWith(
+          user: user,
+          savingFields: updatedSaving,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      final updatedSaving = Set<String>.from(state.savingFields)
+        ..remove(savingField);
+
+      emit(
+        state.copyWith(savingFields: updatedSaving, error: errorMessageFrom(e)),
+      );
+    }
+  }
+}

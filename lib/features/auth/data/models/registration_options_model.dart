@@ -1,0 +1,78 @@
+import '../../../../core/network/response_parser.dart';
+
+class RegistrationOption {
+  const RegistrationOption({required this.id, required this.label});
+
+  final int id;
+  final String label;
+}
+
+class RegistrationOptionsData {
+  const RegistrationOptionsData({
+    this.airlines = const [],
+    this.positions = const [],
+    this.planeTypes = const [],
+  });
+
+  final List<RegistrationOption> airlines;
+  final List<RegistrationOption> positions;
+  final List<RegistrationOption> planeTypes;
+
+  factory RegistrationOptionsData.fromJson(Map<String, dynamic> json) {
+    final data = ResponseParser.dataMap(json);
+
+    return RegistrationOptionsData(
+      airlines: _parseOptions(
+        data['airlines'],
+        (item) => _formatAirlineLabel(item),
+      ),
+      positions: _parseOptions(
+        data['positions'],
+        (item) => ResponseParser.string(item['name']),
+      ),
+      planeTypes: _parseOptions(
+        data['plane_types'],
+        (item) => _formatPlaneTypeLabel(item),
+      ),
+    );
+  }
+
+  RegistrationOptionsData mergeWith(RegistrationOptionsData next) {
+    return RegistrationOptionsData(
+      airlines: next.airlines.isEmpty ? airlines : next.airlines,
+      positions: next.positions.isEmpty ? positions : next.positions,
+      planeTypes: next.planeTypes.isEmpty ? planeTypes : next.planeTypes,
+    );
+  }
+
+  static List<RegistrationOption> _parseOptions(
+    dynamic raw,
+    String Function(Map<String, dynamic> item) labelBuilder,
+  ) {
+    return ResponseParser.asMapList(raw)
+        .map(
+          (item) => RegistrationOption(
+            id: ResponseParser.toInt(item['id']),
+            label: labelBuilder(item),
+          ),
+        )
+        .where((item) => item.id > 0 && item.label.isNotEmpty)
+        .toList();
+  }
+
+  static String _formatAirlineLabel(Map<String, dynamic> item) {
+    final name = ResponseParser.string(item['name']);
+    final code = ResponseParser.string(item['iata_code']);
+    if (name.isEmpty) return code;
+    if (code.isEmpty) return name;
+    return '$name ($code)';
+  }
+
+  static String _formatPlaneTypeLabel(Map<String, dynamic> item) {
+    final name = ResponseParser.string(item['name']);
+    final manufacturer = ResponseParser.string(item['manufacturer']);
+    if (name.isEmpty) return manufacturer;
+    if (manufacturer.isEmpty) return name;
+    return '$name - $manufacturer';
+  }
+}

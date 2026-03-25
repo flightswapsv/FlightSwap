@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "562917723042",
+    "project_id": "flight-74000",
+    "storage_bucket": "flight-74000.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:562917723042:android:3e1b85c63569cea4fd80fb",
+        "android_client_info": {
+          "package_name": "io.flightswap"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "562917723042-557u6fsatmafb7iuijcvvd5mgjbfck6e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6YKu3VBv4I_4ef49kk0SG39D4tOInvQQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "562917723042-557u6fsatmafb7iuijcvvd5mgjbfck6e.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "562917723042-ogiamgogf54damuot2cuk4hptlrmiuh7.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "io.flightswap"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
