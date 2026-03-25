@@ -1,6 +1,6 @@
-# future
+# crew_swap
 
-A new Flutter project.
+A new Crew Swap project
 
 ## Getting Started
 
