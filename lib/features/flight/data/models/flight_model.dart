@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 
 class FlightModel extends Equatable {
   const FlightModel({
     required this.id,
+    required this.publishedTripId,
     required this.flightNumber,
     required this.departure,
     required this.arrival,
@@ -15,6 +18,7 @@ class FlightModel extends Equatable {
   });
 
   final int id;
+  final int publishedTripId;
   final String flightNumber;
   final String departure;
   final String arrival;
@@ -25,9 +29,10 @@ class FlightModel extends Equatable {
   final String? lo;
   final String? notes;
 
-  String get departureCode => departure.isEmpty ? '---' : departure;
-  String get arrivalCode => arrival.isEmpty ? '---' : arrival;
+  String get departureCode => _normalizeAirportCode(departure, fallback: '---');
+  String get arrivalCode => _normalizeAirportCode(arrival, fallback: 'OFF');
   String get dateLabel => date.isEmpty ? '' : date;
+  int get effectiveTripId => publishedTripId == 0 ? id : publishedTripId;
   String get displayReportTime =>
       reportTime?.isNotEmpty == true ? reportTime! : '19:50';
   String get displayLegs => '${legs ?? 10} legs';
@@ -36,6 +41,15 @@ class FlightModel extends Equatable {
 
   factory FlightModel.fromJson(Map<String, dynamic> json) {
     final trip = _readPrimaryTrip(json);
+    final rowId = _toInt(
+      json['id'] ??
+          json['swap_id'] ??
+          json['request_id'] ??
+          json['history_id'] ??
+          json['trip_id'] ??
+          json['published_trip_id'],
+    );
+    final publishedTripId = _extractPublishedTripId(json, fallback: rowId);
 
     String readString(List<String> keys) {
       for (final key in keys) {
@@ -47,8 +61,22 @@ class FlightModel extends Equatable {
       return '';
     }
 
+    final resolvedDate = readString([
+      'date',
+      'flight_date',
+      'departure_date',
+      'requested_date',
+      'offer_date',
+      'ask_date',
+      'from_date',
+      'to_date',
+      'trip_date',
+      'travel_date',
+    ]);
+
     return FlightModel(
-      id: _toInt(trip['id'] ?? json['id']),
+      id: rowId == 0 ? publishedTripId : rowId,
+      publishedTripId: publishedTripId,
       flightNumber: readString([
         'flight_number',
         'flightNo',
@@ -73,12 +101,20 @@ class FlightModel extends Equatable {
         'requested_month',
         'to_month',
       ]),
-      date: readString([
-        'date',
-        'flight_date',
-        'departure_date',
-        'requested_date',
-      ]),
+      date: resolvedDate.isNotEmpty
+          ? resolvedDate
+          : _findFirstString(json, const [
+              'date',
+              'flight_date',
+              'departure_date',
+              'requested_date',
+              'offer_date',
+              'ask_date',
+              'from_date',
+              'to_date',
+              'trip_date',
+              'travel_date',
+            ]),
       reportTime: readString(['report_time', 'reportTime']),
       legs: _toNullableInt(trip['legs'] ?? json['legs']),
       flyType: readString(['fly_type', 'type']),
@@ -88,13 +124,123 @@ class FlightModel extends Equatable {
   }
 
   static Map<String, dynamic> _readPrimaryTrip(Map<String, dynamic> json) {
-    for (final key in ['trip', 'published_trip', 'requester_trip', 'flight']) {
-      final value = json[key];
-      if (value is Map) {
-        return Map<String, dynamic>.from(value);
+    Map<String, dynamic> current = Map<String, dynamic>.from(json);
+
+    for (var depth = 0; depth < 6; depth++) {
+      if (_looksLikeTrip(current)) {
+        return current;
+      }
+
+      Map<String, dynamic>? next;
+      for (final key in const [
+        'trip',
+        'published_trip',
+        'requester_trip',
+        'flight',
+        'trip_data',
+        'publishedTrip',
+        'requesterTrip',
+      ]) {
+        final candidate = _asMap(current[key]);
+        if (candidate != null && candidate.isNotEmpty) {
+          next = candidate;
+          break;
+        }
+      }
+
+      if (next == null) break;
+      current = next;
+    }
+
+    return current;
+  }
+
+  static int _extractPublishedTripId(
+    Map<String, dynamic> json, {
+    required int fallback,
+  }) {
+    final direct = _firstNonZero([
+      json['published_trip_id'],
+      json['user_trip_id'],
+      json['trip_id'],
+    ]);
+    if (direct != 0) return direct;
+
+    final nestedSpecific = _findFirstInt(json, const [
+      'published_trip_id',
+      'user_trip_id',
+      'trip_id',
+    ]);
+    if (nestedSpecific != 0) return nestedSpecific;
+
+    for (final key in const [
+      'published_trip',
+      'trip',
+      'requester_trip',
+      'publishedTrip',
+      'requesterTrip',
+      'trip_data',
+    ]) {
+      final candidate = _asMap(json[key]);
+      if (candidate == null || candidate.isEmpty) continue;
+
+      final nested = _firstNonZero([
+        candidate['id'],
+        candidate['trip_id'],
+        candidate['published_trip_id'],
+        candidate['user_trip_id'],
+      ]);
+      if (nested != 0) return nested;
+    }
+
+    if (_looksLikeTrip(json)) {
+      final rootTripId = _firstNonZero([
+        json['id'],
+        json['trip_id'],
+        json['published_trip_id'],
+        json['user_trip_id'],
+      ]);
+      if (rootTripId != 0) return rootTripId;
+    }
+
+    return fallback;
+  }
+
+  static bool _looksLikeTrip(Map<String, dynamic> value) {
+    const tripKeys = <String>{
+      'flight_number',
+      'departure',
+      'arrival',
+      'date',
+      'flight_date',
+      'departure_airport',
+      'arrival_airport',
+      'from_month',
+      'to_month',
+      'offer_month',
+      'ask_month',
+      'requested_month',
+      'employee_id',
+    };
+
+    for (final key in tripKeys) {
+      if (value.containsKey(key)) return true;
+    }
+    return false;
+  }
+
+  static Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String) {
+      final raw = value.trim();
+      if (raw.startsWith('{') || raw.startsWith('[')) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) return Map<String, dynamic>.from(decoded);
+        } catch (_) {}
       }
     }
-    return json;
+    return null;
   }
 
   static int _toInt(dynamic value) {
@@ -110,9 +256,89 @@ class FlightModel extends Equatable {
     return int.tryParse(value.toString());
   }
 
+  static int _firstNonZero(List<dynamic> values) {
+    for (final value in values) {
+      final parsed = _toInt(value);
+      if (parsed != 0) return parsed;
+    }
+    return 0;
+  }
+
+  static String _normalizeAirportCode(
+    String value, {
+    required String fallback,
+  }) {
+    final normalized = value.trim().toUpperCase();
+    if (normalized.isEmpty) return fallback;
+    if ({'OFF', 'OFF DAY', 'DAY OFF', 'OFFDAY'}.contains(normalized)) {
+      return 'OFF';
+    }
+    return normalized;
+  }
+
+  static String _findFirstString(
+    dynamic node,
+    List<String> keys, {
+    int depth = 0,
+  }) {
+    if (node == null || depth > 8) return '';
+
+    if (node is Map) {
+      final map = Map<String, dynamic>.from(node);
+
+      for (final key in keys) {
+        final value = map[key];
+        final text = value?.toString().trim() ?? '';
+        if (text.isNotEmpty) return text;
+      }
+
+      for (final value in map.values) {
+        final nested = _findFirstString(value, keys, depth: depth + 1);
+        if (nested.isNotEmpty) return nested;
+      }
+    }
+
+    if (node is List) {
+      for (final value in node) {
+        final nested = _findFirstString(value, keys, depth: depth + 1);
+        if (nested.isNotEmpty) return nested;
+      }
+    }
+
+    return '';
+  }
+
+  static int _findFirstInt(dynamic node, List<String> keys, {int depth = 0}) {
+    if (node == null || depth > 8) return 0;
+
+    if (node is Map) {
+      final map = Map<String, dynamic>.from(node);
+
+      for (final key in keys) {
+        final parsed = _toInt(map[key]);
+        if (parsed != 0) return parsed;
+      }
+
+      for (final value in map.values) {
+        final nested = _findFirstInt(value, keys, depth: depth + 1);
+        if (nested != 0) return nested;
+      }
+    }
+
+    if (node is List) {
+      for (final value in node) {
+        final nested = _findFirstInt(value, keys, depth: depth + 1);
+        if (nested != 0) return nested;
+      }
+    }
+
+    return 0;
+  }
+
   @override
   List<Object?> get props => [
     id,
+    publishedTripId,
     flightNumber,
     departure,
     arrival,

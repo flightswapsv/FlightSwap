@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -38,7 +39,7 @@ class CustomTextField extends StatelessWidget {
       textInputAction: textInputAction,
       style: TextStyle(
         color: isDark ? AppColors.darkText : AppColors.lightText,
-        fontSize: 15,
+        fontSize: AppFonts.s15,
       ),
       onFieldSubmitted: (_) => onSubmitted?.call(),
       decoration: InputDecoration(

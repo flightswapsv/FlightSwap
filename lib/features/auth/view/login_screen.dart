@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
@@ -52,7 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       showAppErrorSnackBar(
         context,
-        errorMessageFrom(e, fallback: 'Could not open registration right now'),
+        errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotOpenRegistrationRightNow'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -74,7 +79,10 @@ class _LoginScreenState extends State<LoginScreen> {
             }
 
             if (state.status == AuthStatus.error) {
-              showAppErrorSnackBar(context, state.message ?? 'Login failed');
+              showAppErrorSnackBar(
+                context,
+                state.message ?? context.tr('loginFailed'),
+              );
             }
           },
           builder: (context, state) {
@@ -94,9 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 28),
                     Text(
-                      'FlightSwap',
+                      context.tr('appName'),
                       style: TextStyle(
-                        fontSize: 34,
+                        fontSize: AppFonts.s34,
                         fontWeight: FontWeight.w400,
                         color: isDark ? AppColors.darkText : AppColors.primary,
                       ),
@@ -104,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 42),
                     CustomTextField(
                       controller: emailController,
-                      hintText: 'Email',
+                      hintText: context.tr('email'),
                       enabled: !isBusy,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
@@ -113,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     CustomTextField(
                       controller: passwordController,
-                      hintText: 'Password',
+                      hintText: context.tr('password'),
                       enabled: !isBusy,
                       obscureText: obscurePassword,
                       textInputAction: TextInputAction.done,
@@ -136,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     CustomButton(
-                      text: 'Sing In',
+                      text: context.tr('signIn'),
                       isLoading: isAuthLoading,
                       onPressed: isBusy ? null : _submit,
                     ),
@@ -145,9 +153,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          "Don’t have an Account? ",
+                          '${context.tr('dontHaveAccount')} ',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppFonts.s14,
                             color: isDark
                                 ? AppColors.darkText
                                 : AppColors.primary,
@@ -156,11 +164,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         GestureDetector(
                           onTap: isBusy ? null : _openRegister,
                           child: Text(
-                            'Create Account',
+                            context.tr('createAccount'),
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppFonts.s14,
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
+                              decorationColor: isDark ? AppColors.darkText : AppColors.primary,
                               color: isDark
                                   ? AppColors.darkText
                                   : AppColors.primary,
@@ -181,9 +190,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Preparing registration...',
+                            context.tr('preparingRegistration'),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFonts.s13,
                               color: isDark
                                   ? AppColors.darkText
                                   : AppColors.primary,

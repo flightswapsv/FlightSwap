@@ -59,25 +59,23 @@ class ChatRemoteDataSource {
     }
   }
 
-  Future<Map<String, dynamic>> reportUser({
-    required int reportedUserId,
-    required String reason,
-    String? details,
-  }) async {
-    final response = await _client.post(
-      ApiEndpoints.reportUser,
-      data: {
-        'reported_user_id': reportedUserId,
-        'reason': reason,
-        if (details != null && details.trim().isNotEmpty) 'details': details,
-      },
-    );
-    return ResponseParser.asMap(response.data);
-  }
-
   Future<Map<String, dynamic>> getUser(int userId) async {
     final response = await _client.get(ApiEndpoints.userDetails(userId));
     return ResponseParser.asMap(response.data);
+  }
+
+  Future<List<Map<String, dynamic>>> getUsers({
+    String? search,
+    String? status,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.users,
+      queryParameters: {
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
+      },
+    );
+    return ResponseParser.dataList(response.data);
   }
 
   Future<Response<dynamic>> _getWithFallback({

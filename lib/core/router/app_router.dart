@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/auth/cubit/auth_cubit.dart';
+import '../../features/auth/cubit/auth_state.dart';
 
 import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/auth/data/models/registration_options_model.dart';
@@ -10,25 +15,30 @@ import '../../features/chat/data/models/conversation_model.dart';
 import '../../features/chat/view/chat_screen.dart';
 import '../../features/chat/view/chat_user_profile_screen.dart';
 import '../../features/chat/view/conversations_screen.dart';
-import '../../features/chat/view/report_user_screen.dart';
 import '../../features/flight/view/flight_screen.dart';
 import '../../features/history/view/history_screen.dart';
 import '../../features/more/language/view/language_screen.dart';
 import '../../features/more/reports/view/reports_screen.dart';
+import '../../features/more/reports/view/report_user_screen.dart';
 import '../../features/more/settings/view/settings_screen.dart';
 import '../../features/more/support/view/support_screen.dart';
 import '../../features/more/vacation/view/vacation_screen.dart';
 import '../../features/more/view/more_screen.dart';
 import '../../features/profile/view/profile_screen.dart';
+import '../../features/splash/view/splash_screen.dart';
 import 'route_names.dart';
 
 class AppRouter {
-  AppRouter(this.authRepository);
+  AppRouter(this.authRepository, this.authCubit);
   final AuthRepository authRepository;
+  final AuthCubit authCubit;
 
   late final GoRouter router = GoRouter(
-    initialLocation: RouteNames.login,
+    initialLocation: RouteNames.splash,
+    refreshListenable: _GoRouterRefreshStream(authCubit.stream),
     redirect: (_, state) {
+      if (state.matchedLocation == RouteNames.splash) return null;
+
       final loggedIn = authRepository.hasToken;
       final authRoutes = {
         RouteNames.login,
@@ -41,6 +51,10 @@ class AppRouter {
       return null;
     },
     routes: [
+      GoRoute(
+        path: RouteNames.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: RouteNames.login,
         builder: (context, state) => const LoginScreen(),
@@ -65,13 +79,50 @@ class AppRouter {
           return VerifyOtpScreen(target: target);
         },
       ),
-      GoRoute(
-        path: RouteNames.profile,
-        builder: (context, state) => const ProfileScreen(),
-      ),
-      GoRoute(
-        path: RouteNames.flight,
-        builder: (context, state) => const FlightScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => navigationShell,
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.flight,
+                builder: (context, state) => const FlightScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.chatConversation,
+                builder: (context, state) => const ConversationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.history,
+                builder: (context, state) => const HistoryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.more,
+                builder: (context, state) => const MoreScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: RouteNames.chat,
@@ -82,10 +133,6 @@ class AppRouter {
         ),
       ),
       GoRoute(
-        path: RouteNames.chatConversation,
-        builder: (context, state) => const ConversationsScreen(),
-      ),
-      GoRoute(
         path: RouteNames.chatUserProfile,
         builder: (context, state) => ChatUserProfileScreen(
           conversation: state.extra is ConversationModel
@@ -94,18 +141,10 @@ class AppRouter {
         ),
       ),
       GoRoute(
-        path: RouteNames.chatReport,
+        path: RouteNames.reportUser,
         builder: (context, state) => ReportUserScreen(
           user: state.extra is UserModel ? state.extra as UserModel : null,
         ),
-      ),
-      GoRoute(
-        path: RouteNames.history,
-        builder: (context, state) => const HistoryScreen(),
-      ),
-      GoRoute(
-        path: RouteNames.more,
-        builder: (context, state) => const MoreScreen(),
       ),
       GoRoute(
         path: RouteNames.moreVacation,
@@ -129,4 +168,19 @@ class AppRouter {
       ),
     ],
   );
+}
+
+class _GoRouterRefreshStream extends ChangeNotifier {
+  _GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
 }

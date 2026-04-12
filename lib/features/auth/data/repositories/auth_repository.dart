@@ -1,6 +1,7 @@
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 
 import '../datasources/auth_remote_data_source.dart';
+import '../models/registration_options_model.dart';
 import '../models/user_model.dart';
 
 class AuthRepository {
@@ -8,14 +9,29 @@ class AuthRepository {
 
   final AuthRemoteDataSource _remote;
 
-  String? get token => HydratedBloc.storage.read('session_token') as String?;
+  String? get token {
+    try {
+      final value = HydratedBloc.storage.read('session_token');
+      if (value == null) return null;
+      final text = value.toString().trim();
+      return text.isEmpty ? null : text;
+    } catch (_) {
+      return null;
+    }
+  }
 
   bool get hasToken => token != null && token!.isNotEmpty;
 
   UserModel? get currentUser {
-    final json = HydratedBloc.storage.read('session_user');
-    if (json is Map) {
-      return UserModel.fromJson(Map<String, dynamic>.from(json));
+    try {
+      final json = HydratedBloc.storage.read('session_user');
+      if (json is Map) {
+        return UserModel.fromJson(Map<String, dynamic>.from(json));
+      }
+    } catch (_) {
+      try {
+        HydratedBloc.storage.delete('session_user');
+      } catch (_) {}
     }
     return null;
   }
@@ -46,6 +62,10 @@ class AuthRepository {
 
   Future<Map<String, dynamic>> resendOtp({required int userId}) {
     return _remote.resendOtp(userId: userId);
+  }
+
+  Future<RegistrationOptionsData> getRegistrationOptions({int? airlineId}) {
+    return _remote.getRegistrationOptions(airlineId: airlineId);
   }
 
   Future<void> persistSession(UserModel user) async {

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_snackbar.dart';
-import '../../auth/data/models/user_model.dart';
-import '../../auth/data/repositories/auth_repository.dart';
-import '../data/repositories/chat_repository.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/models/user_model.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
+import '../data/repositories/reports_repository.dart';
 
 class ReportUserScreen extends StatefulWidget {
   const ReportUserScreen({super.key, this.user});
@@ -23,12 +25,12 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
   String _selectedReason = 'spam';
   bool _submitting = false;
 
-  late final ChatRepository _repository;
+  late final ReportsRepository _repository;
 
   @override
   void initState() {
     super.initState();
-    _repository = ChatRepository(context.read<AuthRepository>());
+    _repository = ReportsRepository(context.read<AuthRepository>());
   }
 
   @override
@@ -44,21 +46,21 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
     setState(() => _submitting = true);
 
     try {
-      await _repository.reportUser(
+      await _repository.submitReport(
         reportedUserId: user.id,
         reason: _selectedReason,
         details: _controller.text.trim(),
       );
       if (!mounted) return;
 
-      showAppSuccessSnackBar(context, 'Report was sent');
+      showAppSuccessSnackBar(context, context.tr('reportWasSent'));
       context.pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       showAppErrorSnackBar(
         context,
-        errorMessageFrom(e, fallback: 'Could not send report'),
+        errorMessageFrom(e, fallback: context.tr('couldNotSendReport')),
       );
       return;
     }
@@ -87,7 +89,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
           icon: Icon(Icons.arrow_back_ios_new, color: titleColor, size: 18),
         ),
         centerTitle: true,
-        title: Text('Report', style: TextStyle(color: titleColor)),
+        title: Text(context.tr('report'), style: TextStyle(color: titleColor)),
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(28, 120, 28, 20),
@@ -97,7 +99,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(
-                  'Reporting ${widget.user!.fullName}',
+                  context.tr('reportingUser', {'name': widget.user!.fullName}),
                   style: TextStyle(
                     color: titleColor,
                     fontWeight: FontWeight.w700,
@@ -119,15 +121,15 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
                 controller: _controller,
                 maxLines: null,
                 expands: true,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-                decoration: const InputDecoration(
-                  hintText: 'Write details',
-                  hintStyle: TextStyle(
+                style: const TextStyle(color: Colors.white, fontSize: AppFonts.s16),
+                decoration: InputDecoration(
+                  hintText: context.tr('writeDetails'),
+                  hintStyle: const TextStyle(
                     color: Color(0xFFD4D9E2),
                     fontWeight: FontWeight.w600,
                   ),
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.all(14),
+                  contentPadding: const EdgeInsets.all(14),
                 ),
               ),
             ),
@@ -136,7 +138,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
               children: [
                 Expanded(
                   child: _ReasonChip(
-                    label: 'Spam',
+                    label: context.tr('spam'),
                     selected: _selectedReason == 'spam',
                     onTap: () => setState(() => _selectedReason = 'spam'),
                   ),
@@ -144,7 +146,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _ReasonChip(
-                    label: 'Bad language',
+                    label: context.tr('badLanguage'),
                     selected: _selectedReason == 'bad_language',
                     onTap: () =>
                         setState(() => _selectedReason = 'bad_language'),
@@ -153,7 +155,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _ReasonChip(
-                    label: 'Dis respect',
+                    label: context.tr('disrespect'),
                     selected: _selectedReason == 'dis_respect',
                     onTap: () =>
                         setState(() => _selectedReason = 'dis_respect'),
@@ -163,11 +165,16 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
             ),
             const SizedBox(height: 16),
             _PrimaryButton(
-              text: _submitting ? 'Sending...' : 'Send report',
+              text: _submitting
+                  ? context.tr('sending')
+                  : context.tr('sendReport'),
               onTap: _submitting ? () {} : _submit,
             ),
             const SizedBox(height: 14),
-            _PrimaryButton(text: 'Cancel', onTap: () => context.pop()),
+            _PrimaryButton(
+              text: context.tr('cancel'),
+              onTap: () => context.pop(),
+            ),
           ],
         ),
       ),

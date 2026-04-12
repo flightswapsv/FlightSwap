@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import 'package:flutter/material.dart';
 
@@ -95,7 +96,7 @@ class _AppSnackBarOverlay extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 16,
+                                fontSize: AppFonts.s16,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

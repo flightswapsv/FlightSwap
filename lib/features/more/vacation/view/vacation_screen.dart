@@ -1,7 +1,13 @@
+import 'dart:ui';
+import 'package:crew_swap/core/theme/app_fonts.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dio/dio.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
@@ -9,7 +15,113 @@ import '../../../../core/network/response_parser.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../chat/data/models/conversation_model.dart';
+import '../../../chat/data/repositories/chat_repository.dart';
+import '../../../../core/router/route_names.dart';
 import '../../shared/more_ui.dart';
+
+const List<String> _monthCodes = <String>[
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+const Map<String, String> _englishMonthAliases = <String, String>{
+  'JANUARY': 'JAN',
+  'FEBRUARY': 'FEB',
+  'MARCH': 'MAR',
+  'APRIL': 'APR',
+  'MAY': 'MAY',
+  'JUNE': 'JUN',
+  'JULY': 'JUL',
+  'AUGUST': 'AUG',
+  'SEPTEMBER': 'SEP',
+  'OCTOBER': 'OCT',
+  'NOVEMBER': 'NOV',
+  'DECEMBER': 'DEC',
+};
+
+const Map<String, String> _arabicMonthAliases = <String, String>{
+  'يناير': 'JAN',
+  'فبراير': 'FEB',
+  'مارس': 'MAR',
+  'أبريل': 'APR',
+  'ابريل': 'APR',
+  'مايو': 'MAY',
+  'يونيو': 'JUN',
+  'يوليو': 'JUL',
+  'أغسطس': 'AUG',
+  'اغسطس': 'AUG',
+  'سبتمبر': 'SEP',
+  'أكتوبر': 'OCT',
+  'اكتوبر': 'OCT',
+  'نوفمبر': 'NOV',
+  'ديسمبر': 'DEC',
+};
+
+String _normalizeMonthCode(String value, {required String fallback}) {
+  final raw = value.trim();
+  if (raw.isEmpty) return fallback;
+
+  final parsed = DateTime.tryParse(raw);
+  if (parsed != null) {
+    return DateFormat('MMM', 'en').format(parsed).toUpperCase();
+  }
+
+  final upper = raw.toUpperCase();
+  for (final code in _monthCodes) {
+    if (upper.startsWith(code)) return code;
+  }
+
+  final englishAlias = _englishMonthAliases[upper];
+  if (englishAlias != null) return englishAlias;
+
+  final arabicAlias = _arabicMonthAliases[raw];
+  if (arabicAlias != null) return arabicAlias;
+
+  return fallback;
+}
+
+String _localizedMonthLabel(BuildContext context, String value) {
+  final code = _normalizeMonthCode(value, fallback: value.toUpperCase());
+  switch (code) {
+    case 'JAN':
+      return context.tr('monthJan');
+    case 'FEB':
+      return context.tr('monthFeb');
+    case 'MAR':
+      return context.tr('monthMar');
+    case 'APR':
+      return context.tr('monthApr');
+    case 'MAY':
+      return context.tr('monthMay');
+    case 'JUN':
+      return context.tr('monthJun');
+    case 'JUL':
+      return context.tr('monthJul');
+    case 'AUG':
+      return context.tr('monthAug');
+    case 'SEP':
+      return context.tr('monthSep');
+    case 'OCT':
+      return context.tr('monthOct');
+    case 'NOV':
+      return context.tr('monthNov');
+    case 'DEC':
+      return context.tr('monthDec');
+    default:
+      return code;
+  }
+}
 
 class VacationScreen extends StatefulWidget {
   const VacationScreen({super.key});
@@ -20,12 +132,10 @@ class VacationScreen extends StatefulWidget {
 
 class _VacationScreenState extends State<VacationScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _offerController = TextEditingController(
-    text: 'MAR',
-  );
-  final TextEditingController _askController = TextEditingController(
-    text: 'APR',
-  );
+  final TextEditingController _offerController = TextEditingController();
+  final TextEditingController _askController = TextEditingController();
+  String _offerMonth = '';
+  String _askMonth = '';
   bool _myVacation = true;
   bool _showComposer = false;
   bool _loading = true;
@@ -48,14 +158,20 @@ class _VacationScreenState extends State<VacationScreen> {
       final authRepository = context.read<AuthRepository>();
       final dio = DioClient(tokenProvider: () => authRepository.token).dio;
       final endpoint = _myVacation
-          ? ApiEndpoints.vacationSwapHistory
-          : ApiEndpoints.vacationSwaps;
+          ? ApiEndpoints.myVacations
+          : ApiEndpoints.browseVacations;
       final response = await dio.get(endpoint);
-      final items = ResponseParser.dataList(
+      final items = _extractVacationRows(
         response.data,
       ).map(_VacationItem.fromJson).toList();
       setState(() {
         _items = items;
+        _selectedPublishedTripId =
+            items.any(
+              (item) => _publishedTripIdOf(item) == _selectedPublishedTripId,
+            )
+            ? _selectedPublishedTripId
+            : null;
         _loading = false;
         _error = null;
       });
@@ -64,10 +180,87 @@ class _VacationScreenState extends State<VacationScreen> {
       setState(() {
         _items = const [];
         _loading = false;
-        _error = errorMessageFrom(e, fallback: 'Could not load vacation swaps');
+        _error = errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotLoadVacationSwaps'),
+        );
       });
       _applyFilter();
     }
+  }
+
+  List<Map<String, dynamic>> _extractVacationRows(dynamic raw) {
+    final root = ResponseParser.asMap(raw);
+    final dataMap = ResponseParser.asMap(root['data']);
+
+    final directCandidates = <dynamic>[
+      raw,
+      root['items'],
+      root['swaps'],
+      root['history'],
+      root['results'],
+      root['rows'],
+      root['data'],
+      dataMap['items'],
+      dataMap['swaps'],
+      dataMap['history'],
+      dataMap['results'],
+      dataMap['rows'],
+      dataMap['data'],
+    ];
+
+    for (final candidate in directCandidates) {
+      final list = ResponseParser.asMapList(candidate);
+      if (list.isNotEmpty) return list;
+    }
+
+    final parsed = ResponseParser.dataList(raw);
+    if (parsed.isNotEmpty) return parsed;
+
+    return _findTripLikeList(root);
+  }
+
+  List<Map<String, dynamic>> _findTripLikeList(dynamic node, {int depth = 0}) {
+    if (depth > 7) return const [];
+
+    final list = ResponseParser.asMapList(node);
+    if (list.isNotEmpty && list.any(_looksLikeVacationRow)) {
+      return list;
+    }
+
+    final map = ResponseParser.asMap(node);
+    if (map.isEmpty) return const [];
+
+    for (final value in map.values) {
+      final found = _findTripLikeList(value, depth: depth + 1);
+      if (found.isNotEmpty) return found;
+    }
+
+    return const [];
+  }
+
+  bool _looksLikeVacationRow(Map<String, dynamic> row) {
+    const keys = <String>{
+      'id',
+      'swap_id',
+      'trip_id',
+      'published_trip_id',
+      'trip',
+      'published_trip',
+      'flight',
+      'offer_month',
+      'ask_month',
+      'published_month',
+      'requested_month',
+      'from_month',
+      'to_month',
+      'date',
+      'requested_date',
+    };
+    for (final key in keys) {
+      if (row.containsKey(key)) return true;
+    }
+    return false;
   }
 
   void _applyFilter() {
@@ -82,9 +275,111 @@ class _VacationScreenState extends State<VacationScreen> {
     });
   }
 
+  int _publishedTripIdOf(_VacationItem item) {
+    final resolved = item.publishedTripId > 0 ? item.publishedTripId : item.id;
+    return resolved > 0 ? resolved : 0;
+  }
+
+  int _resolveSelectedPublishedTripId() {
+    final selected = _selectedPublishedTripId ?? 0;
+    if (selected > 0) return selected;
+
+    if (!_myVacation) {
+      for (final item in _filtered) {
+        if (item.closed) continue;
+        final id = _publishedTripIdOf(item);
+        if (id > 0) return id;
+      }
+    }
+
+    return 0;
+  }
+
+  void _selectVacationItem(_VacationItem item) {
+    if (_myVacation || item.closed) return;
+    final id = _publishedTripIdOf(item);
+    if (id <= 0) return;
+
+    setState(() {
+      _selectedPublishedTripId = _selectedPublishedTripId == id ? null : id;
+    });
+  }
+
+  void _closeVacationItem() {
+    setState(() => _selectedPublishedTripId = null);
+  }
+
+  Future<void> _messagePublisher(_VacationItem item) async {
+    if (item.userId <= 0) {
+      showAppErrorSnackBar(context, context.tr('unknownUser'));
+      return;
+    }
+
+    final fallbackConversation = ConversationModel(
+      id: 0,
+      peerId: item.userId,
+      name: item.userName.trim().isEmpty
+          ? context.tr('unknownUser')
+          : item.userName.trim(),
+      lastMessage: '',
+      unreadCount: 0,
+    );
+
+    ConversationModel target = fallbackConversation;
+
+    try {
+      final repository = ChatRepository(context.read<AuthRepository>());
+      final conversations = await repository.getConversations();
+      final existing = _findConversationForUser(
+        conversations,
+        item.userId,
+        item.userName,
+      );
+      if (existing != null) {
+        target = existing;
+      }
+    } catch (_) {
+      // If conversation lookup fails, still open a new chat shell for this user.
+    }
+
+    if (!mounted) return;
+    context.push(RouteNames.chat, extra: target);
+  }
+
+  String _buttonLabelForMonth(BuildContext context, String value) {
+    if (value.trim().isEmpty) return context.tr('date');
+    return _localizedMonthLabel(
+      context,
+      _normalizeMonthCode(value, fallback: value),
+    );
+  }
+
+  ConversationModel? _findConversationForUser(
+    List<ConversationModel> conversations,
+    int userId,
+    String userName,
+  ) {
+    for (final item in conversations) {
+      if (item.peerId == userId || item.peer?.id == userId) {
+        return item;
+      }
+    }
+
+    final normalizedName = userName.trim().toLowerCase();
+    if (normalizedName.isEmpty) return null;
+
+    for (final item in conversations) {
+      if (item.displayName.trim().toLowerCase() == normalizedName) {
+        return item;
+      }
+    }
+
+    return null;
+  }
+
   Future<void> _publish() async {
-    if (_selectedPublishedTripId == null || _selectedPublishedTripId == 0) {
-      showAppErrorSnackBar(context, 'Select a vacation swap first');
+    if (_offerMonth.isEmpty || _askMonth.isEmpty) {
+      showAppErrorSnackBar(context, context.tr('pleaseCompleteFields'));
       return;
     }
 
@@ -92,46 +387,62 @@ class _VacationScreenState extends State<VacationScreen> {
     try {
       final authRepository = context.read<AuthRepository>();
       final dio = DioClient(tokenProvider: () => authRepository.token).dio;
-      await dio.post(
-        ApiEndpoints.vacationSwapRequest,
-        data: {
-          'published_trip_id': _selectedPublishedTripId,
-          'message':
-              'Offer ${_offerController.text.trim()} for ${_askController.text.trim()}',
-        },
-      );
+      final user = authRepository.currentUser;
+
+      final payload = <String, dynamic>{
+        'publisher_id': user?.id,
+        'departure_month': _offerMonth,
+        'arrival_month': _askMonth,
+      };
+
+      await dio.post(ApiEndpoints.publishVacation, data: payload);
+
       if (!mounted) return;
       setState(() {
         _showComposer = false;
         _submitting = false;
-        _selectedPublishedTripId = null;
+        _offerMonth = '';
+        _askMonth = '';
+        _offerController.clear();
+        _askController.clear();
       });
-      showAppSuccessSnackBar(context, 'Vacation request was sent');
+      showAppSuccessSnackBar(context, context.tr('vacationPublishedSuccessfully'));
       await _load();
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       showAppErrorSnackBar(
         context,
-        errorMessageFrom(e, fallback: 'Could not send vacation request.'),
+        errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotSendVacationRequest'),
+        ),
       );
     }
   }
 
-  Future<void> _pickMonth(
-    TextEditingController controller, {
-    bool applyLabel = false,
-  }) async {
-    final selected = await showDialog<String>(
+  Future<void> _pickMonth({required bool offer}) async {
+    final fallbackMonth = DateFormat('MMM', 'en').format(DateTime.now());
+    final currentValue = offer ? _offerMonth : _askMonth;
+    final picked = await showDialog<String>(
       context: context,
-      builder: (context) => _MonthPickerDialog(
-        initialValue: controller.text,
-        applyLabel: applyLabel,
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      builder: (_) => _MonthPickerDialog(
+        initialValue: currentValue.isEmpty ? fallbackMonth : currentValue,
       ),
     );
-    if (selected != null) {
-      setState(() => controller.text = selected);
-    }
+    if (!mounted || picked == null) return;
+
+    setState(() {
+      if (offer) {
+        _offerMonth = picked;
+        _offerController.text = _buttonLabelForMonth(context, picked);
+      } else {
+        _askMonth = picked;
+        _askController.text = _buttonLabelForMonth(context, picked);
+      }
+    });
   }
 
   @override
@@ -145,9 +456,11 @@ class _VacationScreenState extends State<VacationScreen> {
   @override
   Widget build(BuildContext context) {
     final textColor = MoreUi.text(context);
+    final hasTrips = _filtered.isNotEmpty;
+    final showComposerSection = !_loading && _showComposer;
     return Scaffold(
       backgroundColor: MoreUi.bg(context),
-      appBar: MoreUi.simpleAppBar(context, title: 'Vacation'),
+      appBar: MoreUi.simpleAppBar(context, title: context.tr('vacation')),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
       body: SafeArea(
         child: RefreshIndicator(
@@ -171,16 +484,14 @@ class _VacationScreenState extends State<VacationScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    if (!_myVacation) ...[
+                    if (_myVacation) ...[
                       GestureDetector(
                         onTap: () =>
                             setState(() => _showComposer = !_showComposer),
                         child: CircleAvatar(
                           radius: 12.5,
-                          backgroundColor: MoreUi.isDark(context)
-                              ? Colors.white
-                              : const Color(0xFFE6E6E6),
-                          child: Icon(Icons.add, size: 21, color: textColor),
+                          backgroundColor: const Color(0xFF3B78E7),
+                          child: const Icon(Icons.add, size: 21, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -191,14 +502,13 @@ class _VacationScreenState extends State<VacationScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (_showComposer) ...[
+                if (showComposerSection) ...[
                   _VacationComposer(
                     offerController: _offerController,
                     askController: _askController,
                     submitting: _submitting,
-                    onOfferTap: () => _pickMonth(_offerController),
-                    onAskTap: () =>
-                        _pickMonth(_askController, applyLabel: true),
+                    onOfferTap: () => _pickMonth(offer: true),
+                    onAskTap: () => _pickMonth(offer: false),
                     onPublish: _publish,
                     onCancel: () => setState(() => _showComposer = false),
                   ),
@@ -209,11 +519,36 @@ class _VacationScreenState extends State<VacationScreen> {
                     padding: EdgeInsets.only(top: 50),
                     child: CircularProgressIndicator(),
                   )
-                else if (_filtered.isEmpty)
+                else if (hasTrips)
+                  ..._filtered.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _VacationCard(
+                        item: item,
+                        requestable: !_myVacation && !item.closed,
+                        expanded:
+                            !_myVacation &&
+                            _selectedPublishedTripId != null &&
+                            _publishedTripIdOf(item) ==
+                                _selectedPublishedTripId,
+                        onSelect: () => _selectVacationItem(item),
+                        onExpand: () => _selectVacationItem(item),
+                        onClose:
+                            !_myVacation &&
+                                _selectedPublishedTripId != null &&
+                                _publishedTripIdOf(item) ==
+                                    _selectedPublishedTripId
+                            ? _closeVacationItem
+                            : null,
+                        onMessage: () => _messagePublisher(item),
+                      ),
+                    ),
+                  )
+                else if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 60),
                     child: Text(
-                      _error ?? 'No vacation swaps found',
+                      _error!,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: MoreUi.text(context),
@@ -221,22 +556,17 @@ class _VacationScreenState extends State<VacationScreen> {
                       ),
                     ),
                   )
+                else if (showComposerSection)
+                  const SizedBox.shrink()
                 else
-                  ..._filtered.map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _VacationCard(
-                        item: item,
-                        requestable: !_myVacation && !item.closed,
-                        onExpand: () {
-                          if (_myVacation) return;
-                          setState(() {
-                            _selectedPublishedTripId = item.id;
-                            _offerController.text = item.offerMonth;
-                            _askController.text = item.askMonth;
-                            _showComposer = true;
-                          });
-                        },
+                  Padding(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: Text(
+                      context.tr('noVacationSwapsFound'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: MoreUi.text(context),
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -260,21 +590,23 @@ class _VacationTabs extends StatelessWidget {
       width: 200,
       height: 34,
       decoration: BoxDecoration(
-        color: const Color(0xFFE4E7EE),
+        color: MoreUi.isDark(context)
+            ? const Color(0xFF1B2030)
+            : const Color(0xFFE4E7EE),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
           Expanded(
             child: _TabButton(
-              title: 'My vacation',
+              title: context.tr('myVacation'),
               selected: myVacation,
               onTap: () => onChanged(true),
             ),
           ),
           Expanded(
             child: _TabButton(
-              title: 'Brows',
+              title: context.tr('browse'),
               selected: !myVacation,
               onTap: () => onChanged(false),
             ),
@@ -297,6 +629,7 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = MoreUi.isDark(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -308,9 +641,11 @@ class _TabButton extends StatelessWidget {
         child: Text(
           title,
           style: TextStyle(
-            color: selected ? Colors.white : const Color(0xFF2F6FD8),
+            color: selected
+                ? Colors.white
+                : (isDark ? Colors.white70 : const Color(0xFF2F6FD8)),
             fontWeight: FontWeight.w700,
-            fontSize: 14,
+            fontSize: AppFonts.s14,
           ),
         ),
       ),
@@ -330,29 +665,76 @@ class _SearchField extends StatelessWidget {
         controller: controller,
         style: TextStyle(
           color: MoreUi.isDark(context)
-              ? Colors.black
+              ? Colors.white
               : const Color(0xFF434343),
         ),
         decoration: InputDecoration(
           filled: true,
-          fillColor: const Color(0xFFE8EBF1),
-          hintText: 'Flight number',
-          hintStyle: const TextStyle(color: Color(0xFF8C8F99), fontSize: 15),
-          contentPadding: EdgeInsets.zero,
+          fillColor: MoreUi.isDark(context)
+              ? const Color(0xFF1B2030)
+              : const Color(0xFFE8EBF1),
+          hintText: context.tr('flightNumber'),
+          hintStyle: const TextStyle(color: Color(0xFF8C8F99), fontSize: AppFonts.s15),
+          contentPadding: const EdgeInsets.symmetric(vertical: 0),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            maxWidth: 36,
+            minHeight: 31,
+            maxHeight: 31,
+          ),
           prefixIcon: const Padding(
-            padding: EdgeInsets.only(left: 2),
-            child: CircleAvatar(
-              radius: 13,
-              backgroundColor: Color(0xFF3B78E7),
-              child: Icon(Icons.search, color: Colors.white, size: 18),
+            padding: EdgeInsets.only(left: 0, right: 0),
+            child: Align(
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFF3B78E7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.search, color: Colors.white, size: 16),
+                ),
+              ),
             ),
           ),
-          suffixIcon: const Icon(Icons.tune, color: Color(0xFF3B78E7)),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            maxWidth: 36,
+            minHeight: 31,
+            maxHeight: 31,
+          ),
+          suffixIcon: const Padding(
+            padding: EdgeInsets.only(left: 0, right: 0),
+            child: Align(
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFF3B78E7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.tune, color: Colors.white, size: 16),
+                ),
+              ),
+            ),
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
           ),
           enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
+          ),
+          disabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
           ),
@@ -387,43 +769,47 @@ class _VacationComposer extends StatelessWidget {
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: const [
-            _BluePill(label: 'OFFER'),
-            _BluePill(label: 'ASK'),
+          children: [
+            _BluePill(label: context.tr('offer')),
+            _BluePill(label: context.tr('ask')),
           ],
         ),
         const SizedBox(height: 14),
         Row(
           children: [
             Expanded(
-              child: _DatePill(label: 'Date', onTap: onOfferTap),
-            ),
-            const SizedBox(width: 18),
-            const Text(
-              'FOR',
-              style: TextStyle(
-                color: Color(0xFFF78A1D),
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+              child: _DatePill(
+                label: offerController.text.isEmpty
+                    ? context.tr('date')
+                    : offerController.text,
+                onTap: onOfferTap,
+                alignment: Alignment.centerLeft,
               ),
             ),
-            const SizedBox(width: 18),
             Expanded(
-              child: _DatePill(label: 'Date', onTap: onAskTap),
+              child: Center(
+                child: Text(
+                  context.tr('forLabel'),
+                  style: TextStyle(
+                    color: Color(0xFFF78A1D),
+                    fontSize: AppFonts.s17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _DatePill(
+                label: askController.text.isEmpty
+                    ? context.tr('date')
+                    : askController.text,
+                onTap: onAskTap,
+                alignment: Alignment.centerRight,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        _VacationCard(
-          item: _VacationItem(
-            id: 0,
-            flightNumber: 'REQUEST',
-            offerMonth: offerController.text,
-            askMonth: askController.text,
-          ),
-          onExpand: onOfferTap,
-        ),
-        const SizedBox(height: 14),
         Row(
           children: [
             ElevatedButton(
@@ -445,8 +831,8 @@ class _VacationComposer extends StatelessWidget {
                         color: Colors.white,
                       ),
                     )
-                  : const Text(
-                      'Publish',
+                  : Text(
+                      context.tr('publish'),
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
             ),
@@ -461,8 +847,8 @@ class _VacationComposer extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
-              child: const Text(
-                'Cancel',
+              child: Text(
+                context.tr('cancel'),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -478,101 +864,134 @@ class _VacationCard extends StatelessWidget {
     required this.item,
     required this.onExpand,
     this.requestable = false,
+    this.expanded = false,
+    this.onSelect,
+    this.onClose,
+    this.onMessage,
   });
   final _VacationItem item;
   final VoidCallback onExpand;
   final bool requestable;
+  final bool expanded;
+  final VoidCallback? onSelect;
+  final VoidCallback? onClose;
+  final VoidCallback? onMessage;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: item.closed ? 84 : 78,
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFF2F6FD8), width: 1.5),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(child: _MonthText(item.offerMonth)),
-              const Text(
-                'For',
-                style: TextStyle(
-                  color: Color(0xFFF78A1D),
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Expanded(child: _MonthText(item.askMonth, alignEnd: true)),
-            ],
+    final showActions = item.closed || expanded;
+    final showExpandIcon = !showActions;
+    final cardHeight = showActions ? 85.0 : 78.0;
+    return GestureDetector(
+      onTap: requestable ? (onSelect ?? onExpand) : null,
+      child: Container(
+        height: cardHeight,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: expanded ? const Color(0xFF1E63D4) : const Color(0xFF2F6FD8),
+            width: expanded ? 2 : 1.5,
           ),
-          if (!item.closed)
-            GestureDetector(
-              onTap: onExpand,
-              child: Icon(
-                requestable ? Icons.send_outlined : Icons.keyboard_arrow_down,
-                color: const Color(0xFF2F6FD8),
-                size: 26,
-              ),
-            )
-          else
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF4040),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'CLOSE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
+          borderRadius: BorderRadius.circular(16),
+          color: Colors.transparent,
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        child: Column(
+          children: [
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(width: 96, child: _MonthText(item.offerMonth)),
+                  SizedBox(
+                    width: 42,
+                    child: Text(
+                      context.tr('forLabel'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFF78A1D),
+                        fontSize: AppFonts.s17,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                const Spacer(),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFF2F6FD8)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.chat_bubble,
-                    color: Color(0xFF2F6FD8),
-                    size: 18,
-                  ),
-                ),
-              ],
+                  SizedBox(width: 96, child: _MonthText(item.askMonth)),
+                ],
+              ),
             ),
-        ],
+            const Spacer(),
+            if (showExpandIcon)
+              GestureDetector(
+                onTap: onExpand,
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: const Color(0xFF2F6FD8),
+                  size: 26,
+                ),
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: item.closed ? null : onClose,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF4040),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        context.tr('close').toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: AppFonts.s12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: onMessage,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFF2F6FD8)),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.chat_bubble,
+                        color: Color(0xFF2F6FD8),
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _MonthText extends StatelessWidget {
-  const _MonthText(this.value, {this.alignEnd = false});
+  const _MonthText(this.value);
   final String value;
-  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
+    final monthLabel = _localizedMonthLabel(context, value);
     return Text(
-      value.toUpperCase(),
-      textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+      monthLabel,
+      textAlign: TextAlign.center,
       style: const TextStyle(
         color: Color(0xFF2F6FD8),
-        fontSize: 26,
+        fontSize: AppFonts.s26,
         fontWeight: FontWeight.w700,
       ),
     );
@@ -580,14 +999,19 @@ class _MonthText extends StatelessWidget {
 }
 
 class _DatePill extends StatelessWidget {
-  const _DatePill({required this.label, required this.onTap});
+  const _DatePill({
+    required this.label,
+    required this.onTap,
+    this.alignment = Alignment.centerLeft,
+  });
   final String label;
   final VoidCallback onTap;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: alignment,
       child: OutlinedButton.icon(
         onPressed: onTap,
         icon: const Icon(Icons.calendar_month_outlined, size: 18),
@@ -624,7 +1048,7 @@ class _BluePill extends StatelessWidget {
         label,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 16,
+          fontSize: AppFonts.s16,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -633,124 +1057,167 @@ class _BluePill extends StatelessWidget {
 }
 
 class _MonthPickerDialog extends StatefulWidget {
-  const _MonthPickerDialog({
-    required this.initialValue,
-    required this.applyLabel,
-  });
+  const _MonthPickerDialog({required this.initialValue});
   final String initialValue;
-  final bool applyLabel;
 
   @override
   State<_MonthPickerDialog> createState() => _MonthPickerDialogState();
 }
 
 class _MonthPickerDialogState extends State<_MonthPickerDialog> {
-  static const months = [
-    'Mar',
-    'Apr',
-    'Sep',
-    'Jun',
-    'Jul',
-    'Mar',
-    'Apr',
-    'Sep',
-    'Sep',
-    'Apr',
-    'Sep',
-    'Jun',
-  ];
+  static const months = _monthCodes;
   late String selected;
 
   @override
   void initState() {
     super.initState();
-    selected = widget.initialValue.isEmpty ? 'Sep' : widget.initialValue;
+    selected = _normalizeMonthCode(widget.initialValue, fallback: 'SEP');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          color: MoreUi.bg(context),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF2F6FD8)),
-        ),
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: months.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisExtent: 36,
-              ),
-              itemBuilder: (context, index) {
-                final month = months[index];
-                final active = month.toLowerCase() == selected.toLowerCase();
-                return GestureDetector(
-                  onTap: () => setState(() => selected = month),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? const Color(0xFF3B78E7)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        month,
-                        style: TextStyle(
-                          color: active ? Colors.white : MoreUi.text(context),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+    return _VacationPopupOverlay(
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 42, vertical: 24),
+        backgroundColor: Colors.transparent,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 292),
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF2F6FD8), width: 1.2),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: months.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisExtent: 38,
+                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 6,
+                ),
+                itemBuilder: (context, index) {
+                  final month = months[index];
+                  final active = month == selected;
+                  return GestureDetector(
+                    onTap: () => setState(() => selected = month),
+                    child: Center(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? const Color(0xFF3B78E7)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _localizedMonthLabel(context, month),
+                          style: TextStyle(
+                            color: active
+                                ? Colors.white
+                                : const Color(0xFF2F6FD8),
+                            fontWeight: FontWeight.w700,
+                            fontSize: AppFonts.s14,
+                          ),
                         ),
                       ),
                     ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 32,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context, selected),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF3B78E7),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    padding: EdgeInsets.zero,
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context, selected),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3B78E7),
-                  foregroundColor: Colors.white,
-                ),
-                child: Text(
-                  widget.applyLabel ? 'Select' : 'Apply',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  child: Text(
+                    context.tr('select'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF4040),
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                height: 32,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF4040),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: Text(
+                    context.tr('cancel'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+Color _vacationPopupScrimColor(bool isDark) {
+  return isDark
+      ? Colors.black.withValues(alpha: 0.34)
+      : Colors.white.withValues(alpha: 0.62);
+}
+
+ImageFilter _vacationPopupBlur() {
+  return ImageFilter.blur(sigmaX: 100, sigmaY: 100);
+  // return ImageFilter.blur(sigmaX: 4.6, sigmaY: 4.6);
+}
+
+class _VacationPopupOverlay extends StatelessWidget {
+  const _VacationPopupOverlay({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: BackdropFilter(
+              filter: _vacationPopupBlur(),
+              child: Container(color: _vacationPopupScrimColor(isDark)),
+            ),
+          ),
+          Center(child: child),
+        ],
       ),
     );
   }
@@ -759,39 +1226,93 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
 class _VacationItem {
   const _VacationItem({
     required this.id,
+    required this.publishedTripId,
     required this.flightNumber,
     required this.offerMonth,
     required this.askMonth,
+    this.offerDateText = '',
+    this.askDateText = '',
+    required this.userId,
+    required this.userName,
     this.closed = false,
   });
 
   final int id;
+  final int publishedTripId;
   final String flightNumber;
   final String offerMonth;
   final String askMonth;
+  final String offerDateText;
+  final String askDateText;
+  final int userId;
+  final String userName;
   final bool closed;
 
   factory _VacationItem.fromJson(Map<String, dynamic> json) {
     final trip = _readTrip(json);
+    final user = _readUser(json, trip);
+    final rowId = _toInt(
+      json['id'] ?? json['swap_id'] ?? json['request_id'] ?? json['history_id'],
+    );
+    final publishedTripId = _toInt(
+      trip['id'] ??
+          trip['trip_id'] ??
+          trip['published_trip_id'] ??
+          json['published_trip_id'] ??
+          json['trip_id'] ??
+          rowId,
+    );
     return _VacationItem(
-      id: _toInt(trip['id'] ?? json['id'] ?? json['swap_id']),
+      id: rowId == 0 ? publishedTripId : rowId,
+      publishedTripId: publishedTripId,
       flightNumber:
           (trip['flight_number'] ?? json['employee_id'] ?? json['id'] ?? '--')
               .toString(),
       offerMonth: _monthLabel(
-        trip['date'] ??
+        json['departure_month'] ??
+            trip['date'] ??
             json['offer_month'] ??
             json['published_month'] ??
             json['from_month'],
         fallback: 'MAR',
       ),
+      offerDateText: _dateText(
+        json['published_at'] ??
+            trip['date'] ??
+            json['offer_date'] ??
+            json['from_date'] ??
+            json['published_date'],
+      ),
       askMonth: _monthLabel(
-        json['requested_date'] ??
+        json['arrival_month'] ??
+            json['requested_date'] ??
             json['ask_month'] ??
             json['requested_month'] ??
             json['to_month'],
         fallback: 'APR',
       ),
+      askDateText: _dateText(
+        json['expires_at'] ??
+            json['requested_date'] ??
+            json['ask_date'] ??
+            json['to_date'] ??
+            json['requested_trip_date'],
+      ),
+      userId: _toInt(
+        user['id'] ??
+            trip['user_id'] ??
+            json['user_id'] ??
+            json['publisher_id'] ??
+            json['owner_id'],
+      ),
+      userName:
+          (user['full_name'] ??
+                  user['name'] ??
+                  json['user_name'] ??
+                  json['publisher_name'] ??
+                  json['owner_name'] ??
+                  '')
+              .toString(),
       closed: _toBool(
         json['closed'] ?? json['is_closed'] ?? json['status'] == 'closed',
       ),
@@ -799,13 +1320,102 @@ class _VacationItem {
   }
 
   static Map<String, dynamic> _readTrip(Map<String, dynamic> json) {
-    for (final key in ['published_trip', 'trip', 'flight']) {
-      final value = json[key];
-      if (value is Map) {
-        return Map<String, dynamic>.from(value);
+    var current = Map<String, dynamic>.from(json);
+    for (var depth = 0; depth < 6; depth++) {
+      for (final key in [
+        'published_trip',
+        'trip',
+        'flight',
+        'requester_trip',
+        'publishedTrip',
+        'trip_data',
+      ]) {
+        final mapValue = _asMap(current[key]);
+        if (mapValue != null && mapValue.isNotEmpty) {
+          current = mapValue;
+          break;
+        }
+      }
+      if (_looksLikeTrip(current)) return current;
+    }
+    return current;
+  }
+
+  static Map<String, dynamic> _readUser(
+    Map<String, dynamic> json,
+    Map<String, dynamic> trip,
+  ) {
+    for (final key in const [
+      'user',
+      'owner',
+      'publisher',
+      'creator',
+      'created_by',
+      'trip_user',
+    ]) {
+      final direct = _asMap(json[key]);
+      if (direct != null && direct.isNotEmpty) return direct;
+    }
+
+    for (final source in [
+      json,
+      trip,
+      _asMap(json['published_trip']),
+      _asMap(json['trip']),
+      _asMap(json['requester_trip']),
+      _asMap(json['flight']),
+      _asMap(json['trip_data']),
+    ]) {
+      final map = source is Map<String, dynamic> ? source : null;
+      if (map == null || map.isEmpty) continue;
+
+      for (final key in const [
+        'user',
+        'owner',
+        'publisher',
+        'creator',
+        'created_by',
+        'trip_user',
+      ]) {
+        final nested = _asMap(map[key]);
+        if (nested != null && nested.isNotEmpty) return nested;
       }
     }
-    return json;
+
+    return const <String, dynamic>{};
+  }
+
+  static bool _looksLikeTrip(Map<String, dynamic> value) {
+    const tripKeys = <String>{
+      'id',
+      'trip_id',
+      'published_trip_id',
+      'flight_number',
+      'date',
+      'offer_month',
+      'ask_month',
+      'from_month',
+      'to_month',
+      'requested_month',
+    };
+    for (final key in tripKeys) {
+      if (value.containsKey(key)) return true;
+    }
+    return false;
+  }
+
+  static Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String) {
+      final raw = value.trim();
+      if (raw.startsWith('{')) {
+        try {
+          final parsed = ResponseParser.asMap(raw);
+          if (parsed.isNotEmpty) return parsed;
+        } catch (_) {}
+      }
+    }
+    return null;
   }
 
   static int _toInt(dynamic value) =>
@@ -813,11 +1423,18 @@ class _VacationItem {
   static String _monthLabel(dynamic value, {required String fallback}) {
     final raw = value?.toString();
     if (raw == null || raw.trim().isEmpty) return fallback;
+    return _normalizeMonthCode(raw, fallback: fallback);
+  }
+
+  static String _dateText(dynamic value) {
+    final raw = value?.toString().trim() ?? '';
+    if (raw.isEmpty) return '';
+
     final parsed = DateTime.tryParse(raw);
-    if (parsed != null) {
-      return DateFormat('MMM').format(parsed).toUpperCase();
-    }
-    return raw.toUpperCase();
+    if (parsed == null) return raw;
+
+    final month = DateFormat('MMM', 'en').format(parsed).toUpperCase();
+    return '${parsed.day}.$month';
   }
 
   static bool _toBool(dynamic value) {

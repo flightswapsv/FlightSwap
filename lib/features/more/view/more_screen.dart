@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../shared/more_ui.dart';
@@ -20,32 +22,32 @@ class MoreScreen extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'More',
+                context.tr('more'),
                 style: TextStyle(
                   color: MoreUi.text(context),
-                  fontSize: 18,
+                  fontSize: AppFonts.s18,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 28),
               MoreMenuTile(
-                title: 'Vacation',
+                title: context.tr('vacation'),
                 onTap: () => context.push(RouteNames.moreVacation),
               ),
               MoreMenuTile(
-                title: 'Reports',
+                title: context.tr('reports'),
                 onTap: () => context.push(RouteNames.moreReports),
               ),
               MoreMenuTile(
-                title: 'Language',
+                title: context.tr('language'),
                 onTap: () => context.push(RouteNames.moreLanguage),
               ),
               MoreMenuTile(
-                title: 'Settings',
+                title: context.tr('settings'),
                 onTap: () => context.push(RouteNames.moreSettings),
               ),
               MoreMenuTile(
-                title: 'Support',
+                title: context.tr('support'),
                 onTap: () => context.push(RouteNames.moreSupport),
               ),
             ],

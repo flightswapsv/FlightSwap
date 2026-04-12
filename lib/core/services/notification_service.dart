@@ -1,3 +1,6 @@
+import 'dart:ui';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -8,20 +11,38 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   Future<void> initialize() async {
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-    );
-    await _local.initialize(settings: settings);
-    await FirebaseMessaging.instance.requestPermission();
+    try {
+      const settings = InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      );
+      await _local.initialize(settings: settings);
+
+      final ready = await _ensureFirebaseReady();
+      if (!ready) return;
+
+      await FirebaseMessaging.instance.requestPermission();
+    } catch (_) {
+      // Notifications are non-blocking. If setup fails, keep app startup alive.
+    }
   }
 
-  Future<String?> getToken() => FirebaseMessaging.instance.getToken();
+  Future<String?> getToken() async {
+    try {
+      final ready = await _ensureFirebaseReady();
+      if (!ready) return null;
+      return FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> showForeground(RemoteMessage message) async {
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         'crew_swap',
-        'CrewSwap Notifications',
+        PlatformDispatcher.instance.locale.languageCode.toLowerCase() == 'ar'
+            ? 'إشعارات كرو سواب'
+            : 'CrewSwap Notifications',
         importance: Importance.max,
         priority: Priority.high,
       ),
@@ -32,5 +53,16 @@ class NotificationService {
       body: message.notification?.body,
       notificationDetails: details,
     );
+  }
+
+  Future<bool> _ensureFirebaseReady() async {
+    if (Firebase.apps.isNotEmpty) return true;
+
+    try {
+      await Firebase.initializeApp();
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
   }
 }

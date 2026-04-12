@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -26,7 +27,7 @@ class CustomButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.8),
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.8),
           elevation: 6,
           shadowColor: Colors.black26,
           shape: RoundedRectangleBorder(
@@ -45,7 +46,7 @@ class CustomButton extends StatelessWidget {
             : Text(
                 text,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppFonts.s16,
                   fontWeight: FontWeight.w500,
                 ),
               ),

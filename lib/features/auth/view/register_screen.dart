@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,6 +15,7 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/datasources/auth_remote_data_source.dart';
 import '../data/models/registration_options_model.dart';
+import '../../../core/constants/airports.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.initialOptions});
@@ -30,7 +33,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _fullNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
-  final _countryController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -41,6 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   RegistrationOption? _selectedAirline;
   RegistrationOption? _selectedPlaneType;
   RegistrationOption? _selectedPosition;
+  String? _selectedBase;
 
   bool _loadingOptions = true;
   bool _refreshingPlaneTypes = false;
@@ -68,7 +71,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _fullNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
-    _countryController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -106,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _refreshingPlaneTypes = false;
         _optionsError = errorMessageFrom(
           e,
-          fallback: 'Could not load registration options',
+          fallback: context.tr('couldNotLoadRegistrationOptions'),
         );
       });
     }
@@ -157,7 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final fullName = _fullNameController.text.trim();
     final phone = _phoneController.text.trim();
     final email = _emailController.text.trim();
-    final country = _countryController.text.trim();
+    final country = _selectedBase ?? '';
     final airlineId = _selectedAirline?.id;
     final planeTypeId = _selectedPlaneType?.id;
     final positionId = _selectedPosition?.id;
@@ -165,7 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final confirmPassword = _confirmPasswordController.text.trim();
 
     if (_loadingOptions) {
-      _showError('Registration options are still loading');
+      _showError(context.tr('registrationOptionsStillLoading'));
       return;
     }
 
@@ -176,22 +178,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
         country.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      _showError('Please complete all required fields');
+      _showError(context.tr('pleaseCompleteAllRequiredFields'));
       return;
     }
 
     if (!_isValidEmail(email)) {
-      _showError('Please enter a valid email address');
+      _showError(context.tr('pleaseEnterValidEmailAddress'));
       return;
     }
 
     if (airlineId == null || planeTypeId == null || positionId == null) {
-      _showError('Please select airline, plane type, and position');
+      _showError(context.tr('pleaseSelectAirlinePlaneTypeAndPosition'));
       return;
     }
 
     if (password != confirmPassword) {
-      _showError('Password and confirm password do not match');
+      _showError(context.tr('passwordAndConfirmPasswordDoNotMatch'));
+      return;
+    }
+
+    if (password.length < 8) {
+      _showError(context.tr('passwordMinLength'));
       return;
     }
 
@@ -236,7 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const CircularProgressIndicator(),
                 const SizedBox(height: 16),
                 Text(
-                  'Loading registration options...',
+                  context.tr('loadingRegistrationOptions'),
                   style: TextStyle(
                     color: isDark ? AppColors.darkText : AppColors.primary,
                   ),
@@ -258,7 +265,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               showAppSuccessSnackBar(
                 context,
-                state.message ?? 'OTP sent successfully',
+                state.message ?? context.tr('otpSentSuccessfully'),
               );
 
               context.push(
@@ -273,7 +280,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (state.status == AuthStatus.error) {
               showAppErrorSnackBar(
                 context,
-                state.message ?? 'Registration failed',
+                state.message ?? context.tr('registrationFailed'),
               );
             }
           },
@@ -301,9 +308,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Sign In',
+                          context.tr('signIn'),
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppFonts.s16,
                             color: isDark
                                 ? AppColors.darkText
                                 : AppColors.primary,
@@ -323,9 +330,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 20),
                   Center(
                     child: Text(
-                      'Sign Up',
+                      context.tr('signUp'),
                       style: TextStyle(
-                        fontSize: 34,
+                        fontSize: AppFonts.s34,
                         fontWeight: FontWeight.w400,
                         color: isDark ? AppColors.darkText : AppColors.primary,
                       ),
@@ -335,7 +342,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _employeeIdController,
-                    hintText: 'Employee ID',
+                    hintText: context.tr('employeeId'),
                     enabled: !isLoading,
                     keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.next,
@@ -344,7 +351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _fullNameController,
-                    hintText: 'Full name',
+                    hintText: context.tr('fullName'),
                     enabled: !isLoading,
                     keyboardType: TextInputType.name,
                     textInputAction: TextInputAction.next,
@@ -353,7 +360,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _phoneController,
-                    hintText: 'Phone number',
+                    hintText: context.tr('phoneNumber'),
                     enabled: !isLoading,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
@@ -362,19 +369,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _emailController,
-                    hintText: 'Email',
+                    hintText: context.tr('email'),
                     enabled: !isLoading,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 12),
 
-                  CustomTextField(
-                    controller: _countryController,
-                    hintText: 'Country Base',
+                  AppDropdownField(
+                    hintText: context.tr('countryBase'),
+                    items: airportCodes,
+                    value: _selectedBase,
                     enabled: !isLoading,
-                    keyboardType: TextInputType.text,
-                    textInputAction: TextInputAction.next,
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedBase = value;
+                      });
+                    },
                   ),
                   const SizedBox(height: 12),
 
@@ -389,14 +400,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: isLoading
                             ? null
                             : () => _loadRegistrationOptions(),
-                        child: const Text('Retry'),
+                        child: Text(context.tr('retry')),
                       ),
                     ),
                     const SizedBox(height: 8),
                   ],
 
                   AppDropdownField(
-                    hintText: 'Airline',
+                    hintText: context.tr('airline'),
                     items: _airlineOptions.map((item) => item.label).toList(),
                     value: _selectedAirline?.label,
                     enabled: !isLoading && _airlineOptions.isNotEmpty,
@@ -414,7 +425,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 12),
 
                   AppDropdownField(
-                    hintText: 'Plane Type',
+                    hintText: context.tr('planeType'),
                     items: _planeTypeOptions.map((item) => item.label).toList(),
                     value: _selectedPlaneType?.label,
                     enabled:
@@ -433,7 +444,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 12),
 
                   AppDropdownField(
-                    hintText: 'Position',
+                    hintText: context.tr('position'),
                     items: _positionOptions.map((item) => item.label).toList(),
                     value: _selectedPosition?.label,
                     enabled: !isLoading && _positionOptions.isNotEmpty,
@@ -450,7 +461,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _passwordController,
-                    hintText: 'Password',
+                    hintText: context.tr('password'),
                     enabled: !isLoading,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
@@ -472,7 +483,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _confirmPasswordController,
-                    hintText: 'Conform password',
+                    hintText: context.tr('confirmPassword'),
                     enabled: !isLoading,
                     obscureText: _obscureConfirmPassword,
                     textInputAction: TextInputAction.next,
@@ -494,7 +505,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 18),
 
                   CustomButton(
-                    text: 'Register',
+                    text: context.tr('register'),
                     isLoading: isLoading,
                     onPressed: _submit,
                   ),

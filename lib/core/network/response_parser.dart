@@ -1,13 +1,17 @@
+import 'dart:convert';
+
 class ResponseParser {
   static Map<String, dynamic> asMap(dynamic value) {
-    if (value is Map<String, dynamic>) return value;
-    if (value is Map) return Map<String, dynamic>.from(value);
+    final normalized = _decodeJsonIfString(value);
+    if (normalized is Map<String, dynamic>) return normalized;
+    if (normalized is Map) return Map<String, dynamic>.from(normalized);
     return <String, dynamic>{};
   }
 
   static List<Map<String, dynamic>> asMapList(dynamic value) {
-    if (value is List) {
-      return value
+    final normalized = _decodeJsonIfString(value);
+    if (normalized is List) {
+      return normalized
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
@@ -145,5 +149,22 @@ class ResponseParser {
     final text = value?.toString();
     if (text == null || text.trim().isEmpty) return null;
     return DateTime.tryParse(text);
+  }
+
+  static dynamic _decodeJsonIfString(dynamic value) {
+    if (value is! String) return value;
+
+    final text = value.trim();
+    if (text.isEmpty) return value;
+
+    final startsLikeJson =
+        text.startsWith('{') || text.startsWith('[') || text.startsWith('"');
+    if (!startsLikeJson) return value;
+
+    try {
+      return jsonDecode(text);
+    } catch (_) {
+      return value;
+    }
   }
 }

@@ -18,11 +18,11 @@ class FlightRemoteDataSource {
 
   Future<List<dynamic>> browseFlights() async {
     final response = await _client.get(ApiEndpoints.browseTrips);
-    return _readList(response.data);
+    return _readBrowseList(response.data);
   }
 
   Future<List<dynamic>> crewFlights() async {
-    final response = await _client.get(ApiEndpoints.vacationSwaps);
+    final response = await _client.get(ApiEndpoints.swapHistory);
     return _readList(response.data);
   }
 
@@ -33,7 +33,77 @@ class FlightRemoteDataSource {
     await _client.post(ApiEndpoints.publishTrip, data: request.toJson());
   }
 
+  Future<Map<String, dynamic>> tripDetails(int id) async {
+    final response = await _client.get(ApiEndpoints.tripDetails(id));
+    return ResponseParser.dataMap(response.data);
+  }
+
+  Future<String> requestSwap({
+    required int publishedTripId,
+    required int requesterTripId,
+    required String message,
+  }) async {
+    final response = await _client.post(
+      ApiEndpoints.requestSwap,
+      data: {
+        'published_trip_id': publishedTripId,
+        'requester_trip_id': requesterTripId,
+        'message': message.trim(),
+      },
+    );
+    return ResponseParser.message(
+      response.data,
+      fallback: 'swapRequestWasSent',
+    );
+  }
+
   List<dynamic> _readList(dynamic data) {
     return ResponseParser.dataList(data);
+  }
+
+  List<dynamic> _readBrowseList(dynamic data) {
+    final direct = _readList(data);
+    if (direct.isNotEmpty) return direct;
+    return _findNestedMapList(data);
+  }
+
+  List<dynamic> _findNestedMapList(dynamic node, {int depth = 0}) {
+    if (depth > 8 || node == null) return const <dynamic>[];
+
+    final directList = ResponseParser.asMapList(node);
+    if (directList.isNotEmpty) return directList;
+
+    if (node is List) {
+      for (final value in node) {
+        final nestedList = _findNestedMapList(value, depth: depth + 1);
+        if (nestedList.isNotEmpty) return nestedList;
+      }
+      return const <dynamic>[];
+    }
+
+    final map = ResponseParser.asMap(node);
+    if (map.isEmpty) return const <dynamic>[];
+
+    const preferredKeys = <String>[
+      'items',
+      'trips',
+      'browse_trips',
+      'available_trips',
+      'published_trips',
+      'results',
+      'data',
+    ];
+
+    for (final key in preferredKeys) {
+      final nestedList = _findNestedMapList(map[key], depth: depth + 1);
+      if (nestedList.isNotEmpty) return nestedList;
+    }
+
+    for (final value in map.values) {
+      final nestedList = _findNestedMapList(value, depth: depth + 1);
+      if (nestedList.isNotEmpty) return nestedList;
+    }
+
+    return const <dynamic>[];
   }
 }

@@ -14,6 +14,12 @@ class FlightState extends Equatable {
     this.browseFlights = const [],
     this.crewFlights = const [],
     this.query = '',
+    this.filterFlyTypes = const [],
+    this.filterLegs = const [],
+    this.filterOfferAirport = '',
+    this.filterAskAirport = '',
+    this.filterFromDate = '',
+    this.filterToDate = '',
     this.error,
     this.successMessage,
   });
@@ -26,6 +32,12 @@ class FlightState extends Equatable {
   final List<FlightModel> browseFlights;
   final List<FlightModel> crewFlights;
   final String query;
+  final List<String> filterFlyTypes;
+  final List<String> filterLegs;
+  final String filterOfferAirport;
+  final String filterAskAirport;
+  final String filterFromDate;
+  final String filterToDate;
   final String? error;
   final String? successMessage;
 
@@ -35,13 +47,54 @@ class FlightState extends Equatable {
       FlightTab.browse => browseFlights,
       FlightTab.crew => crewFlights,
     };
-    if (query.trim().isEmpty) return source;
-    return source
-        .where(
-          (flight) =>
-              flight.flightNumber.toLowerCase().contains(query.toLowerCase()),
-        )
-        .toList();
+    if (query.trim().isEmpty &&
+        filterFlyTypes.isEmpty &&
+        filterLegs.isEmpty &&
+        filterOfferAirport.isEmpty &&
+        filterAskAirport.isEmpty &&
+        filterFromDate.isEmpty &&
+        filterToDate.isEmpty) {
+      return source;
+    }
+
+    final normalized = query.toLowerCase();
+
+    return source.where((flight) {
+      if (normalized.isNotEmpty) {
+        final matchesQuery = flight.flightNumber.toLowerCase().contains(normalized) ||
+            flight.departure.toLowerCase().contains(normalized) ||
+            flight.arrival.toLowerCase().contains(normalized) ||
+            flight.date.toLowerCase().contains(normalized);
+        if (!matchesQuery) return false;
+      }
+
+      if (filterFlyTypes.isNotEmpty) {
+        if (!filterFlyTypes.contains(flight.displayFlyType)) return false;
+      }
+
+      if (filterLegs.isNotEmpty) {
+        if (!filterLegs.contains(flight.legs?.toString() ?? '10')) return false;
+      }
+
+      if (filterOfferAirport.isNotEmpty && filterOfferAirport != 'AIR PORT' && filterOfferAirport != 'المطار') {
+        if (flight.departureCode != filterOfferAirport) return false;
+      }
+
+      if (filterAskAirport.isNotEmpty && filterAskAirport != 'AIR PORT' && filterAskAirport != 'المطار') {
+        if (flight.arrivalCode != filterAskAirport) return false;
+      }
+
+      if (filterFromDate.isNotEmpty && filterFromDate != 'Date' && filterFromDate != 'التاريخ') {
+        // assume format YYYY-MM-DD or comparable
+        if (flight.date.compareTo(filterFromDate) < 0) return false;
+      }
+
+      if (filterToDate.isNotEmpty && filterToDate != 'Date' && filterToDate != 'التاريخ') {
+        if (flight.date.compareTo(filterToDate) > 0) return false;
+      }
+
+      return true;
+    }).toList();
   }
 
   FlightState copyWith({
@@ -53,6 +106,12 @@ class FlightState extends Equatable {
     List<FlightModel>? browseFlights,
     List<FlightModel>? crewFlights,
     String? query,
+    List<String>? filterFlyTypes,
+    List<String>? filterLegs,
+    String? filterOfferAirport,
+    String? filterAskAirport,
+    String? filterFromDate,
+    String? filterToDate,
     Object? error = _sentinel,
     Object? successMessage = _sentinel,
   }) {
@@ -65,6 +124,12 @@ class FlightState extends Equatable {
       browseFlights: browseFlights ?? this.browseFlights,
       crewFlights: crewFlights ?? this.crewFlights,
       query: query ?? this.query,
+      filterFlyTypes: filterFlyTypes ?? this.filterFlyTypes,
+      filterLegs: filterLegs ?? this.filterLegs,
+      filterOfferAirport: filterOfferAirport ?? this.filterOfferAirport,
+      filterAskAirport: filterAskAirport ?? this.filterAskAirport,
+      filterFromDate: filterFromDate ?? this.filterFromDate,
+      filterToDate: filterToDate ?? this.filterToDate,
       error: error == _sentinel ? this.error : error as String?,
       successMessage: successMessage == _sentinel
           ? this.successMessage
@@ -82,6 +147,12 @@ class FlightState extends Equatable {
     browseFlights,
     crewFlights,
     query,
+    filterFlyTypes,
+    filterLegs,
+    filterOfferAirport,
+    filterAskAirport,
+    filterFromDate,
+    filterToDate,
     error,
     successMessage,
   ];

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -44,7 +45,7 @@ class MessageBubble extends StatelessWidget {
                   text,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: AppFonts.s16,
                     height: 1.5,
                   ),
                 ),
@@ -55,7 +56,7 @@ class MessageBubble extends StatelessWidget {
             time,
             style: TextStyle(
               color: timeColor,
-              fontSize: 12,
+              fontSize: AppFonts.s12,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -69,7 +70,7 @@ class MessageBubble extends StatelessWidget {
               ),
               child: Text(
                 text,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
+                style: const TextStyle(color: Colors.white, fontSize: AppFonts.s16),
               ),
             ),
         ],

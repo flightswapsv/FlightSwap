@@ -2,6 +2,7 @@ import '../../../auth/data/repositories/auth_repository.dart';
 import '../datasources/flight_remote_data_source.dart';
 import '../models/flight_model.dart';
 import '../models/publish_trip_request.dart';
+import '../models/trip_details_model.dart';
 
 class FlightRepository {
   FlightRepository(this.authRepository)
@@ -33,4 +34,21 @@ class FlightRepository {
 
   Future<void> publishFlight(PublishTripRequest request) =>
       _remote.publishFlight(request);
+
+  Future<TripDetailsModel> getTripDetails(int id) async {
+    final result = await _remote.tripDetails(id);
+    return TripDetailsModel.fromJson(result);
+  }
+
+  Future<String> requestSwap({
+    required int publishedTripId,
+    required int requesterTripId,
+    required String message,
+  }) {
+    return _remote.requestSwap(
+      publishedTripId: publishedTripId,
+      requesterTripId: requesterTripId,
+      message: message,
+    );
+  }
 }

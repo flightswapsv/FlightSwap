@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../data/models/flight_model.dart';
 import '../data/models/publish_trip_request.dart';
+import '../data/models/trip_details_model.dart';
 import '../data/repositories/flight_repository.dart';
 import 'flight_state.dart';
 
@@ -12,33 +14,79 @@ class FlightCubit extends Cubit<FlightState> {
 
   Future<void> initialize() async {
     emit(state.copyWith(loading: true, error: null, successMessage: null));
-    try {
-      final results = await Future.wait([
-        _repository.getMyFlights(),
-        _repository.browseFlights(),
-        _repository.crewFlights(),
-      ]);
-      emit(
-        state.copyWith(
-          loading: false,
-          myFlights: results[0],
-          browseFlights: results[1],
-          crewFlights: results[2],
-        ),
-      );
-    } catch (e) {
-      emit(state.copyWith(loading: false, error: errorMessageFrom(e)));
+    String? firstError;
+
+    Future<List<FlightModel>> safeLoad(
+      Future<List<FlightModel>> Function() loader,
+    ) async {
+      try {
+        return await loader();
+      } catch (e) {
+        firstError ??= errorMessageFrom(e);
+        return const <FlightModel>[];
+      }
     }
+
+    final results = await Future.wait([
+      safeLoad(_repository.getMyFlights),
+      safeLoad(_repository.browseFlights),
+      safeLoad(_repository.crewFlights),
+    ]);
+
+    final allFailed = results.every((item) => item.isEmpty);
+    emit(
+      state.copyWith(
+        loading: false,
+        myFlights: results[0],
+        browseFlights: results[1],
+        crewFlights: results[2],
+        error: allFailed ? firstError : null,
+      ),
+    );
   }
 
   void selectTab(FlightTab tab) => emit(
-    state.copyWith(currentTab: tab, showComposer: false, successMessage: null),
+    state.copyWith(
+      currentTab: tab,
+      showComposer: false,
+      successMessage: null,
+      query: '',
+    ),
   );
 
   void toggleComposer() =>
       emit(state.copyWith(showComposer: !state.showComposer));
 
   void updateQuery(String query) => emit(state.copyWith(query: query));
+
+  void updateFilters({
+    List<String>? filterFlyTypes,
+    List<String>? filterLegs,
+    String? filterOfferAirport,
+    String? filterAskAirport,
+    String? filterFromDate,
+    String? filterToDate,
+  }) {
+    emit(state.copyWith(
+      filterFlyTypes: filterFlyTypes,
+      filterLegs: filterLegs,
+      filterOfferAirport: filterOfferAirport,
+      filterAskAirport: filterAskAirport,
+      filterFromDate: filterFromDate,
+      filterToDate: filterToDate,
+    ));
+  }
+
+  void clearFilters() {
+    emit(state.copyWith(
+      filterFlyTypes: const [],
+      filterLegs: const [],
+      filterOfferAirport: '',
+      filterAskAirport: '',
+      filterFromDate: '',
+      filterToDate: '',
+    ));
+  }
 
   Future<void> publishFlight(PublishTripRequest request) async {
     emit(state.copyWith(publishing: true, error: null, successMessage: null));
@@ -48,13 +96,29 @@ class FlightCubit extends Cubit<FlightState> {
         state.copyWith(
           publishing: false,
           showComposer: false,
-          successMessage: 'Published successfully',
+          successMessage: 'publishedSuccessfully',
         ),
       );
       await initialize();
     } catch (e) {
       emit(state.copyWith(publishing: false, error: errorMessageFrom(e)));
     }
+  }
+
+  Future<TripDetailsModel> getTripDetails(int tripId) {
+    return _repository.getTripDetails(tripId);
+  }
+
+  Future<String> requestSwap({
+    required int publishedTripId,
+    required int requesterTripId,
+    required String message,
+  }) {
+    return _repository.requestSwap(
+      publishedTripId: publishedTripId,
+      requesterTripId: requesterTripId,
+      message: message,
+    );
   }
 
   void clearMessages() =>

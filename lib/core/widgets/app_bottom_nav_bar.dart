@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:go_router/go_router.dart';
 
+import '../localization/app_localizations.dart';
 import '../router/route_names.dart';
 import '../theme/app_theme.dart';
 
@@ -11,7 +13,30 @@ class AppBottomNavBar extends StatelessWidget {
 
   final AppNavItem currentItem;
 
+  int _branchIndex(AppNavItem item) {
+    switch (item) {
+      case AppNavItem.profile:
+        return 0;
+      case AppNavItem.flight:
+        return 1;
+      case AppNavItem.chat:
+        return 2;
+      case AppNavItem.history:
+        return 3;
+      case AppNavItem.more:
+        return 4;
+    }
+  }
+
   void _onTap(BuildContext context, AppNavItem item) {
+    if (item == currentItem) return;
+
+    final shellState = StatefulNavigationShell.maybeOf(context);
+    if (shellState != null) {
+      shellState.goBranch(_branchIndex(item), initialLocation: false);
+      return;
+    }
+
     switch (item) {
       case AppNavItem.profile:
         context.go(RouteNames.profile);
@@ -39,7 +64,7 @@ class AppBottomNavBar extends StatelessWidget {
     final pillBg = AppColors.primary;
     final pillText = Colors.white;
     final activeIcon = Colors.white;
-    final inactiveIcon = AppColors.primary;
+    final inactiveIcon = isDark ? Colors.white : AppColors.primary;
 
     return SafeArea(
       top: false,
@@ -66,7 +91,7 @@ class AppBottomNavBar extends StatelessWidget {
             children: [
               _PillOrIcon(
                 icon: Icons.person,
-                label: 'Profile',
+                label: context.tr('profile'),
                 selected: currentItem == AppNavItem.profile,
                 pillBg: pillBg,
                 pillText: pillText,
@@ -76,7 +101,7 @@ class AppBottomNavBar extends StatelessWidget {
               ),
               _PillOrIcon(
                 icon: Icons.flight,
-                label: 'Flight',
+                label: context.tr('flight'),
                 selected: currentItem == AppNavItem.flight,
                 pillBg: pillBg,
                 pillText: pillText,
@@ -86,7 +111,7 @@ class AppBottomNavBar extends StatelessWidget {
               ),
               _PillOrIcon(
                 icon: Icons.chat_bubble,
-                label: 'Chat',
+                label: context.tr('chat'),
                 selected: currentItem == AppNavItem.chat,
                 pillBg: pillBg,
                 pillText: pillText,
@@ -96,7 +121,7 @@ class AppBottomNavBar extends StatelessWidget {
               ),
               _PillOrIcon(
                 icon: Icons.swap_horiz,
-                label: 'History',
+                label: context.tr('history'),
                 selected: currentItem == AppNavItem.history,
                 pillBg: pillBg,
                 pillText: pillText,
@@ -106,7 +131,7 @@ class AppBottomNavBar extends StatelessWidget {
               ),
               _PillOrIcon(
                 icon: Icons.menu,
-                label: 'More',
+                label: context.tr('more'),
                 selected: currentItem == AppNavItem.more,
                 pillBg: pillBg,
                 pillText: pillText,
@@ -180,7 +205,7 @@ class _PillOrIcon extends StatelessWidget {
                       style: TextStyle(
                         color: pillText,
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: AppFonts.s14,
                       ),
                     ),
                   ],

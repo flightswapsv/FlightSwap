@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import '../shared/more_ui.dart';
 
@@ -24,7 +25,7 @@ class MoreMenuTile extends StatelessWidget {
                 title,
                 style: TextStyle(
                   color: MoreUi.text(context),
-                  fontSize: 15,
+                  fontSize: AppFonts.s15,
                   fontWeight: FontWeight.w700,
                 ),
               ),

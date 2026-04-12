@@ -21,6 +21,9 @@ class ApiEndpoints {
   static const vacationSwaps = '/api/vacation-swaps';
   static const vacationSwapRequest = '/api/vacation-swaps/request';
   static const vacationSwapHistory = '/api/vacation-swaps/history';
+  static const publishVacation = '/api/publish-vacation';
+  static const myVacations = '/api/my-vacations';
+  static const browseVacations = '/api/browse-vacations';
   static const conversations = '/api/conversations';
   static const chatConversations = '/api/chat/conversations';
   static String messages(int id) => '/api/messages/$id';

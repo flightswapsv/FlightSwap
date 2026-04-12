@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -56,7 +57,7 @@ class ChatListItem extends StatelessWidget {
                     .toUpperCase(),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 24,
+                  fontSize: AppFonts.s24,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -70,7 +71,7 @@ class ChatListItem extends StatelessWidget {
                     name,
                     style: TextStyle(
                       color: nameColor,
-                      fontSize: 15,
+                      fontSize: AppFonts.s15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -79,7 +80,7 @@ class ChatListItem extends StatelessWidget {
                     message,
                     style: TextStyle(
                       color: subColor,
-                      fontSize: 14,
+                      fontSize: AppFonts.s14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -110,7 +111,7 @@ class ChatListItem extends StatelessWidget {
                       '$unreadCount',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: AppFonts.s12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

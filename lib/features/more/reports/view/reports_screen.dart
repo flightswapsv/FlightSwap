@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/network/api_endpoints.dart';
-import '../../../../core/network/dio_client.dart';
-import '../../../../core/network/response_parser.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
+import '../data/models/report_model.dart';
+import '../data/repositories/reports_repository.dart';
 import '../../shared/more_ui.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class ReportsScreen extends StatefulWidget {
 }
 
 class _ReportsScreenState extends State<ReportsScreen> {
+  late final ReportsRepository _repository;
   bool _loading = true;
   String? _error;
   List<_ReportItem> _reports = const [];
@@ -24,18 +26,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   void initState() {
     super.initState();
+    _repository = ReportsRepository(context.read<AuthRepository>());
     _load();
   }
 
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final authRepository = context.read<AuthRepository>();
-      final dio = DioClient(tokenProvider: () => authRepository.token).dio;
-      final response = await dio.get(ApiEndpoints.myReports);
-      final list = ResponseParser.dataList(
-        response.data,
-      ).map(_ReportItem.fromJson).toList();
+      final list = (await _repository.getMyReports())
+          .map(_ReportItem.fromModel)
+          .toList();
       setState(() {
         _reports = list;
         _loading = false;
@@ -45,7 +45,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       setState(() {
         _reports = const [];
         _loading = false;
-        _error = errorMessageFrom(e, fallback: 'Could not load reports');
+        _error = errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotLoadReports'),
+        );
       });
     }
   }
@@ -54,7 +57,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: MoreUi.bg(context),
-      appBar: MoreUi.simpleAppBar(context, title: 'Reports'),
+      appBar: MoreUi.simpleAppBar(context, title: context.tr('reports')),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
       body: SafeArea(
         child: RefreshIndicator(
@@ -67,7 +70,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   children: [
                     Center(
                       child: Text(
-                        _error ?? 'No reports yet',
+                        _error ?? context.tr('noReportsYet'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: MoreUi.text(context),
@@ -96,7 +99,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       }),
                     );
                   },
-                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 14),
                   itemCount: _reports.length,
                 ),
         ),
@@ -112,7 +116,9 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final processing = item.status.toLowerCase() == 'processing';
+    final normalizedStatus = item.status.toLowerCase();
+    final processing =
+        normalizedStatus == 'processing' || normalizedStatus == 'pending';
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
       decoration: BoxDecoration(
@@ -127,20 +133,35 @@ class _ReportCard extends StatelessWidget {
                 item.id,
                 style: TextStyle(
                   color: MoreUi.text(context),
-                  fontSize: 16,
+                  fontSize: AppFonts.s16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  item.userCode,
-                  style: const TextStyle(
-                    color: Color(0xFFF0C531),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.userName,
+                      style: TextStyle(
+                        color: MoreUi.text(context),
+                        fontSize: AppFonts.s14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.userCode,
+                      style: const TextStyle(
+                        color: Color(0xFFF0C531),
+                        fontSize: AppFonts.s16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
               Text(
@@ -149,7 +170,7 @@ class _ReportCard extends StatelessWidget {
                   color: processing
                       ? const Color(0xFFF78A1D)
                       : const Color(0xFF29C85A),
-                  fontSize: 16,
+                  fontSize: AppFonts.s16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -169,10 +190,10 @@ class _ReportCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Admin',
+                context.tr('admin'),
                 style: TextStyle(
                   color: MoreUi.text(context),
-                  fontSize: 15,
+                  fontSize: AppFonts.s15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -216,7 +237,7 @@ class _BubbleBox extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
+        style: const TextStyle(color: Colors.white, fontSize: AppFonts.s14, height: 1.5),
       ),
     );
   }
@@ -225,6 +246,7 @@ class _BubbleBox extends StatelessWidget {
 class _ReportItem {
   const _ReportItem({
     required this.id,
+    required this.userName,
     required this.userCode,
     required this.status,
     required this.text,
@@ -233,6 +255,7 @@ class _ReportItem {
   });
 
   final String id;
+  final String userName;
   final String userCode;
   final String status;
   final String text;
@@ -241,6 +264,7 @@ class _ReportItem {
 
   _ReportItem copyWith({bool? expanded}) => _ReportItem(
     id: id,
+    userName: userName,
     userCode: userCode,
     status: status,
     text: text,
@@ -248,16 +272,12 @@ class _ReportItem {
     expanded: expanded ?? this.expanded,
   );
 
-  factory _ReportItem.fromJson(Map<String, dynamic> json) {
-    return _ReportItem(
-      id: (json['report_id'] ?? json['id'] ?? 'R12343').toString(),
-      userCode:
-          (json['reported_user_code'] ?? json['user_code'] ?? 'User-221231')
-              .toString(),
-      status: (json['status'] ?? 'Processing').toString(),
-      text: (json['details'] ?? json['reason'] ?? json['message'] ?? '')
-          .toString(),
-      adminReply: json['admin_reply']?.toString(),
-    );
-  }
+  factory _ReportItem.fromModel(ReportModel model) => _ReportItem(
+    id: model.id,
+    userName: model.userName,
+    userCode: model.userCode,
+    status: model.status,
+    text: model.text,
+    adminReply: model.adminReply,
+  );
 }

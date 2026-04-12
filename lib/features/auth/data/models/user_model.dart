@@ -25,6 +25,7 @@ class UserModel extends Equatable {
     this.updatedAt,
     this.profileVisible,
     this.phoneVisible,
+    this.profileImageUrl,
   });
 
   final int id;
@@ -50,6 +51,7 @@ class UserModel extends Equatable {
   final String? updatedAt;
   final bool? profileVisible;
   final bool? phoneVisible;
+  final String? profileImageUrl;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final root = Map<String, dynamic>.from(json);
@@ -67,9 +69,7 @@ class UserModel extends Equatable {
     final planeType = user['plane_type'] is Map
         ? Map<String, dynamic>.from(user['plane_type'] as Map)
         : const <String, dynamic>{};
-    final position = user['position'] is Map
-        ? Map<String, dynamic>.from(user['position'] as Map)
-        : const <String, dynamic>{};
+    final positionRaw = user['position'];
 
     return UserModel(
       id: _toInt(user['id']),
@@ -83,13 +83,17 @@ class UserModel extends Equatable {
       countryBase:
           (user['country_base'] ?? user['country'] ?? user['base_airport'])
               ?.toString(),
-      airlineId: _toNullableInt(user['airline_id'] ?? airline['id']),
-      airlineName: (airline['name'] ?? user['airline_name'])?.toString(),
+      airlineId: _toNullableInt(
+          user['airline_id'] ?? user['company_id'] ?? airline['id']),
+      airlineName: (airline['name'] ??
+              user['airline_name'] ??
+              user['company_name'])
+          ?.toString(),
       planeTypeId: _toNullableInt(user['plane_type_id'] ?? planeType['id']),
       planeTypeName: (planeType['name'] ?? user['plane_type_name'])?.toString(),
-      positionId: _toNullableInt(user['position_id'] ?? position['id']),
-      positionName: (position['name'] ?? user['position_name'])?.toString(),
-      status: user['status']?.toString(),
+      positionId: _readPositionId(user, positionRaw),
+      positionName: _readPositionName(user, positionRaw),
+      status: _readStatus(user),
       emailVerifiedAt: user['email_verified_at']?.toString(),
       phoneVerifiedAt: user['phone_verified_at']?.toString(),
       otpExpiresAt: user['otp_expires_at']?.toString(),
@@ -97,6 +101,7 @@ class UserModel extends Equatable {
       updatedAt: user['updated_at']?.toString(),
       profileVisible: _toNullableBool(user['profile_visible']),
       phoneVisible: _toNullableBool(user['phone_visible']),
+      profileImageUrl: _readProfileImage(user),
     );
   }
 
@@ -123,6 +128,7 @@ class UserModel extends Equatable {
     String? updatedAt,
     bool? profileVisible,
     bool? phoneVisible,
+    String? profileImageUrl,
   }) {
     return UserModel(
       id: id,
@@ -148,6 +154,7 @@ class UserModel extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
       profileVisible: profileVisible ?? this.profileVisible,
       phoneVisible: phoneVisible ?? this.phoneVisible,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
     );
   }
 
@@ -176,12 +183,24 @@ class UserModel extends Equatable {
       'updated_at': updatedAt,
       'profile_visible': profileVisible,
       'phone_visible': phoneVisible,
+      'profile_image_url': profileImageUrl,
     };
   }
 
   static int _toInt(dynamic value) {
     if (value is int) return value;
     return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static String? _readStatus(Map<String, dynamic> user) {
+    final direct =
+        (user['status'] ?? user['account_status'])?.toString().trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+
+    final isActive = _toNullableBool(user['is_active'] ?? user['active']);
+    if (isActive == true) return 'active';
+    if (isActive == false) return 'inactive';
+    return null;
   }
 
   static String _readFullName(Map<String, dynamic> user) {
@@ -197,6 +216,114 @@ class UserModel extends Equatable {
     if (value == null) return null;
     if (value is int) return value;
     return int.tryParse(value.toString());
+  }
+
+  static int? _readPositionId(Map<String, dynamic> user, dynamic positionRaw) {
+    final direct = _toNullableInt(user['position_id']);
+    if (direct != null) return direct;
+
+    if (positionRaw is Map) {
+      return _toNullableInt(positionRaw['id']);
+    }
+
+    return _toNullableInt(positionRaw);
+  }
+
+  static String? _readPositionName(
+    Map<String, dynamic> user,
+    dynamic positionRaw,
+  ) {
+    String? normalize(dynamic value) {
+      final text = value?.toString().trim() ?? '';
+      return text.isEmpty ? null : text;
+    }
+
+    if (positionRaw is Map) {
+      final map = Map<String, dynamic>.from(positionRaw);
+      for (final key in const [
+        'name',
+        'title',
+        'label',
+        'position_name',
+        'job_title',
+        'role',
+      ]) {
+        final resolved = normalize(map[key]);
+        if (resolved != null) return resolved;
+      }
+    }
+
+    if (positionRaw is String) {
+      final resolved = normalize(positionRaw);
+      if (resolved != null) return resolved;
+    }
+
+    for (final key in const [
+      'position_name',
+      'position',
+      'position_title',
+      'job_title',
+      'crew_position',
+      'role',
+      'rank',
+    ]) {
+      final resolved = normalize(user[key]);
+      if (resolved != null) return resolved;
+    }
+
+    return null;
+  }
+
+  static String? _readProfileImage(Map<String, dynamic> user) {
+    for (final key in const [
+      'profile_image_url',
+      'profile_image',
+      'avatar_url',
+      'avatar',
+      'image_url',
+      'image',
+      'photo_url',
+      'photo',
+      'picture',
+      'profile_picture',
+    ]) {
+      final resolved = _readImageValue(user[key]);
+      if (resolved != null && resolved.isNotEmpty) return resolved;
+    }
+
+    final media = user['media'];
+    if (media is Map) {
+      final resolved = _readImageValue(media);
+      if (resolved != null && resolved.isNotEmpty) return resolved;
+    }
+
+    return null;
+  }
+
+  static String? _readImageValue(dynamic value) {
+    if (value == null) return null;
+
+    if (value is String) {
+      final text = value.trim();
+      return text.isEmpty ? null : text;
+    }
+
+    if (value is Map) {
+      final map = Map<String, dynamic>.from(value);
+      for (final key in const [
+        'url',
+        'path',
+        'src',
+        'link',
+        'original_url',
+        'full_url',
+      ]) {
+        final text = map[key]?.toString().trim() ?? '';
+        if (text.isNotEmpty) return text;
+      }
+    }
+
+    return null;
   }
 
   static bool? _toNullableBool(dynamic value) {
@@ -234,5 +361,6 @@ class UserModel extends Equatable {
     updatedAt,
     profileVisible,
     phoneVisible,
+    profileImageUrl,
   ];
 }

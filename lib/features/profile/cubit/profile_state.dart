@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../auth/data/models/registration_options_model.dart';
 import '../../auth/data/models/user_model.dart';
 
 class ProfileState extends Equatable {
@@ -9,6 +10,7 @@ class ProfileState extends Equatable {
     this.error,
     this.savingFields = const {},
     this.editingFields = const {},
+    this.registrationOptions = const RegistrationOptionsData(),
   });
 
   final UserModel? user;
@@ -16,6 +18,7 @@ class ProfileState extends Equatable {
   final String? error;
   final Set<String> savingFields;
   final Set<String> editingFields;
+  final RegistrationOptionsData registrationOptions;
 
   ProfileState copyWith({
     UserModel? user,
@@ -23,6 +26,7 @@ class ProfileState extends Equatable {
     String? error,
     Set<String>? savingFields,
     Set<String>? editingFields,
+    RegistrationOptionsData? registrationOptions,
     bool clearError = false,
   }) {
     return ProfileState(
@@ -31,6 +35,7 @@ class ProfileState extends Equatable {
       error: clearError ? null : (error ?? this.error),
       savingFields: savingFields ?? this.savingFields,
       editingFields: editingFields ?? this.editingFields,
+      registrationOptions: registrationOptions ?? this.registrationOptions,
     );
   }
 
@@ -41,5 +46,6 @@ class ProfileState extends Equatable {
     error,
     savingFields,
     editingFields,
+    registrationOptions,
   ];
 }

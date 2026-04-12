@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
@@ -52,7 +54,10 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       setState(() {
         _items = const [];
         _loading = false;
-        _error = errorMessageFrom(e, fallback: 'Could not load conversations');
+        _error = errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotLoadConversations'),
+        );
       });
     }
   }
@@ -66,6 +71,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final titleColor = isDark ? Colors.white : AppColors.primary;
     final dividerColor = isDark
         ? const Color(0xFF2C2C2C)
@@ -91,21 +97,16 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           child: Column(
             children: [
               Text(
-                'Chat',
+                context.tr('chat'),
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: AppFonts.s18,
                   fontWeight: FontWeight.w500,
                   color: titleColor,
                 ),
               ),
               const SizedBox(height: 18),
-              Container(
+              SizedBox(
                 height: 34,
-                decoration: BoxDecoration(
-                  color: searchBg,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.primary),
-                ),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (_) => setState(() {}),
@@ -113,29 +114,53 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                     color: isDark ? Colors.white : const Color(0xFF394152),
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Search conversations',
-                    hintStyle: TextStyle(color: hintColor, fontSize: 15),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 7),
-                    prefixIcon: Container(
-                      margin: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.search,
-                        color: Colors.white,
-                        size: 18,
+                    filled: true,
+                    fillColor: searchBg,
+                    hintText: 'Search',
+                    hintStyle: TextStyle(
+                      color: hintColor,
+                      fontSize: AppFonts.s15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 36,
+                      maxWidth: 36,
+                      minHeight: 34,
+                      maxHeight: 34,
+                    ),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 4, right: 2),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.search,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    suffixIcon: IconButton(
-                      onPressed: _load,
-                      icon: const Icon(
-                        Icons.refresh,
-                        color: AppColors.primary,
-                        size: 18,
-                      ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide(color: AppColors.primary),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide(color: AppColors.primary),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide(color: AppColors.primary),
                     ),
                   ),
                 ),
@@ -179,7 +204,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                             const SizedBox(height: 120),
                             Center(
                               child: Text(
-                                'No conversations yet',
+                                context.tr('noConversationsYet'),
                                 style: TextStyle(
                                   color: titleColor,
                                   fontWeight: FontWeight.w600,
@@ -193,16 +218,19 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                       return ListView.separated(
                         padding: EdgeInsets.zero,
                         itemCount: items.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (context, index) =>
                             Divider(color: dividerColor, height: 1),
                         itemBuilder: (context, index) {
                           final item = items[index];
                           return ChatListItem(
                             name: item.displayName,
                             message: item.lastMessage.isEmpty
-                                ? 'No messages yet'
+                                ? context.tr('noMessagesYet')
                                 : item.lastMessage,
-                            time: _formatConversationTime(item.updatedAt),
+                            time: _formatConversationTime(
+                              item.updatedAt,
+                              localeCode,
+                            ),
                             unreadCount: item.unreadCount,
                             avatarInitial: item.displayName[0],
                             onTap: () =>
@@ -221,8 +249,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     );
   }
 
-  String _formatConversationTime(DateTime? value) {
+  String _formatConversationTime(DateTime? value, String localeCode) {
     if (value == null) return '--';
-    return DateFormat.jm().format(value.toLocal());
+    return DateFormat.jm(localeCode).format(value.toLocal());
   }
 }

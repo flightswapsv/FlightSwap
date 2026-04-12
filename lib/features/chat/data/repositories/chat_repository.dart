@@ -47,22 +47,46 @@ class ChatRepository {
     return _remote.markConversationRead(conversationId);
   }
 
-  Future<void> reportUser({
-    required int reportedUserId,
-    required String reason,
-    String? details,
-  }) async {
-    await _remote.reportUser(
-      reportedUserId: reportedUserId,
-      reason: reason,
-      details: details,
-    );
-  }
-
   Future<UserModel?> getUser(int userId) async {
     if (userId <= 0) return null;
     final response = await _remote.getUser(userId);
     final user = UserModel.fromJson(response);
     return user.id == 0 ? null : user;
+  }
+
+  Future<UserModel?> findSupportRecipient() async {
+    const searches = ['support', 'admin', 'help'];
+
+    for (final search in searches) {
+      final users = await _remote.getUsers(search: search, status: 'active');
+      final selected = _pickSupportUser(users);
+      if (selected != null) return selected;
+    }
+
+    final users = await _remote.getUsers(status: 'active');
+    return _pickSupportUser(users);
+  }
+
+  UserModel? _pickSupportUser(List<Map<String, dynamic>> items) {
+    for (final item in items) {
+      final user = UserModel.fromJson(item);
+      if (user.id <= 0 || user.id == currentUserId) {
+        continue;
+      }
+
+      final searchPool = <String>[
+        user.fullName,
+        user.email,
+        user.status ?? '',
+      ].map((value) => value.toLowerCase()).join(' ');
+
+      if (searchPool.contains('support') ||
+          searchPool.contains('admin') ||
+          searchPool.contains('help')) {
+        return user;
+      }
+    }
+
+    return null;
   }
 }

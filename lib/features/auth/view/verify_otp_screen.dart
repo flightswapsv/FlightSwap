@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -67,7 +69,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     final otp = otpController.text.trim();
 
     if (otp.length != 6) {
-      showAppErrorSnackBar(context, 'Please enter the 6-digit code');
+      showAppErrorSnackBar(context, context.tr('pleaseEnter6DigitCode'));
       return;
     }
 
@@ -85,7 +87,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       width: 56,
       height: 56,
       textStyle: TextStyle(
-        fontSize: 22,
+        fontSize: AppFonts.s22,
         fontWeight: FontWeight.w600,
         color: isDark ? Colors.white : Colors.black,
       ),
@@ -126,7 +128,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
             } else if (state.status == AuthStatus.error) {
               showAppErrorSnackBar(
                 context,
-                state.message ?? 'OTP verification failed',
+                state.message ?? context.tr('otpVerificationFailed'),
               );
             }
           },
@@ -151,9 +153,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Sign In',
+                            context.tr('signIn'),
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: AppFonts.s16,
                               color: isDark ? Colors.white : AppColors.primary,
                             ),
                           ),
@@ -170,9 +172,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 const SizedBox(height: 38),
 
                 Text(
-                  'We sent a verification code',
+                  context.tr('weSentVerificationCode'),
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: AppFonts.s18,
                     fontWeight: FontWeight.w700,
                     color: isDark ? Colors.white : AppColors.primary,
                   ),
@@ -181,10 +183,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 const SizedBox(height: 10),
 
                 Text(
-                  'Enter the security code we sent to',
+                  context.tr('enterSecurityCodeSentTo'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFonts.s14,
                     color: isDark ? Colors.white : AppColors.primary,
                   ),
                 ),
@@ -194,7 +196,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 Text(
                   widget.target,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppFonts.s16,
                     fontWeight: FontWeight.w500,
                     color: isDark ? Colors.white : AppColors.primary,
                   ),
@@ -205,10 +207,10 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 if (hideOtpEntry) ...[
                   Text(
                     authState.message ??
-                        'Registration completed. Your account is pending activation.',
+                        context.tr('registrationCompletedPendingActivation'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppFonts.s15,
                       fontWeight: FontWeight.w600,
                       color: isDark ? Colors.white : AppColors.primary,
                     ),
@@ -229,7 +231,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                   const SizedBox(height: 40),
 
                   CustomButton(
-                    text: 'Verify',
+                    text: context.tr('verify'),
                     isLoading: isLoading,
                     onPressed: onVerify,
                   ),
@@ -237,9 +239,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                   const SizedBox(height: 24),
 
                   Text(
-                    'Didn’t reseve code?',
+                    context.tr('didntReceiveCode'),
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFonts.s14,
                       color: isDark ? Colors.white : AppColors.primary,
                     ),
                   ),
@@ -253,9 +255,14 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           }
                         : null,
                     child: Text(
-                      seconds == 0 ? 'Resend' : 'Resend - $timerText',
+                      seconds == 0
+                          ? context.tr('resend')
+                          : context.tr(
+                              'resendWithTime',
+                              {'time': timerText},
+                            ),
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFonts.s14,
                         fontWeight: FontWeight.w700,
                         color: isDark ? Colors.white : AppColors.primary,
                       ),

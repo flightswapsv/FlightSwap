@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'core/network/dio_interceptor.dart';
 
 import 'core/internet/internet_cubit.dart';
 import 'core/localization/app_localizations.dart';
@@ -9,6 +12,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/widgets/no_internet_banner.dart';
 import 'features/auth/cubit/auth_cubit.dart';
+import 'features/auth/cubit/auth_state.dart';
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/notifications/cubit/notification_cubit.dart';
@@ -21,13 +25,28 @@ class CrewSwapApp extends StatefulWidget {
 
 class _CrewSwapAppState extends State<CrewSwapApp> {
   late final AuthRepository authRepository;
+  late final AuthCubit authCubit;
   late final AppRouter appRouter;
+  StreamSubscription? _unauthorizedSub;
 
   @override
   void initState() {
     super.initState();
     authRepository = AuthRepository(AuthRemoteDataSource());
-    appRouter = AppRouter(authRepository);
+    authCubit = AuthCubit(authRepository)..checkSession();
+    appRouter = AppRouter(authRepository, authCubit);
+
+    _unauthorizedSub = DioInterceptor.unauthorizedStream.stream.listen((_) {
+      if (authCubit.state.status == AuthStatus.authenticated) {
+        authCubit.logout();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _unauthorizedSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -39,10 +58,7 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
           BlocProvider(create: (_) => ThemeCubit()),
           BlocProvider(create: (_) => LocaleCubit()),
           BlocProvider(create: (_) => InternetCubit()..watchConnection()),
-          BlocProvider(
-            create: (context) =>
-                AuthCubit(context.read<AuthRepository>())..checkSession(),
-          ),
+          BlocProvider.value(value: authCubit),
           BlocProvider(
             create: (context) =>
                 NotificationCubit(context.read<AuthRepository>())..initialize(),
@@ -50,14 +66,16 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
         ],
         child: Builder(
           builder: (context) {
+            final currentLocale = context.watch<LocaleCubit>().state;
+            AppLocalizations.setCurrentLocale(currentLocale);
             return MaterialApp.router(
               debugShowCheckedModeBanner: false,
-              title: 'FlightSwap',
+              onGenerateTitle: (context) => context.tr('appName'),
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: context.watch<ThemeCubit>().state,
-              locale: context.watch<LocaleCubit>().state,
-              supportedLocales: const [Locale('en'), Locale('ar')],
+              locale: currentLocale,
+              supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               routerConfig: appRouter.router,
               builder: (context, child) => Stack(

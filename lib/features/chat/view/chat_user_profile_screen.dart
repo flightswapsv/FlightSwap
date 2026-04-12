@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
@@ -38,7 +40,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
     if (conversation == null) {
       setState(() {
         _loading = false;
-        _error = 'No user selected';
+        _error = context.tr('noUserSelected');
       });
       return;
     }
@@ -65,7 +67,10 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = errorMessageFrom(e, fallback: 'Could not load user profile');
+        _error = errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotLoadUserProfile'),
+        );
       });
     }
   }
@@ -80,7 +85,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
     final user = _user ?? widget.conversation?.peer;
     final displayName = user?.fullName.isNotEmpty == true
         ? user!.fullName
-        : widget.conversation?.displayName ?? 'Unknown User';
+        : widget.conversation?.displayName ?? context.tr('unknownUser');
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
@@ -109,14 +114,10 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                           Container(
                             width: 82,
                             height: 82,
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 colors: [Color(0xFF5AB1C7), Color(0xFF6490D6)],
-                              ),
-                              border: Border.all(
-                                color: AppColors.primary,
-                                width: 2,
                               ),
                               boxShadow: const [
                                 BoxShadow(
@@ -129,11 +130,11 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                             alignment: Alignment.center,
                             child: Text(
                               displayName.isEmpty
-                                  ? 'U'
+                                  ? context.tr('unknownUser')[0]
                                   : displayName[0].toUpperCase(),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 34,
+                                fontSize: AppFonts.s34,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -143,7 +144,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                             displayName,
                             style: TextStyle(
                               color: textColor,
-                              fontSize: 16,
+                              fontSize: AppFonts.s16,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -160,25 +161,25 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                         ),
                       ),
                     _InfoRow(
-                      label: 'Name',
+                      label: context.tr('name'),
                       value: displayName,
                       textColor: textColor,
                       dividerColor: dividerColor,
                     ),
                     _InfoRow(
-                      label: 'Phone',
+                      label: context.tr('phone'),
                       value: user?.phone ?? '-',
                       textColor: textColor,
                       dividerColor: dividerColor,
                     ),
                     _InfoRow(
-                      label: 'Email',
+                      label: context.tr('email'),
                       value: user?.email ?? '-',
                       textColor: textColor,
                       dividerColor: dividerColor,
                     ),
                     _InfoRow(
-                      label: 'Base',
+                      label: context.tr('base'),
                       value: user?.countryBase ?? '-',
                       textColor: textColor,
                       dividerColor: dividerColor,
@@ -188,7 +189,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                       children: [
                         Expanded(
                           child: _ActionButton(
-                            text: 'View Flights',
+                            text: context.tr('viewFlights'),
                             background: const Color(0xFF1E88FF),
                             icon: Icons.flight,
                             onTap: () => context.go(RouteNames.flight),
@@ -197,13 +198,13 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _ActionButton(
-                            text: 'Block User',
+                            text: context.tr('blockUser'),
                             background: const Color(0xFFFF3B3B),
                             icon: Icons.block,
                             onTap: () {
                               showAppErrorSnackBar(
                                 context,
-                                'Block user is not available yet',
+                                context.tr('blockUserNotAvailableYet'),
                               );
                             },
                           ),
@@ -211,13 +212,13 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _ActionButton(
-                            text: 'Report',
+                            text: context.tr('report'),
                             background: const Color(0xFFF59A2A),
                             icon: Icons.report_gmailerrorred,
                             onTap: user == null
                                 ? () {}
                                 : () => context.push(
-                                    RouteNames.chatReport,
+                                    RouteNames.reportUser,
                                     extra: user,
                                   ),
                           ),
@@ -257,7 +258,7 @@ class _InfoRow extends StatelessWidget {
         '$label : $value',
         style: TextStyle(
           color: textColor,
-          fontSize: 15,
+          fontSize: AppFonts.s15,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -294,7 +295,7 @@ class _ActionButton extends StatelessWidget {
         label: FittedBox(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppFonts.s11, fontWeight: FontWeight.w700),
           ),
         ),
       ),

@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import '../../auth/data/models/registration_options_model.dart';
+import '../../auth/data/models/user_model.dart';
 import '../data/repositories/profile_repository.dart';
 import 'profile_state.dart';
 
@@ -26,8 +28,22 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
 
     try {
-      final user = await _repository.fetchCurrentUser();
-      emit(state.copyWith(user: user, isLoading: false, clearError: true));
+      final results = await Future.wait([
+        _repository.fetchCurrentUser(),
+        _repository.getRegistrationOptions(),
+      ]);
+
+      final user = results[0] as UserModel?;
+      final options = results[1] as RegistrationOptionsData;
+
+      emit(
+        state.copyWith(
+          user: user,
+          registrationOptions: options,
+          isLoading: false,
+          clearError: true,
+        ),
+      );
     } catch (e) {
       emit(
         state.copyWith(
@@ -118,6 +134,38 @@ class ProfileCubit extends Cubit<ProfileState> {
       emit(
         state.copyWith(savingFields: updatedSaving, error: errorMessageFrom(e)),
       );
+    }
+  }
+
+  Future<bool> saveProfileImage(String imagePath) async {
+    const savingField = 'profile_image';
+    final saving = Set<String>.from(state.savingFields)..add(savingField);
+
+    emit(state.copyWith(savingFields: saving, clearError: true));
+
+    try {
+      final user = await _repository.updateProfileImage(imagePath);
+      final updatedSaving = Set<String>.from(state.savingFields)
+        ..remove(savingField);
+
+      await _authCubit.updateCurrentUser(user);
+
+      emit(
+        state.copyWith(
+          user: user,
+          savingFields: updatedSaving,
+          clearError: true,
+        ),
+      );
+      return true;
+    } catch (e) {
+      final updatedSaving = Set<String>.from(state.savingFields)
+        ..remove(savingField);
+
+      emit(
+        state.copyWith(savingFields: updatedSaving, error: errorMessageFrom(e)),
+      );
+      return false;
     }
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
@@ -41,11 +43,20 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _load() async {
     final conversation = widget.conversation;
-    if (conversation == null || conversation.id <= 0) {
+    if (conversation == null) {
       setState(() {
         _loading = false;
         _messages = const [];
-        _error = 'No conversation selected';
+        _error = context.tr('noConversationSelected');
+      });
+      return;
+    }
+
+    if (conversation.id <= 0) {
+      setState(() {
+        _loading = false;
+        _messages = const [];
+        _error = null;
       });
       return;
     }
@@ -69,7 +80,10 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() {
         _messages = const [];
         _loading = false;
-        _error = errorMessageFrom(e, fallback: 'Could not load messages');
+        _error = errorMessageFrom(
+          e,
+          fallback: context.tr('couldNotLoadMessages'),
+        );
       });
     }
   }
@@ -110,7 +124,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _sending = false);
       showAppErrorSnackBar(
         context,
-        errorMessageFrom(e, fallback: 'Could not send message'),
+        errorMessageFrom(e, fallback: context.tr('couldNotSendMessage')),
       );
     }
   }
@@ -137,6 +151,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final titleColor = isDark ? Colors.white : AppColors.primary;
     final lineColor = isDark
         ? const Color(0xFF303030)
@@ -168,12 +183,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   Container(
                     width: 50,
                     height: 50,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [Color(0xFF5AB1C7), Color(0xFF6490D6)],
                       ),
-                      border: Border.all(color: AppColors.primary, width: 2),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x33000000),
@@ -185,11 +199,11 @@ class _ChatScreenState extends State<ChatScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       conversation == null
-                          ? 'U'
+                          ? context.tr('unknownUser')[0]
                           : conversation.displayName[0].toUpperCase(),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
+                        fontSize: AppFonts.s24,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -197,10 +211,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      conversation?.displayName ?? 'Conversation',
+                      conversation?.displayName ?? context.tr('conversation'),
                       style: TextStyle(
                         color: titleColor,
-                        fontSize: 16,
+                        fontSize: AppFonts.s16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -229,7 +243,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                DateFormat('EEE, MMM d').format(DateTime.now()),
+                DateFormat('EEE, MMM d', localeCode).format(DateTime.now()),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -263,7 +277,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (_messages.isEmpty) {
                     return Center(
                       child: Text(
-                        'No messages yet',
+                        context.tr('noMessagesYet'),
                         style: TextStyle(
                           color: titleColor,
                           fontWeight: FontWeight.w600,
@@ -278,12 +292,13 @@ class _ChatScreenState extends State<ChatScreen> {
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       itemCount: _messages.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 16),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 16),
                       itemBuilder: (context, index) {
                         final item = _messages[index];
                         return MessageBubble(
                           text: item.message,
-                          time: _formatMessageTime(item.createdAt),
+                          time: _formatMessageTime(item.createdAt, localeCode),
                           isMine: item.isMine(_repository.currentUserId),
                         );
                       },
@@ -307,11 +322,16 @@ class _ChatScreenState extends State<ChatScreen> {
                         controller: _messageController,
                         enabled: !_sending && conversation != null,
                         onSubmitted: (_) => _send(),
-                        style: TextStyle(color: inputTextColor, fontSize: 16),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: inputTextColor, fontSize: AppFonts.s16),
+                        decoration: InputDecoration(
                           border: InputBorder.none,
-                          hintText: 'Write a message',
-                          contentPadding: EdgeInsets.symmetric(
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          hintText: context.tr('writeMessage'),
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 8,
                           ),
@@ -353,8 +373,8 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  String _formatMessageTime(DateTime? value) {
+  String _formatMessageTime(DateTime? value, String localeCode) {
     if (value == null) return '--';
-    return DateFormat.jm().format(value.toLocal());
+    return DateFormat.jm(localeCode).format(value.toLocal());
   }
 }

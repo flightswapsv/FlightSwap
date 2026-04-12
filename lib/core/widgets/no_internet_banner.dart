@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../internet/internet_cubit.dart';
 import '../internet/internet_state.dart';
+import '../localization/app_localizations.dart';
 
 class NoInternetBanner extends StatelessWidget {
   const NoInternetBanner({super.key});
@@ -10,8 +11,9 @@ class NoInternetBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<InternetCubit, InternetState>(
       builder: (context, state) {
-        if (state.status == InternetStatusX.connected)
+        if (state.status == InternetStatusX.connected) {
           return const SizedBox.shrink();
+        }
         return Material(
           color: Colors.red,
           child: SafeArea(
@@ -19,10 +21,10 @@ class NoInternetBanner extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(8),
-              child: const Text(
-                'No internet connection',
+              child: Text(
+                context.tr('noInternetConnection'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white),
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           ),
