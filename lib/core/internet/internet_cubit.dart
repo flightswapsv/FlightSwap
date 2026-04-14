@@ -11,15 +11,18 @@ class InternetCubit extends Cubit<InternetState> {
 
   void watchConnection() {
     _subscription?.cancel();
-    _subscription = InternetConnection().onStatusChange.listen((status) {
-      emit(
-        InternetState(
-          status == InternetStatus.connected
-              ? InternetStatusX.connected
-              : InternetStatusX.disconnected,
-        ),
-      );
-    });
+    _subscription = InternetConnection().onStatusChange.listen(
+      (status) {
+        emit(
+          InternetState(
+            status == InternetStatus.connected
+                ? InternetStatusX.connected
+                : InternetStatusX.disconnected,
+          ),
+        );
+      },
+      onError: (_) => emit(const InternetState(InternetStatusX.disconnected)),
+    );
   }
 
   @override

@@ -91,7 +91,7 @@ String _normalizeApiMessage(
   if (normalized.contains('dioexception')) return fallback;
 
   if (normalized.contains('socketexception') ||
-      normalized.contains('connection') && normalized.contains('failed')) {
+      (normalized.contains('connection') && normalized.contains('failed'))) {
     return AppLocalizations.trCurrent('networkNoInternetFriendly');
   }
 

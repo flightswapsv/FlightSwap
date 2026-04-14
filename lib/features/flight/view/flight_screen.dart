@@ -64,6 +64,7 @@ class _FlightViewState extends State<_FlightView> {
   final List<String> _offerLo = [];
   final List<String> _askLo = [];
 
+  bool _showFilter = false;
   List<String> _filterFlyTypes = [];
   List<String> _filterLegs = [];
   String _filterOfferAirport = '';
@@ -481,7 +482,7 @@ class _FlightViewState extends State<_FlightView> {
                             onChanged: (value) =>
                                 context.read<FlightCubit>().updateQuery(value),
                             onFilterTap: () {
-                              _showFiltersBottomSheet(context, state);
+                              setState(() => _showFilter = !_showFilter);
                             },
                             isFilterApplied: _isFilterApplied,
                           ),
@@ -489,6 +490,50 @@ class _FlightViewState extends State<_FlightView> {
                       ],
                     ),
                     const SizedBox(height: 16),
+
+                    if (_showFilter) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _BrowseFilterSection(
+                          isDark: isDark,
+                          filterFlyTypes: _filterFlyTypes,
+                          filterLegs: _filterLegs,
+                          filterOfferAirport: _filterOfferAirport,
+                          filterAskAirport: _filterAskAirport,
+                          filterFromDate: _filterFromDate,
+                          filterToDate: _filterToDate,
+                          onFlyTypesChanged: (val) => setState(() => _filterFlyTypes = val),
+                          onLegsChanged: (val) => setState(() => _filterLegs = val),
+                          onOfferAirportChanged: (val) => setState(() => _filterOfferAirport = val),
+                          onAskAirportChanged: (val) => setState(() => _filterAskAirport = val),
+                          onFromDateChanged: (val) => setState(() => _filterFromDate = val),
+                          onToDateChanged: (val) => setState(() => _filterToDate = val),
+                          onSubmit: () {
+                            setState(() => _showFilter = false);
+                            context.read<FlightCubit>().updateFilters(
+                              filterFlyTypes: _filterFlyTypes,
+                              filterLegs: _filterLegs,
+                              filterOfferAirport: _filterOfferAirport,
+                              filterAskAirport: _filterAskAirport,
+                              filterFromDate: _filterFromDate,
+                              filterToDate: _filterToDate,
+                            );
+                          },
+                          onClear: () {
+                            setState(() {
+                              _filterFlyTypes.clear();
+                              _filterLegs.clear();
+                              _filterOfferAirport = '';
+                              _filterAskAirport = '';
+                              _filterFromDate = '';
+                              _filterToDate = '';
+                            });
+                            context.read<FlightCubit>().clearFilters();
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
                     if (state.showComposer) ...[
                       _ComposerSection(

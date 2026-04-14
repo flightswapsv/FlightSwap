@@ -52,11 +52,25 @@ class CustomTextField extends StatelessWidget {
           horizontal: 14,
           vertical: 16,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white38 : AppColors.primary.withValues(alpha: 0.5),
+            width: 1.0,
+          ),
+        ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
             color: isDark ? Colors.white : AppColors.primary,
             width: 1.2,
+          ),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white12 : Colors.grey.shade300,
+            width: 1.0,
           ),
         ),
       ),

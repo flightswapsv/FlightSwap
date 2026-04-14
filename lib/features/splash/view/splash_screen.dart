@@ -19,44 +19,43 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   VideoPlayerController? _controller;
-  Timer? _timer;
   bool _initialized = false;
+  bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
     _initVideo();
-    _timer = Timer(const Duration(seconds: 2), _goNext);
+    Timer(const Duration(seconds: 3), _goNext);
   }
 
   Future<void> _initVideo() async {
     final randomNum = Random().nextInt(17) + 1;
-    final videoPath = 'assets/images/splash/$randomNum.mp4';
-    
-    _controller = VideoPlayerController.asset(videoPath);
+    final controller = VideoPlayerController.asset(
+      'assets/images/splash/$randomNum.mp4',
+    );
+    _controller = controller;
+
     try {
-      await _controller!.initialize();
+      await controller.initialize();
       if (!mounted) return;
-      
-      setState(() {
-        _initialized = true;
-      });
-      _controller!.play();
-      _controller!.setLooping(false);
+      setState(() => _initialized = true);
+      controller.setLooping(true);
+      controller.play();
     } catch (e) {
-      debugPrint('Video initialization failed: $e');
+      debugPrint('Splash video failed: $e');
     }
   }
 
   void _goNext() {
-    if (!mounted) return;
+    if (!mounted || _navigated) return;
+    _navigated = true;
     final hasToken = context.read<AuthRepository>().hasToken;
     context.go(hasToken ? RouteNames.flight : RouteNames.login);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -66,32 +65,19 @@ class _SplashScreenState extends State<SplashScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : Colors.white,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_initialized && _controller != null)
-            FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _controller!.value.size.width,
-                height: _controller!.value.size.height,
-                child: VideoPlayer(_controller!),
-              ),
-            )
-          else
-            Container(
-              color: isDark ? AppColors.darkBackground : Colors.white,
-              child: Center(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 180,
-                  fit: BoxFit.contain,
+      backgroundColor: isDark ? AppColors.darkBackground : Colors.black,
+      body: _initialized && _controller != null
+          ? SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _controller!.value.size.width,
+                  height: _controller!.value.size.height,
+                  child: VideoPlayer(_controller!),
                 ),
               ),
-            ),
-        ],
-      ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

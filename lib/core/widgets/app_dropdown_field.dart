@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:crew_swap/core/theme/app_fonts.dart';
 import '../theme/app_theme.dart';
-import '../../../core/localization/app_localizations.dart';
+import '../localization/app_localizations.dart';
 
 class AppDropdownField extends StatelessWidget {
   const AppDropdownField({

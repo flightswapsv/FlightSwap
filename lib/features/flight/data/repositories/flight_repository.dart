@@ -14,21 +14,24 @@ class FlightRepository {
   Future<List<FlightModel>> getMyFlights() async {
     final result = await _remote.myFlights();
     return result
-        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .whereType<Map>()
+        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
 
   Future<List<FlightModel>> browseFlights() async {
     final result = await _remote.browseFlights();
     return result
-        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .whereType<Map>()
+        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
 
   Future<List<FlightModel>> crewFlights() async {
     final result = await _remote.crewFlights();
     return result
-        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .whereType<Map>()
+        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
 
