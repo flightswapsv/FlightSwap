@@ -71,15 +71,22 @@ class _LanguageTile extends StatelessWidget {
                 ),
               ),
             ),
-            // ignore: deprecated_member_use
-            Radio<bool>(
-              value: true,
-              groupValue: selected,
-              onChanged: (_) => onTap(),
-              fillColor: WidgetStateProperty.resolveWith<Color>(
-                (_) => isDark ? Colors.white : Color(0xFF2F6FD8),
+            GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDark ? Colors.white : const Color(0xFF2F6FD8),
+                    width: 2,
+                  ),
+                  color: selected
+                      ? (isDark ? Colors.white : const Color(0xFF2F6FD8))
+                      : Colors.transparent,
+                ),
               ),
-              activeColor: isDark ? Colors.white : Color(0xFF2F6FD8),
             ),
           ],
         ),

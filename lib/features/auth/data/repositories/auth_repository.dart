@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../models/registration_options_model.dart';
 import '../models/user_model.dart';
@@ -74,6 +77,40 @@ class AuthRepository {
       user.token ?? token ?? '',
     );
     await HydratedBloc.storage.write('session_user', user.toJson());
+  }
+
+  Future<bool> refreshToken() async {
+    try {
+      final currentToken = token;
+      if (currentToken == null || currentToken.isEmpty) return false;
+
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: AppConstants.baseUrl,
+          headers: {
+            'Authorization': 'Bearer $currentToken',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+
+      final response = await dio.post(ApiEndpoints.refreshToken);
+      final data = response.data;
+
+      String? newToken;
+      if (data is Map) {
+        final inner = data['data'];
+        if (inner is Map) newToken = inner['token']?.toString();
+        newToken ??= data['token']?.toString();
+      }
+
+      if (newToken == null || newToken.isEmpty) return false;
+
+      await HydratedBloc.storage.write('session_token', newToken);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> logout() async {

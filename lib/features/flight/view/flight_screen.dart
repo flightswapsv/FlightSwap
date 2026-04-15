@@ -23,7 +23,6 @@ import '../cubit/flight_state.dart';
 import '../data/models/publish_trip_request.dart';
 import '../data/models/flight_model.dart';
 import '../data/models/trip_details_model.dart';
-import '../../auth/data/models/user_model.dart';
 import '../data/repositories/flight_repository.dart';
 
 class FlightScreen extends StatelessWidget {
@@ -64,6 +63,7 @@ class _FlightViewState extends State<_FlightView> {
   final List<String> _offerLo = [];
   final List<String> _askLo = [];
 
+  bool _showFilter = false;
   List<String> _filterFlyTypes = [];
   List<String> _filterLegs = [];
   String _filterOfferAirport = '';
@@ -85,95 +85,6 @@ class _FlightViewState extends State<_FlightView> {
     _flightNumberController.dispose();
     _detailsController.dispose();
     super.dispose();
-  }
-
-  void _showFiltersBottomSheet(BuildContext context, FlightState state) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return Container(
-            margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xE6151A22) : Colors.white.withOpacity(0.95),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.primary, width: 1.5),
-            ),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white38 : Colors.black12,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      context.tr('filter'),
-                      style: TextStyle(
-                        fontSize: AppFonts.s20,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _BrowseFilterSection(
-                      isDark: isDark,
-                      filterFlyTypes: _filterFlyTypes,
-                      filterLegs: _filterLegs,
-                      filterOfferAirport: _filterOfferAirport,
-                      filterAskAirport: _filterAskAirport,
-                      filterFromDate: _filterFromDate,
-                      filterToDate: _filterToDate,
-                      onFlyTypesChanged: (val) => setSheetState(() => _filterFlyTypes = val),
-                      onLegsChanged: (val) => setSheetState(() => _filterLegs = val),
-                      onOfferAirportChanged: (val) => setSheetState(() => _filterOfferAirport = val),
-                      onAskAirportChanged: (val) => setSheetState(() => _filterAskAirport = val),
-                      onFromDateChanged: (val) => setSheetState(() => _filterFromDate = val),
-                      onToDateChanged: (val) => setSheetState(() => _filterToDate = val),
-                      onSubmit: () {
-                        Navigator.pop(context);
-                        setState(() {});
-                        context.read<FlightCubit>().updateFilters(
-                          filterFlyTypes: _filterFlyTypes,
-                          filterLegs: _filterLegs,
-                          filterOfferAirport: _filterOfferAirport,
-                          filterAskAirport: _filterAskAirport,
-                          filterFromDate: _filterFromDate,
-                          filterToDate: _filterToDate,
-                        );
-                      },
-                      onClear: () {
-                        setSheetState(() {
-                          _filterFlyTypes.clear();
-                          _filterLegs.clear();
-                          _filterOfferAirport = '';
-                          _filterAskAirport = '';
-                          _filterFromDate = '';
-                          _filterToDate = '';
-                        });
-                        setState(() {});
-                        context.read<FlightCubit>().clearFilters();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
   }
 
   void _showError(String message) {
@@ -370,7 +281,6 @@ class _FlightViewState extends State<_FlightView> {
     final date = _offerDate.trim();
     final user = context.read<AuthRepository>().currentUser;
     final position = (user?.positionName ?? 'Captain').trim();
-    print(user?.positionName);
 
     if (flightNumber.isEmpty ||
         departure.isEmpty ||
@@ -481,7 +391,7 @@ class _FlightViewState extends State<_FlightView> {
                             onChanged: (value) =>
                                 context.read<FlightCubit>().updateQuery(value),
                             onFilterTap: () {
-                              _showFiltersBottomSheet(context, state);
+                              setState(() => _showFilter = !_showFilter);
                             },
                             isFilterApplied: _isFilterApplied,
                           ),
@@ -489,6 +399,47 @@ class _FlightViewState extends State<_FlightView> {
                       ],
                     ),
                     const SizedBox(height: 16),
+
+                    if (_showFilter) ...[
+                      _BrowseFilterSection(
+                        isDark: isDark,
+                        filterFlyTypes: _filterFlyTypes,
+                        filterLegs: _filterLegs,
+                        filterOfferAirport: _filterOfferAirport,
+                        filterAskAirport: _filterAskAirport,
+                        filterFromDate: _filterFromDate,
+                        filterToDate: _filterToDate,
+                        onFlyTypesChanged: (val) => setState(() => _filterFlyTypes = val),
+                        onLegsChanged: (val) => setState(() => _filterLegs = val),
+                        onOfferAirportChanged: (val) => setState(() => _filterOfferAirport = val),
+                        onAskAirportChanged: (val) => setState(() => _filterAskAirport = val),
+                        onFromDateChanged: (val) => setState(() => _filterFromDate = val),
+                        onToDateChanged: (val) => setState(() => _filterToDate = val),
+                        onSubmit: () {
+                          setState(() => _showFilter = false);
+                          context.read<FlightCubit>().updateFilters(
+                            filterFlyTypes: _filterFlyTypes,
+                            filterLegs: _filterLegs,
+                            filterOfferAirport: _filterOfferAirport,
+                            filterAskAirport: _filterAskAirport,
+                            filterFromDate: _filterFromDate,
+                            filterToDate: _filterToDate,
+                          );
+                        },
+                        onClear: () {
+                          setState(() {
+                            _filterFlyTypes.clear();
+                            _filterLegs.clear();
+                            _filterOfferAirport = '';
+                            _filterAskAirport = '';
+                            _filterFromDate = '';
+                            _filterToDate = '';
+                          });
+                          context.read<FlightCubit>().clearFilters();
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
                     if (state.showComposer) ...[
                       _ComposerSection(
@@ -1560,13 +1511,6 @@ class _BrowseTripDetailsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.primary;
-    final noteColor = isDark
-        ? const Color(0xFFD9E0EF)
-        : const Color(0xFF4C5B73);
-    final requestDisabled = details.userId <= 0 || submitting;
-
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1620,101 +1564,13 @@ class _BrowseTripDetailsContent extends StatelessWidget {
             label: context.tr('planeType'),
             value: _displayValue(details.planeType),
           ),
-          /*
-          _TripInfoRow(
-            label: context.tr('status'),
-            value: _displayValue(details.status),
-          ),
-          _TripInfoRow(
-            label: context.tr('role'),
-            value: _displayValue(details.role),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '${context.tr('details')} :',
-            style: TextStyle(
-              color: textColor,
-              fontSize: AppFonts.s13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 72),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: inputFill,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.primary),
-            ),
-            child: Text(
-              _displayValue(details.notes, fallback: context.tr('none')),
-              style: TextStyle(color: noteColor, fontSize: AppFonts.s13, height: 1.35),
-            ),
-          ),
-          */
-          /*
-          const SizedBox(height: 10),
-          TextField(
-            controller: messageController,
-            minLines: 3,
-            maxLines: 5,
-            style: TextStyle(color: textColor, fontSize: AppFonts.s14),
-            decoration: InputDecoration(
-              hintText: context.tr('writeMessage'),
-              hintStyle: TextStyle(
-                color: isDark ? AppColors.hintDark : AppColors.hintLight,
-              ),
-              filled: true,
-              fillColor: inputFill,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.primary),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.primary),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.primary),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 36,
-            child: ElevatedButton(
-              onPressed: requestDisabled ? null : onSubmit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                disabledBackgroundColor: const Color(0xFF91A6CF),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(
-                submitting
-                    ? context.tr('sending')
-                    : context.tr('sendMessageAction'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: AppFonts.s14,
-                ),
-              ),
-            ),
-          ),
-          */
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
             child: GestureDetector(
               onTap: () {
                 final target = ConversationModel(
-                  id: 0, // 0 for new/unsaved conversation
+                  id: 0,
                   peerId: details.userId,
                   name: details.userName,
                   lastMessage: '',
@@ -4381,12 +4237,12 @@ class _LegsSliderDialogContentState extends State<_LegsSliderDialogContent> {
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           activeTrackColor: orange,
-                          inactiveTrackColor: orange.withOpacity(0.3),
+                          inactiveTrackColor: orange.withValues(alpha: 0.3),
                           thumbColor: orange,
-                          overlayColor: orange.withOpacity(0.2),
+                          overlayColor: orange.withValues(alpha: 0.2),
                           valueIndicatorColor: orange,
                           valueIndicatorTextStyle: const TextStyle(color: Colors.white),
-                          showValueIndicator: ShowValueIndicator.always,
+                          showValueIndicator: ShowValueIndicator.onDrag,
                           thumbShape: _CustomSliderThumb(_value.toInt().toString(), orange),
                           trackHeight: 2,
                         ),

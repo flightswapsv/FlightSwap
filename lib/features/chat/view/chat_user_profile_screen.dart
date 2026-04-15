@@ -119,7 +119,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
                               gradient: LinearGradient(
                                 colors: [Color(0xFF5AB1C7), Color(0xFF6490D6)],
                               ),
-                              boxShadow: const [
+                              boxShadow: [
                                 BoxShadow(
                                   color: Color(0x33000000),
                                   blurRadius: 6,

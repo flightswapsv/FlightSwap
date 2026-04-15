@@ -812,14 +812,12 @@ class _FieldChip extends StatelessWidget {
     required this.label,
     this.onTap,
     this.withChevron = false,
-    this.trailingPlus = false,
     this.leading,
   });
   final double width;
   final String label;
   final VoidCallback? onTap;
   final bool withChevron;
-  final bool trailingPlus;
   final IconData? leading;
 
   @override
@@ -859,12 +857,6 @@ class _FieldChip extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailingPlus)
-              Icon(
-                Icons.add,
-                size: 18,
-                color: isDark ? Colors.white : AppColors.primary,
-              ),
             if (withChevron)
               Icon(
                 Icons.keyboard_arrow_down,
@@ -1718,12 +1710,12 @@ class _LegsSliderDialogContentState extends State<_LegsSliderDialogContent> {
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           activeTrackColor: orange,
-                          inactiveTrackColor: orange.withOpacity(0.3),
+                          inactiveTrackColor: orange.withValues(alpha: 0.3),
                           thumbColor: orange,
-                          overlayColor: orange.withOpacity(0.2),
+                          overlayColor: orange.withValues(alpha: 0.2),
                           valueIndicatorColor: orange,
                           valueIndicatorTextStyle: const TextStyle(color: Colors.white),
-                          showValueIndicator: ShowValueIndicator.always,
+                          showValueIndicator: ShowValueIndicator.onDrag,
                           thumbShape: _CustomSliderThumb(_value.toInt().toString(), orange),
                           trackHeight: 2,
                         ),

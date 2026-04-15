@@ -2,7 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'core/network/dio_interceptor.dart';
+import 'core/network/dio_interceptor.dart'
+;
 
 import 'core/internet/internet_cubit.dart';
 import 'core/localization/app_localizations.dart';
@@ -36,6 +37,8 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
     authCubit = AuthCubit(authRepository)..checkSession();
     appRouter = AppRouter(authRepository, authCubit);
 
+    DioInterceptor.onRefreshToken = () => authRepository.refreshToken();
+
     _unauthorizedSub = DioInterceptor.unauthorizedStream.stream.listen((_) {
       if (authCubit.state.status == AuthStatus.authenticated) {
         authCubit.logout();
@@ -64,7 +67,14 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
                 NotificationCubit(context.read<AuthRepository>())..initialize(),
           ),
         ],
-        child: Builder(
+        child: BlocListener<AuthCubit, AuthState>(
+          listenWhen: (prev, curr) =>
+              prev.status != curr.status &&
+              curr.status == AuthStatus.authenticated,
+          listener: (context, state) {
+            context.read<NotificationCubit>().registerToken();
+          },
+          child: Builder(
           builder: (context) {
             final currentLocale = context.watch<LocaleCubit>().state;
             AppLocalizations.setCurrentLocale(currentLocale);
@@ -91,6 +101,7 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
               ),
             );
           },
+          ),
         ),
       ),
     );

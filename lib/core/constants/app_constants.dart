@@ -1,4 +1,4 @@
 class AppConstants {
   static const appName = 'FlightSwap';
-  static const baseUrl = 'http://dev-swap.tilalr.com';
+  static const baseUrl = 'https://main-swap.tilalr.com';
 }

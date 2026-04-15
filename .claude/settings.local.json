@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter analyze:*)",
+      "Bash(export PATH=\"$PATH:/Users/speedy/flutter/bin:/usr/local/bin:/opt/homebrew/bin\")",
+      "Bash(/Users/speedy/Desktop/flutter3.41.2/bin/flutter analyze:*)",
+      "Bash(xargs cat:*)",
+      "Bash(./gradlew --stop)"
+    ]
+  }
+}

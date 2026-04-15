@@ -5,6 +5,7 @@ class ApiEndpoints {
   static const verifyOtp = '/api/verify-otp';
   static const resendOtp = '/api/resend-otp';
   static const logout = '/api/logout';
+  static const refreshToken = '/api/refresh-token';
   static const userProfile = '/api/user';
   static String userDetails(int id) => '/api/users/$id';
   static const users = '/api/users';

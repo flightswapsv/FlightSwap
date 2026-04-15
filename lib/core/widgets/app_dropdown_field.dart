@@ -134,8 +134,8 @@ class _SearchableListDialogState extends State<_SearchableListDialog> {
               filter: ImageFilter.blur(sigmaX: 4.6, sigmaY: 4.6),
               child: Container(
                 color: isDark
-                    ? Colors.black.withOpacity(0.34)
-                    : Colors.white.withOpacity(0.62),
+                    ? Colors.black.withValues(alpha: 0.34)
+                    : Colors.white.withValues(alpha: 0.62),
               ),
             ),
           ),
@@ -181,7 +181,7 @@ class _SearchableListDialogState extends State<_SearchableListDialog> {
                         hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.black38),
                         prefixIcon: Icon(Icons.search, color: primaryOrWhite),
                         filled: true,
-                        fillColor: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+                        fillColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
                         contentPadding: const EdgeInsets.symmetric(vertical: 0),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),

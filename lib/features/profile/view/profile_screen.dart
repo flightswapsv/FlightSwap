@@ -558,13 +558,13 @@ class _HeaderSection extends StatelessWidget {
     final statusBackground = switch (status) {
       _ProfileStatus.active => const Color(
         0xFFD8F2E3,
-      ).withOpacity(isDark ? 0.20 : 1),
+      ).withValues(alpha: isDark ? 0.20 : 1),
       _ProfileStatus.blocked => const Color(
         0xFFF8D4D4,
-      ).withOpacity(isDark ? 0.20 : 1),
+      ).withValues(alpha: isDark ? 0.20 : 1),
       _ProfileStatus.inactive => const Color(
         0xFFF6D7D7,
-      ).withOpacity(isDark ? 0.18 : 1),
+      ).withValues(alpha: isDark ? 0.18 : 1),
     };
     final statusColor = switch (status) {
       _ProfileStatus.active => const Color(0xFF2D9E59),
@@ -1091,8 +1091,8 @@ class _BaseAirportPickerDialogState extends State<_BaseAirportPickerDialog> {
         .where((item) => item.contains(searchText))
         .toList();
     final dialogFill = isDark
-        ? const Color(0xFF121826).withOpacity(0.92)
-        : const Color(0xFFF7F9FE).withOpacity(0.96);
+        ? const Color(0xFF121826).withValues(alpha: 0.92)
+        : const Color(0xFFF7F9FE).withValues(alpha: 0.96);
 
     return _ProfilePopupOverlay(
       child: Dialog(
@@ -1257,8 +1257,8 @@ class _ProfilePopupOverlay extends StatelessWidget {
               filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
               child: Container(
                 color: isDark
-                    ? Colors.black.withOpacity(0.32)
-                    : Colors.white.withOpacity(0.26),
+                    ? Colors.black.withValues(alpha: 0.32)
+                    : Colors.white.withValues(alpha: 0.26),
               ),
             ),
           ),
@@ -1309,8 +1309,8 @@ class _OptionsPickerDialogState extends State<_OptionsPickerDialog> {
     }).toList();
 
     final dialogFill = isDark
-        ? const Color(0xFF121826).withOpacity(0.92)
-        : const Color(0xFFF7F9FE).withOpacity(0.96);
+        ? const Color(0xFF121826).withValues(alpha: 0.92)
+        : const Color(0xFFF7F9FE).withValues(alpha: 0.96);
 
     return _ProfilePopupOverlay(
       child: Dialog(

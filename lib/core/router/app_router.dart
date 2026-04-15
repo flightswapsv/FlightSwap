@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/cubit/auth_cubit.dart';
-import '../../features/auth/cubit/auth_state.dart';
 
 import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/auth/data/models/registration_options_model.dart';

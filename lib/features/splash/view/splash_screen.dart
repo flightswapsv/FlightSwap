@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/router/route_names.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -26,25 +25,26 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _initVideo();
-    _timer = Timer(const Duration(seconds: 2), _goNext);
   }
 
   Future<void> _initVideo() async {
     final randomNum = Random().nextInt(17) + 1;
     final videoPath = 'assets/images/splash/$randomNum.mp4';
-    
+
     _controller = VideoPlayerController.asset(videoPath);
     try {
       await _controller!.initialize();
       if (!mounted) return;
-      
-      setState(() {
-        _initialized = true;
-      });
-      _controller!.play();
+
       _controller!.setLooping(false);
+      _controller!.play();
+
+      setState(() => _initialized = true);
+
+      _timer = Timer(const Duration(seconds: 3), _goNext);
     } catch (e) {
       debugPrint('Video initialization failed: $e');
+      _timer = Timer(const Duration(seconds: 3), _goNext);
     }
   }
 
@@ -63,35 +63,33 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : Colors.white,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_initialized && _controller != null)
-            FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _controller!.value.size.width,
-                height: _controller!.value.size.height,
-                child: VideoPlayer(_controller!),
-              ),
+      backgroundColor: Colors.black,
+      body: _initialized && _controller != null
+          ? LayoutBuilder(
+              builder: (context, constraints) {
+                final videoAspect = _controller!.value.aspectRatio;
+                final screenAspect = constraints.maxWidth / constraints.maxHeight;
+
+                double width, height;
+                if (videoAspect > screenAspect) {
+                  width = constraints.maxWidth;
+                  height = width / videoAspect;
+                } else {
+                  height = constraints.maxHeight;
+                  width = height * videoAspect;
+                }
+
+                return Center(
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: VideoPlayer(_controller!),
+                  ),
+                );
+              },
             )
-          else
-            Container(
-              color: isDark ? AppColors.darkBackground : Colors.white,
-              child: Center(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 180,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-        ],
-      ),
+          : const SizedBox.shrink(),
     );
   }
 }

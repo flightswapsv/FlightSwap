@@ -3,7 +3,6 @@ import 'package:crew_swap/core/theme/app_fonts.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -280,21 +279,6 @@ class _VacationScreenState extends State<VacationScreen> {
     return resolved > 0 ? resolved : 0;
   }
 
-  int _resolveSelectedPublishedTripId() {
-    final selected = _selectedPublishedTripId ?? 0;
-    if (selected > 0) return selected;
-
-    if (!_myVacation) {
-      for (final item in _filtered) {
-        if (item.closed) continue;
-        final id = _publishedTripIdOf(item);
-        if (id > 0) return id;
-      }
-    }
-
-    return 0;
-  }
-
   void _selectVacationItem(_VacationItem item) {
     if (_myVacation || item.closed) return;
     final id = _publishedTripIdOf(item);
@@ -455,7 +439,6 @@ class _VacationScreenState extends State<VacationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = MoreUi.text(context);
     final hasTrips = _filtered.isNotEmpty;
     final showComposerSection = !_loading && _showComposer;
     return Scaffold(

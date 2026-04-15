@@ -16,19 +16,34 @@ class NotificationCubit extends Cubit<NotificationState> {
       await NotificationService.instance.initialize();
       final token = await NotificationService.instance.getToken();
 
-      if (token != null && token.isNotEmpty && _authRepository.hasToken) {
-        try {
-          final dio = DioClient(tokenProvider: () => _authRepository.token).dio;
-          await dio.post(
-            ApiEndpoints.registerDeviceToken,
-            data: {'device_token': token},
-          );
-        } catch (_) {}
-      }
-
       emit(state.copyWith(token: token, initialized: true));
+
+      if (token != null && token.isNotEmpty && _authRepository.hasToken) {
+        await _sendTokenToServer(token);
+      }
     } catch (_) {
       emit(state.copyWith(initialized: true));
     }
+  }
+
+  Future<void> registerToken() async {
+    try {
+      final token = state.token ?? await NotificationService.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      if (!_authRepository.hasToken) return;
+
+      emit(state.copyWith(token: token));
+      await _sendTokenToServer(token);
+    } catch (_) {}
+  }
+
+  Future<void> _sendTokenToServer(String token) async {
+    try {
+      final dio = DioClient(tokenProvider: () => _authRepository.token).dio;
+      await dio.post(
+        ApiEndpoints.registerDeviceToken,
+        data: {'device_token': token},
+      );
+    } catch (_) {}
   }
 }
