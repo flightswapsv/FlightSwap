@@ -33,11 +33,59 @@ class FlightModel extends Equatable {
   String get arrivalCode => _normalizeAirportCode(arrival, fallback: 'OFF');
   String get dateLabel => date.isEmpty ? '' : date;
   int get effectiveTripId => publishedTripId == 0 ? id : publishedTripId;
-  String get displayReportTime =>
-      reportTime?.isNotEmpty == true ? reportTime! : '19:50';
-  String get displayLegs => '${legs ?? 10} legs';
-  String get displayFlyType => flyType?.isNotEmpty == true ? flyType! : 'TVL';
-  String get displayLo => lo?.isNotEmpty == true ? lo! : '19:00';
+
+  Map<String, String> get _parsedNotes => _parseNotesString(notes ?? '');
+
+  String get displayReportTime {
+    if (reportTime?.isNotEmpty == true) return reportTime!;
+    return _parsedNotes['reportTime'] ?? '';
+  }
+
+  String get displayLegs {
+    if (legs != null) return '$legs legs';
+    final parsed = _parsedNotes['legs'];
+    if (parsed != null && parsed.isNotEmpty) return '$parsed legs';
+    return '';
+  }
+
+  String get displayFlyType {
+    if (flyType?.isNotEmpty == true) return flyType!;
+    return _parsedNotes['flyType'] ?? '';
+  }
+
+  List<String> get offerLoList {
+    if (lo?.isNotEmpty == true) return [lo!];
+    final parsed = _parsedNotes['offerLo'];
+    if (parsed != null && parsed.isNotEmpty) return [parsed];
+    return [];
+  }
+
+  List<String> get askLoList {
+    final parsed = _parsedNotes['askLo'];
+    if (parsed != null && parsed.isNotEmpty) return [parsed];
+    return [];
+  }
+
+  String get displayLo => offerLoList.isNotEmpty ? offerLoList.first : '';
+
+  static Map<String, String> _parseNotesString(String raw) {
+    final result = <String, String>{};
+    for (final line in raw.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.toLowerCase().startsWith('report time:')) {
+        result['reportTime'] = trimmed.substring('report time:'.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('legs:')) {
+        result['legs'] = trimmed.substring('legs:'.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('fly type:')) {
+        result['flyType'] = trimmed.substring('fly type:'.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('offer lo:')) {
+        result['offerLo'] = trimmed.substring('offer lo:'.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('ask lo:')) {
+        result['askLo'] = trimmed.substring('ask lo:'.length).trim();
+      }
+    }
+    return result;
+  }
 
   factory FlightModel.fromJson(Map<String, dynamic> json) {
     final trip = _readPrimaryTrip(json);

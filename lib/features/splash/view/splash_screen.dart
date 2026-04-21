@@ -20,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen> {
   VideoPlayerController? _controller;
   Timer? _timer;
   bool _initialized = false;
+  bool _disposed = false;
 
   @override
   void initState() {
@@ -34,7 +35,7 @@ class _SplashScreenState extends State<SplashScreen> {
     _controller = VideoPlayerController.asset(videoPath);
     try {
       await _controller!.initialize();
-      if (!mounted) return;
+      if (!mounted || _disposed) return;
 
       _controller!.setLooping(false);
       _controller!.play();
@@ -44,19 +45,23 @@ class _SplashScreenState extends State<SplashScreen> {
       _timer = Timer(const Duration(seconds: 3), _goNext);
     } catch (e) {
       debugPrint('Video initialization failed: $e');
-      _timer = Timer(const Duration(seconds: 3), _goNext);
+      if (!_disposed) {
+        _timer = Timer(const Duration(seconds: 3), _goNext);
+      }
     }
   }
 
   void _goNext() {
-    if (!mounted) return;
+    if (!mounted || _disposed) return;
     final hasToken = context.read<AuthRepository>().hasToken;
     context.go(hasToken ? RouteNames.flight : RouteNames.login);
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
+    _controller?.pause();
     _controller?.dispose();
     super.dispose();
   }
@@ -65,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: _initialized && _controller != null
+      body: _initialized && _controller != null && !_disposed
           ? LayoutBuilder(
               builder: (context, constraints) {
                 final videoAspect = _controller!.value.aspectRatio;

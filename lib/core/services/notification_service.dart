@@ -27,11 +27,20 @@ class NotificationService {
   }
 
   Future<String?> getToken() async {
+    // ignore: avoid_print
+    print('🔥 getToken() called');
     try {
       final ready = await _ensureFirebaseReady();
+      // ignore: avoid_print
+      print('🔥 Firebase ready: $ready');
       if (!ready) return null;
-      return FirebaseMessaging.instance.getToken();
-    } catch (_) {
+      final token = await FirebaseMessaging.instance.getToken();
+      // ignore: avoid_print
+      print('🔥 FCM Device Token: $token');
+      return token;
+    } catch (e) {
+      // ignore: avoid_print
+      print('🔥 FCM getToken error: $e');
       return null;
     }
   }

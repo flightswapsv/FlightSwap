@@ -15,7 +15,6 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/datasources/auth_remote_data_source.dart';
 import '../data/models/registration_options_model.dart';
-import '../../../core/constants/airports.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.initialOptions});
@@ -39,6 +38,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   List<RegistrationOption> _airlineOptions = const [];
   List<RegistrationOption> _planeTypeOptions = const [];
   List<RegistrationOption> _positionOptions = const [];
+  List<RegistrationOption> _airportOptions = const [];
 
   RegistrationOption? _selectedAirline;
   RegistrationOption? _selectedPlaneType;
@@ -119,11 +119,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       airlines: _airlineOptions,
       positions: _positionOptions,
       planeTypes: _planeTypeOptions,
+      airports: _airportOptions,
     ).mergeWith(next);
 
     _airlineOptions = merged.airlines;
     _positionOptions = merged.positions;
     _planeTypeOptions = merged.planeTypes;
+    _airportOptions = merged.airports;
     _selectedAirline = _preserveSelection(_selectedAirline, _airlineOptions);
     _selectedPosition = _preserveSelection(_selectedPosition, _positionOptions);
     _selectedPlaneType = _preserveSelection(
@@ -231,7 +233,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _loadingOptions &&
         _airlineOptions.isEmpty &&
         _planeTypeOptions.isEmpty &&
-        _positionOptions.isEmpty;
+        _positionOptions.isEmpty &&
+        _airportOptions.isEmpty;
 
     if (showInitialLoader) {
       return Scaffold(
@@ -378,7 +381,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   AppDropdownField(
                     hintText: context.tr('countryBase'),
-                    items: airportCodes,
+                    items: _airportOptions.map((e) => e.label).toList(),
                     value: _selectedBase,
                     enabled: !isLoading,
                     onChanged: (value) {

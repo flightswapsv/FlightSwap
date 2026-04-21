@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'dart:ui';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 
@@ -9,6 +11,22 @@ import 'app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+    if (Platform.isIOS) {
+      FirebaseMessaging.instance.onTokenRefresh.first.then((token) {
+        // ignore: avoid_print
+        print('🔥 FCM Device Token (iOS): $token');
+      });
+    } else {
+      final token = await FirebaseMessaging.instance.getToken();
+      // ignore: avoid_print
+      print('🔥 FCM Device Token: $token');
+    }
+  } catch (e) {
+    // ignore: avoid_print
+    print('🔥 Firebase init error: $e');
+  }
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     debugPrint('FlutterError: ${details.exceptionAsString()}');

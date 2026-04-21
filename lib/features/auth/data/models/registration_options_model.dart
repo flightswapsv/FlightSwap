@@ -12,11 +12,13 @@ class RegistrationOptionsData {
     this.airlines = const [],
     this.positions = const [],
     this.planeTypes = const [],
+    this.airports = const [],
   });
 
   final List<RegistrationOption> airlines;
   final List<RegistrationOption> positions;
   final List<RegistrationOption> planeTypes;
+  final List<RegistrationOption> airports;
 
   factory RegistrationOptionsData.fromJson(Map<String, dynamic> json) {
     final data = ResponseParser.dataMap(json);
@@ -34,6 +36,10 @@ class RegistrationOptionsData {
         data['plane_types'],
         (item) => _formatPlaneTypeLabel(item),
       ),
+      airports: _parseOptions(
+        data['airports'],
+        (item) => _formatAirportLabel(item),
+      ),
     );
   }
 
@@ -42,6 +48,7 @@ class RegistrationOptionsData {
       airlines: next.airlines.isEmpty ? airlines : next.airlines,
       positions: next.positions.isEmpty ? positions : next.positions,
       planeTypes: next.planeTypes.isEmpty ? planeTypes : next.planeTypes,
+      airports: next.airports.isEmpty ? airports : next.airports,
     );
   }
 
@@ -70,9 +77,13 @@ class RegistrationOptionsData {
 
   static String _formatPlaneTypeLabel(Map<String, dynamic> item) {
     final name = ResponseParser.string(item['name']);
-    final manufacturer = ResponseParser.string(item['manufacturer']);
-    if (name.isEmpty) return manufacturer;
-    if (manufacturer.isEmpty) return name;
-    return '$name - $manufacturer';
+    final code = ResponseParser.string(item['code']);
+    if (name.isEmpty) return code;
+    if (code.isEmpty) return name;
+    return '$name ($code)';
+  }
+
+  static String _formatAirportLabel(Map<String, dynamic> item) {
+    return ResponseParser.string(item['iata_code']);
   }
 }

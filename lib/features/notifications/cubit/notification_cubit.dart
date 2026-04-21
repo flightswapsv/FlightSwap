@@ -13,7 +13,11 @@ class NotificationCubit extends Cubit<NotificationState> {
 
   Future<void> initialize() async {
     try {
+      // ignore: avoid_print
+      print('🔥 NotificationCubit.initialize() start');
       await NotificationService.instance.initialize();
+      // ignore: avoid_print
+      print('🔥 NotificationService.initialize() done');
       final token = await NotificationService.instance.getToken();
 
       emit(state.copyWith(token: token, initialized: true));
@@ -21,7 +25,9 @@ class NotificationCubit extends Cubit<NotificationState> {
       if (token != null && token.isNotEmpty && _authRepository.hasToken) {
         await _sendTokenToServer(token);
       }
-    } catch (_) {
+    } catch (e) {
+      // ignore: avoid_print
+      print('🔥 NotificationCubit.initialize() error: $e');
       emit(state.copyWith(initialized: true));
     }
   }

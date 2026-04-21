@@ -1169,25 +1169,30 @@ class _FlightCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                context.tr('reportTimeLabel'),
-                style: TextStyle(color: Color(0xFF8A8F9E), fontSize: AppFonts.s12),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                flight.displayReportTime,
-                style: TextStyle(
-                  color: textColor,
-                  fontWeight: FontWeight.w700,
-                  fontSize: AppFonts.s12,
+              if (flight.displayReportTime.isNotEmpty) ...[
+                Text(
+                  context.tr('reportTimeLabel'),
+                  style: TextStyle(color: Color(0xFF8A8F9E), fontSize: AppFonts.s12),
                 ),
-              ),
+                const SizedBox(width: 4),
+                Text(
+                  flight.displayReportTime,
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: AppFonts.s12,
+                  ),
+                ),
+              ],
               const Spacer(),
-              _Badge(label: flight.displayLegs),
-              const SizedBox(width: 6),
-              _Badge(label: flight.displayFlyType),
-              const SizedBox(width: 6),
-              const _Badge(label: 'CO'),
+              if (flight.displayLegs.isNotEmpty) ...[
+                _Badge(label: flight.displayLegs),
+                const SizedBox(width: 6),
+              ],
+              if (flight.displayFlyType.isNotEmpty) ...[
+                _Badge(label: flight.displayFlyType),
+                const SizedBox(width: 6),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -1215,36 +1220,35 @@ class _FlightCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Center(
-                  child: _LoSummary(
-                    values: [
-                      flight.displayLo,
-                      flight.displayLo,
-                      flight.displayLo,
-                    ],
-                    valueColor: const Color(0xFFFACC15),
+          if (flight.offerLoList.isNotEmpty || flight.askLoList.isNotEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: _LoSummary(
+                      values: flight.offerLoList.isNotEmpty
+                          ? flight.offerLoList
+                          : [context.tr('none')],
+                      valueColor: const Color(0xFFFACC15),
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Center(
-                  child: _LoSummary(
-                    values: [
-                      flight.arrivalCode == 'OFF'
-                          ? context.tr('none')
-                          : flight.displayLo,
-                    ],
-                    valueColor: flight.arrivalCode == 'OFF'
-                        ? const Color(0xFFFF8A1F)
-                        : Colors.redAccent,
+                Expanded(
+                  child: Center(
+                    child: _LoSummary(
+                      values: flight.arrivalCode == 'OFF'
+                          ? [context.tr('none')]
+                          : flight.askLoList.isNotEmpty
+                              ? flight.askLoList
+                              : [context.tr('none')],
+                      valueColor: flight.arrivalCode == 'OFF'
+                          ? const Color(0xFFFF8A1F)
+                          : Colors.redAccent,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
       ),
     );
