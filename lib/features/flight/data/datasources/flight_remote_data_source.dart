@@ -27,9 +27,6 @@ class FlightRemoteDataSource {
   }
 
   Future<void> publishFlight(PublishTripRequest request) async {
-    // The current mobile API contract accepts JSON only for publish-trip.
-    // Keep the picker in the UI for now, but send the proven JSON payload
-    // until the backend documents a supported image field.
     await _client.post(ApiEndpoints.publishTrip, data: request.toJson());
   }
 
