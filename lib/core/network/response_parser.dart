@@ -151,6 +151,32 @@ class ResponseParser {
     return DateTime.tryParse(text);
   }
 
+  /// Returns (currentPage, lastPage). Falls back to (1, 1) if not found.
+  static (int, int) extractPagination(dynamic raw) {
+    final root = asMap(raw);
+    final candidates = [
+      root,
+      asMap(root['data']),
+      asMap(root['meta']),
+      asMap(root['pagination']),
+      asMap(asMap(root['data'])['pagination']),
+      asMap(asMap(root['data'])['meta']),
+    ];
+    for (final candidate in candidates) {
+      final current = toInt(
+        candidate['current_page'] ?? candidate['currentPage'],
+      );
+      final last = toInt(
+        candidate['last_page'] ??
+            candidate['lastPage'] ??
+            candidate['total_pages'] ??
+            candidate['pageCount'],
+      );
+      if (current > 0 && last > 0) return (current, last);
+    }
+    return (1, 1);
+  }
+
   static dynamic _decodeJsonIfString(dynamic value) {
     if (value is! String) return value;
 

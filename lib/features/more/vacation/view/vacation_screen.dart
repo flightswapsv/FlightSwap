@@ -134,12 +134,16 @@ class _VacationScreenState extends State<VacationScreen> {
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _offerController = TextEditingController();
   final TextEditingController _askController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   String _offerMonth = '';
   String _askMonth = '';
   bool _myVacation = true;
   bool _showComposer = false;
   bool _loading = true;
+  bool _loadingMore = false;
   bool _submitting = false;
+  int _page = 1;
+  int _lastPage = 1;
   String? _error;
   int? _selectedPublishedTripId;
   List<_VacationItem> _items = const [];
@@ -149,23 +153,37 @@ class _VacationScreenState extends State<VacationScreen> {
   void initState() {
     super.initState();
     _searchController.addListener(_applyFilter);
+    _scrollController.addListener(_onScroll);
     _load();
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    if (_scrollController.offset >= max - 200) _loadMore();
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _page = 1;
+      _lastPage = 1;
+      _items = const [];
+    });
     try {
       final authRepository = context.read<AuthRepository>();
       final dio = DioClient(tokenProvider: () => authRepository.token).dio;
       final endpoint = _myVacation
           ? ApiEndpoints.myVacations
           : ApiEndpoints.browseVacations;
-      final response = await dio.get(endpoint);
-      final items = _extractVacationRows(
-        response.data,
-      ).map(_VacationItem.fromJson).toList();
+      final response = await dio.get(endpoint, queryParameters: {'page': 1});
+      final rows = _extractVacationRows(response.data);
+      final items = rows.map(_VacationItem.fromJson).toList();
+      final pag = ResponseParser.extractPagination(response.data);
       setState(() {
         _items = items;
+        _page = pag.$1;
+        _lastPage = pag.$2;
         _selectedPublishedTripId =
             items.any(
               (item) => _publishedTripIdOf(item) == _selectedPublishedTripId,
@@ -186,6 +204,36 @@ class _VacationScreenState extends State<VacationScreen> {
         );
       });
       _applyFilter();
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _page >= _lastPage) return;
+    setState(() => _loadingMore = true);
+    try {
+      final authRepository = context.read<AuthRepository>();
+      final dio = DioClient(tokenProvider: () => authRepository.token).dio;
+      final endpoint = _myVacation
+          ? ApiEndpoints.myVacations
+          : ApiEndpoints.browseVacations;
+      final response = await dio.get(
+        endpoint,
+        queryParameters: {'page': _page + 1},
+      );
+      final rows = _extractVacationRows(response.data);
+      final newItems = rows.map(_VacationItem.fromJson).toList();
+      final pag = ResponseParser.extractPagination(response.data);
+      if (!mounted) return;
+      setState(() {
+        _items = [..._items, ...newItems];
+        _page = pag.$1;
+        _lastPage = pag.$2;
+        _loadingMore = false;
+      });
+      _applyFilter();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
     }
   }
 
@@ -314,9 +362,9 @@ class _VacationScreenState extends State<VacationScreen> {
 
     try {
       final repository = ChatRepository(context.read<AuthRepository>());
-      final conversations = await repository.getConversations();
+      final convPage = await repository.getConversations();
       final existing = _findConversationForUser(
-        conversations,
+        convPage.items,
         item.userId,
         item.userName,
       );
@@ -432,6 +480,8 @@ class _VacationScreenState extends State<VacationScreen> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     _offerController.dispose();
     _askController.dispose();
@@ -452,6 +502,7 @@ class _VacationScreenState extends State<VacationScreen> {
           child: AdaptiveBody(
             maxWidth: 700,
             child: SingleChildScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
@@ -555,6 +606,11 @@ class _VacationScreenState extends State<VacationScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                  ),
+                if (_loadingMore)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(child: CircularProgressIndicator()),
                   ),
               ],
             ),

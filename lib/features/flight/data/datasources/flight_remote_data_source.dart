@@ -5,29 +5,56 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/response_parser.dart';
 import '../models/publish_trip_request.dart';
 
+typedef PagedResult = ({List<dynamic> items, int currentPage, int lastPage});
+
 class FlightRemoteDataSource {
   FlightRemoteDataSource(String? Function() tokenProvider)
     : _client = DioClient(tokenProvider: tokenProvider).dio;
 
   final Dio _client;
 
-  Future<List<dynamic>> myFlights() async {
-    final response = await _client.get(ApiEndpoints.myTrips);
-    return _readList(response.data);
+  Future<PagedResult> myFlights({int page = 1}) async {
+    final response = await _client.get(
+      ApiEndpoints.myTrips,
+      queryParameters: {'page': page},
+    );
+    return _readPaged(response.data, browse: false);
   }
 
-  Future<List<dynamic>> browseFlights() async {
-    final response = await _client.get(ApiEndpoints.browseTrips);
-    return _readBrowseList(response.data);
+  Future<PagedResult> browseFlights({int page = 1}) async {
+    final response = await _client.get(
+      ApiEndpoints.browseTrips,
+      queryParameters: {'page': page},
+    );
+    return _readPaged(response.data, browse: true);
   }
 
-  Future<List<dynamic>> crewFlights() async {
-    final response = await _client.get(ApiEndpoints.swapHistory);
-    return _readList(response.data);
+  Future<PagedResult> crewFlights({int page = 1}) async {
+    final response = await _client.get(
+      ApiEndpoints.swapHistory,
+      queryParameters: {'page': page},
+    );
+    return _readPaged(response.data, browse: false);
   }
 
   Future<void> publishFlight(PublishTripRequest request) async {
-    await _client.post(ApiEndpoints.publishTrip, data: request.toJson());
+    if (!request.hasImage) {
+      await _client.post(ApiEndpoints.publishTrip, data: request.toJson());
+      return;
+    }
+
+    final json = request.toJson();
+    json.remove('image_path');
+
+    final formData = FormData.fromMap({
+      ...json,
+      'image_path': await MultipartFile.fromFile(
+        request.imagePath!,
+        filename: request.imageFileName,
+      ),
+    });
+
+    await _client.post(ApiEndpoints.publishTrip, data: formData);
   }
 
   Future<Map<String, dynamic>> tripDetails(int id) async {
@@ -53,6 +80,19 @@ class FlightRemoteDataSource {
       fallback: 'swapRequestWasSent',
     );
   }
+
+  PagedResult _readPaged(dynamic data, {required bool browse}) {
+    final items = browse ? _readBrowseList(data) : _readList(data);
+    final pagination = _extractPagination(data);
+    return (
+      items: items,
+      currentPage: pagination.$1,
+      lastPage: pagination.$2,
+    );
+  }
+
+  (int, int) _extractPagination(dynamic data) =>
+      ResponseParser.extractPagination(data);
 
   List<dynamic> _readList(dynamic data) {
     return ResponseParser.dataList(data);

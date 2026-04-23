@@ -7,6 +7,7 @@ enum FlightTab { mine, browse, crew }
 class FlightState extends Equatable {
   const FlightState({
     this.loading = false,
+    this.loadingMore = false,
     this.publishing = false,
     this.currentTab = FlightTab.mine,
     this.showComposer = false,
@@ -21,11 +22,19 @@ class FlightState extends Equatable {
     this.filterAskAirport = '',
     this.filterFromDate = '',
     this.filterToDate = '',
+    // pagination per tab
+    this.myPage = 1,
+    this.myLastPage = 1,
+    this.browsePage = 1,
+    this.browseLastPage = 1,
+    this.crewPage = 1,
+    this.crewLastPage = 1,
     this.error,
     this.successMessage,
   });
 
   final bool loading;
+  final bool loadingMore;
   final bool publishing;
   final FlightTab currentTab;
   final bool showComposer;
@@ -40,8 +49,28 @@ class FlightState extends Equatable {
   final String filterAskAirport;
   final String filterFromDate;
   final String filterToDate;
+  final int myPage;
+  final int myLastPage;
+  final int browsePage;
+  final int browseLastPage;
+  final int crewPage;
+  final int crewLastPage;
   final String? error;
   final String? successMessage;
+
+  bool get hasMore {
+    return switch (currentTab) {
+      FlightTab.mine => myPage < myLastPage,
+      FlightTab.browse => browsePage < browseLastPage,
+      FlightTab.crew => crewPage < crewLastPage,
+    };
+  }
+
+  int get currentPage => switch (currentTab) {
+    FlightTab.mine => myPage,
+    FlightTab.browse => browsePage,
+    FlightTab.crew => crewPage,
+  };
 
   List<FlightModel> get visibleFlights {
     final source = switch (currentTab) {
@@ -63,7 +92,8 @@ class FlightState extends Equatable {
 
     return source.where((flight) {
       if (normalized.isNotEmpty) {
-        final matchesQuery = flight.flightNumber.toLowerCase().contains(normalized) ||
+        final matchesQuery =
+            flight.flightNumber.toLowerCase().contains(normalized) ||
             flight.departure.toLowerCase().contains(normalized) ||
             flight.arrival.toLowerCase().contains(normalized) ||
             flight.date.toLowerCase().contains(normalized);
@@ -78,20 +108,27 @@ class FlightState extends Equatable {
         if (!filterLegs.contains(flight.legs?.toString() ?? '10')) return false;
       }
 
-      if (filterOfferAirport.isNotEmpty && filterOfferAirport != 'AIR PORT' && filterOfferAirport != 'المطار') {
+      if (filterOfferAirport.isNotEmpty &&
+          filterOfferAirport != 'AIR PORT' &&
+          filterOfferAirport != 'المطار') {
         if (flight.departureCode != filterOfferAirport) return false;
       }
 
-      if (filterAskAirport.isNotEmpty && filterAskAirport != 'AIR PORT' && filterAskAirport != 'المطار') {
+      if (filterAskAirport.isNotEmpty &&
+          filterAskAirport != 'AIR PORT' &&
+          filterAskAirport != 'المطار') {
         if (flight.arrivalCode != filterAskAirport) return false;
       }
 
-      if (filterFromDate.isNotEmpty && filterFromDate != 'Date' && filterFromDate != 'التاريخ') {
-        // assume format YYYY-MM-DD or comparable
+      if (filterFromDate.isNotEmpty &&
+          filterFromDate != 'Date' &&
+          filterFromDate != 'التاريخ') {
         if (flight.date.compareTo(filterFromDate) < 0) return false;
       }
 
-      if (filterToDate.isNotEmpty && filterToDate != 'Date' && filterToDate != 'التاريخ') {
+      if (filterToDate.isNotEmpty &&
+          filterToDate != 'Date' &&
+          filterToDate != 'التاريخ') {
         if (flight.date.compareTo(filterToDate) > 0) return false;
       }
 
@@ -101,6 +138,7 @@ class FlightState extends Equatable {
 
   FlightState copyWith({
     bool? loading,
+    bool? loadingMore,
     bool? publishing,
     FlightTab? currentTab,
     bool? showComposer,
@@ -115,11 +153,18 @@ class FlightState extends Equatable {
     String? filterAskAirport,
     String? filterFromDate,
     String? filterToDate,
+    int? myPage,
+    int? myLastPage,
+    int? browsePage,
+    int? browseLastPage,
+    int? crewPage,
+    int? crewLastPage,
     Object? error = _sentinel,
     Object? successMessage = _sentinel,
   }) {
     return FlightState(
       loading: loading ?? this.loading,
+      loadingMore: loadingMore ?? this.loadingMore,
       publishing: publishing ?? this.publishing,
       currentTab: currentTab ?? this.currentTab,
       showComposer: showComposer ?? this.showComposer,
@@ -134,6 +179,12 @@ class FlightState extends Equatable {
       filterAskAirport: filterAskAirport ?? this.filterAskAirport,
       filterFromDate: filterFromDate ?? this.filterFromDate,
       filterToDate: filterToDate ?? this.filterToDate,
+      myPage: myPage ?? this.myPage,
+      myLastPage: myLastPage ?? this.myLastPage,
+      browsePage: browsePage ?? this.browsePage,
+      browseLastPage: browseLastPage ?? this.browseLastPage,
+      crewPage: crewPage ?? this.crewPage,
+      crewLastPage: crewLastPage ?? this.crewLastPage,
       error: error == _sentinel ? this.error : error as String?,
       successMessage: successMessage == _sentinel
           ? this.successMessage
@@ -144,6 +195,7 @@ class FlightState extends Equatable {
   @override
   List<Object?> get props => [
     loading,
+    loadingMore,
     publishing,
     currentTab,
     showComposer,
@@ -158,6 +210,12 @@ class FlightState extends Equatable {
     filterAskAirport,
     filterFromDate,
     filterToDate,
+    myPage,
+    myLastPage,
+    browsePage,
+    browseLastPage,
+    crewPage,
+    crewLastPage,
     error,
     successMessage,
   ];

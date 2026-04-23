@@ -4,6 +4,11 @@ import '../datasources/chat_remote_data_source.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 
+typedef ConversationPage
+    = ({List<ConversationModel> items, int currentPage, int lastPage});
+typedef MessagePage
+    = ({List<MessageModel> items, int currentPage, int lastPage});
+
 class ChatRepository {
   ChatRepository(AuthRepository authRepository)
     : _authRepository = authRepository,
@@ -14,17 +19,19 @@ class ChatRepository {
 
   int get currentUserId => _authRepository.currentUser?.id ?? 0;
 
-  Future<List<ConversationModel>> getConversations() async {
-    final items = await _remote.getConversations();
-    return items
+  Future<ConversationPage> getConversations({int page = 1}) async {
+    final result = await _remote.getConversations(page: page);
+    final items = result.items
         .map(ConversationModel.fromJson)
         .where((c) => c.id > 0 && c.peerId != 1)
         .toList();
+    return (items: items, currentPage: result.currentPage, lastPage: result.lastPage);
   }
 
-  Future<List<MessageModel>> getMessages(int conversationId) async {
-    final items = await _remote.getMessages(conversationId);
-    return items.map(MessageModel.fromJson).toList();
+  Future<MessagePage> getMessages(int conversationId, {int page = 1}) async {
+    final result = await _remote.getMessages(conversationId, page: page);
+    final items = result.items.map(MessageModel.fromJson).toList();
+    return (items: items, currentPage: result.currentPage, lastPage: result.lastPage);
   }
 
   Future<MessageModel?> sendMessage({

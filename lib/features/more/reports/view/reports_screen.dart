@@ -20,7 +20,11 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   late final ReportsRepository _repository;
+  final ScrollController _scrollController = ScrollController();
   bool _loading = true;
+  bool _loadingMore = false;
+  int _page = 1;
+  int _lastPage = 1;
   String? _error;
   List<_ReportItem> _reports = const [];
 
@@ -28,17 +32,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void initState() {
     super.initState();
     _repository = ReportsRepository(context.read<AuthRepository>());
+    _scrollController.addListener(_onScroll);
     _load();
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    if (_scrollController.offset >= max - 200) _loadMore();
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _page = 1;
+      _lastPage = 1;
+      _reports = const [];
+    });
     try {
-      final list = (await _repository.getMyReports())
-          .map(_ReportItem.fromModel)
-          .toList();
+      final result = await _repository.getMyReports(page: 1);
       setState(() {
-        _reports = list;
+        _reports = result.items.map(_ReportItem.fromModel).toList();
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
         _loading = false;
         _error = null;
       });
@@ -52,6 +68,31 @@ class _ReportsScreenState extends State<ReportsScreen> {
         );
       });
     }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _page >= _lastPage) return;
+    setState(() => _loadingMore = true);
+    try {
+      final result = await _repository.getMyReports(page: _page + 1);
+      if (!mounted) return;
+      setState(() {
+        _reports = [..._reports, ...result.items.map(_ReportItem.fromModel)];
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -84,8 +125,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ],
                 )
               : ListView.separated(
+                  controller: _scrollController,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  itemCount: _reports.length + (_loadingMore ? 1 : 0),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 14),
                   itemBuilder: (context, index) {
+                    if (index == _reports.length) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
                     final item = _reports[index];
                     return _ReportCard(
                       item: item,
@@ -102,9 +153,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       }),
                     );
                   },
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 14),
-                  itemCount: _reports.length,
                 ),
           ),
         ),

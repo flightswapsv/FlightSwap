@@ -30,7 +30,10 @@ class _ChatScreenState extends State<ChatScreen> {
   late final ChatRepository _repository;
 
   bool _loading = true;
+  bool _loadingMore = false;
   bool _sending = false;
+  int _page = 1;
+  int _lastPage = 1;
   String? _error;
   List<MessageModel> _messages = const [];
 
@@ -38,7 +41,14 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _repository = ChatRepository(context.read<AuthRepository>());
+    _scrollController.addListener(_onScroll);
     _load();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    // Scroll to top → load older messages
+    if (_scrollController.offset <= 200) _loadMore();
   }
 
   Future<void> _load() async {
@@ -64,14 +74,19 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _page = 1;
+      _lastPage = 1;
+      _messages = const [];
     });
 
     try {
-      final messages = await _repository.getMessages(conversation.id);
+      final result = await _repository.getMessages(conversation.id, page: 1);
       await _repository.markConversationRead(conversation.id);
       if (!mounted) return;
       setState(() {
-        _messages = messages;
+        _messages = result.items;
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
         _loading = false;
       });
       _scrollToEnd();
@@ -85,6 +100,43 @@ class _ChatScreenState extends State<ChatScreen> {
           fallback: context.tr('couldNotLoadMessages'),
         );
       });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _page >= _lastPage) return;
+    final conversation = widget.conversation;
+    if (conversation == null || conversation.id <= 0) return;
+
+    setState(() => _loadingMore = true);
+    try {
+      final prevOffset = _scrollController.hasClients
+          ? _scrollController.offset
+          : 0.0;
+      final result = await _repository.getMessages(
+        conversation.id,
+        page: _page + 1,
+      );
+      if (!mounted) return;
+      final oldLength = _messages.length;
+      setState(() {
+        _messages = [...result.items, ..._messages];
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
+        _loadingMore = false;
+      });
+      // Keep scroll position stable after prepend
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scrollController.hasClients) return;
+        final newMax = _scrollController.position.maxScrollExtent;
+        final addedHeight = newMax - _scrollController.position.maxScrollExtent;
+        _scrollController.jumpTo(
+          (prevOffset + addedHeight).clamp(0.0, newMax),
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
     }
   }
 
@@ -143,6 +195,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -291,11 +344,18 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: ListView.separated(
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: _messages.length,
+                      itemCount: _messages.length + (_loadingMore ? 1 : 0),
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 16),
                       itemBuilder: (context, index) {
-                        final item = _messages[index];
+                        if (index == 0 && _loadingMore) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final msgIndex = _loadingMore ? index - 1 : index;
+                        final item = _messages[msgIndex];
                         return MessageBubble(
                           text: item.message,
                           time: _formatMessageTime(item.createdAt, localeCode),

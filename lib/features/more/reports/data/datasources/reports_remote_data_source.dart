@@ -5,6 +5,9 @@ import '../../../../../core/network/api_endpoints.dart';
 import '../../../../../core/network/dio_client.dart';
 import '../../../../../core/network/response_parser.dart';
 
+typedef PagedReports
+    = ({List<Map<String, dynamic>> items, int currentPage, int lastPage});
+
 class ReportsRemoteDataSource {
   ReportsRemoteDataSource(String? Function() tokenProvider)
     : _client = DioClient(tokenProvider: tokenProvider).dio;
@@ -26,21 +29,26 @@ class ReportsRemoteDataSource {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getMyReports() async {
-    final response = await _client.get(ApiEndpoints.myReports);
+  Future<PagedReports> getMyReports({int page = 1}) async {
+    final response = await _client.get(
+      ApiEndpoints.myReports,
+      queryParameters: {'page': page},
+    );
     final raw = _normalizeResponse(response.data);
     final root = ResponseParser.asMap(raw);
     final data = ResponseParser.asMap(root['data']);
     final rawItems = data['items'] ?? root['items'] ?? root['reports'];
 
+    List<Map<String, dynamic>> items = const [];
     if (rawItems is List) {
-      return rawItems
+      items = rawItems
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
     }
 
-    return const [];
+    final pag = ResponseParser.extractPagination(raw);
+    return (items: items, currentPage: pag.$1, lastPage: pag.$2);
   }
 
   dynamic _normalizeResponse(dynamic value) {

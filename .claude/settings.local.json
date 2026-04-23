@@ -11,7 +11,8 @@
       "Read(//usr/**)",
       "Read(//Users/speedy/fvm/default/bin/**)",
       "Read(//Users/speedy/flutter/bin/**)",
-      "Read(//Users/speedy/**)"
+      "Read(//Users/speedy/**)",
+      "Bash(grep -v \"^$\")"
     ]
   }
 }

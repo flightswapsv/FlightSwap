@@ -24,9 +24,13 @@ class ConversationsScreen extends StatefulWidget {
 
 class _ConversationsScreenState extends State<ConversationsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   late final ChatRepository _repository;
 
   bool _loading = true;
+  bool _loadingMore = false;
+  int _page = 1;
+  int _lastPage = 1;
   String? _error;
   List<ConversationModel> _items = const [];
 
@@ -34,20 +38,32 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
   void initState() {
     super.initState();
     _repository = ChatRepository(context.read<AuthRepository>());
+    _scrollController.addListener(_onScroll);
     _load();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    if (_scrollController.offset >= max - 200) _loadMore();
   }
 
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
+      _page = 1;
+      _lastPage = 1;
+      _items = const [];
     });
 
     try {
-      final items = await _repository.getConversations();
+      final result = await _repository.getConversations(page: 1);
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = result.items;
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
         _loading = false;
       });
     } catch (e) {
@@ -63,8 +79,28 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     }
   }
 
+  Future<void> _loadMore() async {
+    if (_loadingMore || _page >= _lastPage) return;
+    setState(() => _loadingMore = true);
+    try {
+      final result = await _repository.getConversations(page: _page + 1);
+      if (!mounted) return;
+      setState(() {
+        _items = [..._items, ...result.items];
+        _page = result.currentPage;
+        _lastPage = result.lastPage;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+    }
+  }
+
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -219,11 +255,18 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                       }
 
                       return ListView.separated(
+                        controller: _scrollController,
                         padding: EdgeInsets.zero,
-                        itemCount: items.length,
+                        itemCount: items.length + (_loadingMore ? 1 : 0),
                         separatorBuilder: (context, index) =>
                             Divider(color: dividerColor, height: 1),
                         itemBuilder: (context, index) {
+                          if (index == items.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
                           final item = items[index];
                           return ChatListItem(
                             name: item.displayName,

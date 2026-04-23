@@ -49,7 +49,8 @@ class _SupportScreenState extends State<SupportScreen> {
     });
 
     try {
-      final conversations = await _repository.getConversations();
+      final convPage = await _repository.getConversations();
+      final conversations = convPage.items;
       final currentConversationId = _conversation?.id;
       UserModel? supportRecipient = _supportRecipient;
       ConversationModel? selected = _pickSupportConversation(
@@ -78,7 +79,7 @@ class _SupportScreenState extends State<SupportScreen> {
         return;
       }
 
-      final messages = await _repository.getMessages(selected.id);
+      final msgPage = await _repository.getMessages(selected.id);
       try {
         await _repository.markConversationRead(selected.id);
       } catch (_) {}
@@ -87,7 +88,7 @@ class _SupportScreenState extends State<SupportScreen> {
       setState(() {
         _conversation = selected;
         _supportRecipient = selected!.peer ?? supportRecipient;
-        _messages = messages;
+        _messages = msgPage.items;
         _loading = false;
       });
       _scrollToEnd();

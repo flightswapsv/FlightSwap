@@ -52,6 +52,22 @@ class _FlightViewState extends State<_FlightView> {
   final TextEditingController _flightNumberController = TextEditingController();
   final TextEditingController _detailsController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    final current = _scrollController.offset;
+    if (current >= max - 200) {
+      context.read<FlightCubit>().loadMore();
+    }
+  }
   String _legs = '';
   String _flyType = '';
   String _reportTime = '';
@@ -82,6 +98,8 @@ class _FlightViewState extends State<_FlightView> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     _flightNumberController.dispose();
     _detailsController.dispose();
@@ -111,27 +129,14 @@ class _FlightViewState extends State<_FlightView> {
     });
   }
 
-  String _buildPublishNotes() {
-    final lines = <String>[
-      if (_detailsController.text.trim().isNotEmpty)
-        _detailsController.text.trim(),
-      if (_reportTime.isNotEmpty)
-        context.tr('reportTimeLine', {'time': _reportTime}),
-      if (_legs.isNotEmpty) context.tr('legsLine', {'value': _legs}),
-      if (_flyType.isNotEmpty) context.tr('flyTypeLine', {'value': _flyType}),
-      if (_offerLo.isNotEmpty)
-        context.tr('offerLoLine', {'value': _offerLo.join(', ')}),
-      if (_askLo.isNotEmpty)
-        context.tr('askLoLine', {'value': _askLo.join(', ')}),
-    ];
-    return lines.join('\n').trim();
-  }
 
   Future<void> _pickImage() async {
     try {
       final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        imageQuality: 72,
+        maxWidth: 1280,
+        maxHeight: 1280,
       );
       if (!mounted || image == null) return;
 
@@ -292,16 +297,17 @@ class _FlightViewState extends State<_FlightView> {
       return;
     }
 
-    final notes = _buildPublishNotes();
     final request = PublishTripRequest(
       flightNumber: flightNumber,
       departure: departure,
       arrival: arrival,
       date: date,
       position: position,
-      notes: notes.isEmpty ? null : notes,
-      departureTime: _offerDate.trim().isEmpty ? null : _offerDate.trim(),
-      arrivalTime: _askDate.trim().isEmpty ? null : _askDate.trim(),
+      details: _detailsController.text.trim().isEmpty
+          ? null
+          : _detailsController.text.trim(),
+      departureDate: _offerDate.trim().isEmpty ? null : _offerDate.trim(),
+      arrivalDate: _askDate.trim().isEmpty ? null : _askDate.trim(),
       imagePath: _imagePath,
       reportTime: _reportTime.trim().isEmpty ? null : _reportTime.trim(),
       legs: _legs.trim().isEmpty ? null : _legs.trim(),
@@ -348,6 +354,7 @@ class _FlightViewState extends State<_FlightView> {
                 child: AdaptiveBody(
                   maxWidth: 860,
                   child: ListView(
+                  controller: _scrollController,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   children: [
                     Center(
@@ -606,9 +613,11 @@ class _FlightViewState extends State<_FlightView> {
                           child: _FlightCard(
                             flight: flight,
                             isDark: isDark,
-                            onTap: state.currentTab == FlightTab.browse
-                                ? () => _openBrowseTripDialog(flight)
-                                : null,
+                            onTap: () => _openTripDialog(
+                              flight,
+                              showMessageButton:
+                                  state.currentTab == FlightTab.browse,
+                            ),
                           ),
                         ),
                       ),
@@ -622,6 +631,11 @@ class _FlightViewState extends State<_FlightView> {
                             ),
                           ),
                         ),
+                      if (state.loadingMore)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
                     ],
                   ],
                 ),
@@ -634,7 +648,10 @@ class _FlightViewState extends State<_FlightView> {
     );
   }
 
-  Future<void> _openBrowseTripDialog(FlightModel flight) async {
+  Future<void> _openTripDialog(
+    FlightModel flight, {
+    bool showMessageButton = true,
+  }) async {
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -642,6 +659,7 @@ class _FlightViewState extends State<_FlightView> {
       builder: (_) => _BrowseTripDetailsDialog(
         screenContext: context,
         tripId: flight.effectiveTripId,
+        showMessageButton: showMessageButton,
       ),
     );
   }
@@ -1165,115 +1183,144 @@ class _FlightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
     final flightNumberColor = const Color(0xFF8A8F9E);
+    final mutedColor = isDark ? Colors.white60 : const Color(0xFF8A8F9E);
     final localeCode = Localizations.localeOf(context).languageCode;
-    final departureDate = _formatFlightDate(flight.date, localeCode);
-    final arrivalDate = _formatFlightDate(flight.date, localeCode);
+
+    final depDate = _formatFlightDate(
+      flight.departureDate ?? flight.date,
+      localeCode,
+    );
+    final arrDate = _formatFlightDate(
+      flight.arrivalDate ?? flight.date,
+      localeCode,
+    );
+
     final child = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF040404) : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.primary, width: 1.4),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(
-                flight.flightNumber.isEmpty ? '--' : flight.flightNumber,
-                style: TextStyle(
-                  color: flightNumberColor,
-                  fontWeight: FontWeight.w800,
-                  fontSize: AppFonts.s16,
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (flight.displayReportTime.isNotEmpty) ...[
-                Text(
-                  context.tr('reportTimeLabel'),
-                  style: TextStyle(color: Color(0xFF8A8F9E), fontSize: AppFonts.s12),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  flight.displayReportTime,
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: AppFonts.s12,
-                  ),
-                ),
-              ],
-              const Spacer(),
-              if (flight.displayLegs.isNotEmpty) ...[
-                _Badge(label: flight.displayLegs),
-                const SizedBox(width: 6),
-              ],
-              if (flight.displayFlyType.isNotEmpty) ...[
-                _Badge(label: flight.displayFlyType),
-                const SizedBox(width: 6),
-              ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _AirportBlock(
-                code: flight.departureCode,
-                date: departureDate,
-                isDark: isDark,
-              ),
-              Text(
-                context.tr('forLabel'),
-                style: TextStyle(
-                  color: Color(0xFFFF8A1F),
-                  fontWeight: FontWeight.w800,
-                  fontSize: AppFonts.s18,
-                ),
-              ),
-              _AirportBlock(
-                code: flight.arrivalCode,
-                date: arrivalDate,
-                isDark: isDark,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (flight.offerLoList.isNotEmpty || flight.askLoList.isNotEmpty)
-            Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Center(
-                    child: _LoSummary(
-                      values: flight.offerLoList.isNotEmpty
-                          ? flight.offerLoList
-                          : [context.tr('none')],
-                      valueColor: const Color(0xFFFACC15),
+                // ── رقم الرحلة + report time + badges ────────
+                Row(
+                  children: [
+                    Text(
+                      flight.flightNumber.isEmpty
+                          ? '--'
+                          : flight.flightNumber,
+                      style: TextStyle(
+                        color: flightNumberColor,
+                        fontWeight: FontWeight.w800,
+                        fontSize: AppFonts.s16,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    if (flight.displayReportTime.isNotEmpty) ...[
+                      Text(
+                        context.tr('reportTimeLabel'),
+                        style: TextStyle(
+                          color: mutedColor,
+                          fontSize: AppFonts.s12,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        flight.displayReportTime,
+                        style: TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: AppFonts.s12,
+                        ),
+                      ),
+                    ],
+                    const Spacer(),
+                    if (flight.displayLegs.isNotEmpty) ...[
+                      _Badge(label: flight.displayLegs),
+                      const SizedBox(width: 6),
+                    ],
+                    if (flight.displayFlyType.isNotEmpty)
+                      _Badge(label: flight.displayFlyType),
+                  ],
                 ),
-                Expanded(
-                  child: Center(
-                    child: _LoSummary(
-                      values: flight.arrivalCode == 'OFF'
-                          ? [context.tr('none')]
-                          : flight.askLoList.isNotEmpty
-                              ? flight.askLoList
-                              : [context.tr('none')],
-                      valueColor: flight.arrivalCode == 'OFF'
-                          ? const Color(0xFFFF8A1F)
-                          : Colors.redAccent,
+
+                const SizedBox(height: 14),
+
+                // ── departure ↔ arrival ───────────────────────
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _AirportBlock(
+                      code: flight.departureCode,
+                      date: depDate,
+                      isDark: isDark,
                     ),
-                  ),
+                    Text(
+                      context.tr('forLabel'),
+                      style: const TextStyle(
+                        color: Color(0xFFFF8A1F),
+                        fontWeight: FontWeight.w800,
+                        fontSize: AppFonts.s18,
+                      ),
+                    ),
+                    _AirportBlock(
+                      code: flight.arrivalCode,
+                      date: arrDate,
+                      isDark: isDark,
+                    ),
+                  ],
                 ),
+
+                // ── offer LO / ask LO ─────────────────────────
+                if (flight.offerLoList.isNotEmpty ||
+                    flight.askLoList.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: _LoSummary(
+                            values: flight.offerLoList.isNotEmpty
+                                ? flight.offerLoList
+                                : [context.tr('none')],
+                            valueColor: const Color(0xFFFACC15),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: _LoSummary(
+                            values: flight.arrivalCode == 'OFF'
+                                ? [context.tr('none')]
+                                : flight.askLoList.isNotEmpty
+                                    ? flight.askLoList
+                                    : [context.tr('none')],
+                            valueColor: flight.arrivalCode == 'OFF'
+                                ? const Color(0xFFFF8A1F)
+                                : Colors.redAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+
+
               ],
             ),
+          ),
         ],
       ),
     );
 
     if (onTap == null) return child;
-
     return GestureDetector(onTap: onTap, child: child);
   }
 }
@@ -1282,10 +1329,12 @@ class _BrowseTripDetailsDialog extends StatefulWidget {
   const _BrowseTripDetailsDialog({
     required this.screenContext,
     required this.tripId,
+    this.showMessageButton = true,
   });
 
   final BuildContext screenContext;
   final int tripId;
+  final bool showMessageButton;
 
   @override
   State<_BrowseTripDetailsDialog> createState() =>
@@ -1365,9 +1414,9 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
         recipientId: recipientId,
         message: message,
       );
-      final conversations = await chatRepository.getConversations();
+      final convPage = await chatRepository.getConversations();
       final conversation = _findConversationForUser(
-        conversations,
+        convPage.items,
         recipientId,
         details.userName,
       );
@@ -1487,6 +1536,7 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
                         inputFill: inputFill,
                         messageController: _messageController,
                         onSubmit: _submit,
+                        showMessageButton: widget.showMessageButton,
                       ),
             ),
             Positioned(
@@ -1519,6 +1569,7 @@ class _BrowseTripDetailsContent extends StatelessWidget {
     required this.inputFill,
     required this.messageController,
     required this.onSubmit,
+    this.showMessageButton = true,
   });
 
   final TripDetailsModel details;
@@ -1526,6 +1577,7 @@ class _BrowseTripDetailsContent extends StatelessWidget {
   final Color inputFill;
   final TextEditingController messageController;
   final VoidCallback onSubmit;
+  final bool showMessageButton;
 
   String _displayValue(String value, {String fallback = '--'}) {
     final normalized = value.trim();
@@ -1587,35 +1639,37 @@ class _BrowseTripDetailsContent extends StatelessWidget {
             label: context.tr('planeType'),
             value: _displayValue(details.planeType),
           ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: GestureDetector(
-              onTap: () {
-                final target = ConversationModel(
-                  id: 0,
-                  peerId: details.userId,
-                  name: details.userName,
-                  lastMessage: '',
-                  unreadCount: 0,
-                );
-                context.push(RouteNames.chat, extra: target);
-              },
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFF2F6FD8)),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.chat_bubble,
-                  color: Color(0xFF2F6FD8),
-                  size: 18,
+          if (showMessageButton) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: () {
+                  final target = ConversationModel(
+                    id: 0,
+                    peerId: details.userId,
+                    name: details.userName,
+                    lastMessage: '',
+                    unreadCount: 0,
+                  );
+                  context.push(RouteNames.chat, extra: target);
+                },
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFF2F6FD8)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.chat_bubble,
+                    color: Color(0xFF2F6FD8),
+                    size: 18,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

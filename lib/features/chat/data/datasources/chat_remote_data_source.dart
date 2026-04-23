@@ -4,26 +4,35 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/response_parser.dart';
 
+typedef ChatPagedResult
+    = ({List<Map<String, dynamic>> items, int currentPage, int lastPage});
+
 class ChatRemoteDataSource {
   ChatRemoteDataSource(String? Function() tokenProvider)
     : _client = DioClient(tokenProvider: tokenProvider).dio;
 
   final Dio _client;
 
-  Future<List<Map<String, dynamic>>> getConversations() async {
+  Future<ChatPagedResult> getConversations({int page = 1}) async {
     final response = await _getWithFallback(
       primary: ApiEndpoints.chatConversations,
       fallback: ApiEndpoints.conversations,
+      page: page,
     );
-    return ResponseParser.dataList(response.data);
+    final items = ResponseParser.dataList(response.data);
+    final pag = ResponseParser.extractPagination(response.data);
+    return (items: items, currentPage: pag.$1, lastPage: pag.$2);
   }
 
-  Future<List<Map<String, dynamic>>> getMessages(int conversationId) async {
+  Future<ChatPagedResult> getMessages(int conversationId, {int page = 1}) async {
     final response = await _getWithFallback(
       primary: ApiEndpoints.chatMessages(conversationId),
       fallback: ApiEndpoints.messages(conversationId),
+      page: page,
     );
-    return ResponseParser.dataList(response.data);
+    final items = ResponseParser.dataList(response.data);
+    final pag = ResponseParser.extractPagination(response.data);
+    return (items: items, currentPage: pag.$1, lastPage: pag.$2);
   }
 
   Future<Map<String, dynamic>> sendMessage({
@@ -81,12 +90,14 @@ class ChatRemoteDataSource {
   Future<Response<dynamic>> _getWithFallback({
     required String primary,
     required String fallback,
+    int page = 1,
   }) async {
+    final params = {'page': page};
     try {
-      return await _client.get(primary);
+      return await _client.get(primary, queryParameters: params);
     } on DioException catch (error) {
       if (!_shouldFallback(error)) rethrow;
-      return _client.get(fallback);
+      return _client.get(fallback, queryParameters: params);
     }
   }
 

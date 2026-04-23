@@ -4,7 +4,8 @@ import '../../../core/network/api_exception.dart';
 import '../data/models/flight_model.dart';
 import '../data/models/publish_trip_request.dart';
 import '../data/models/trip_details_model.dart';
-import '../data/repositories/flight_repository.dart';
+import '../data/repositories/flight_repository.dart'
+    show FlightPage, FlightRepository;
 import 'flight_state.dart';
 
 class FlightCubit extends Cubit<FlightState> {
@@ -13,17 +14,32 @@ class FlightCubit extends Cubit<FlightState> {
   final FlightRepository _repository;
 
   Future<void> initialize() async {
-    emit(state.copyWith(loading: true, error: null, successMessage: null));
+    emit(
+      state.copyWith(
+        loading: true,
+        error: null,
+        successMessage: null,
+        myPage: 1,
+        myLastPage: 1,
+        browsePage: 1,
+        browseLastPage: 1,
+        crewPage: 1,
+        crewLastPage: 1,
+        myFlights: const [],
+        browseFlights: const [],
+        crewFlights: const [],
+      ),
+    );
     String? firstError;
 
-    Future<List<FlightModel>> safeLoad(
-      Future<List<FlightModel>> Function() loader,
+    Future<FlightPage> safeLoad(
+      Future<FlightPage> Function({int page}) loader,
     ) async {
       try {
-        return await loader();
+        return await loader(page: 1);
       } catch (e) {
         firstError ??= errorMessageFrom(e);
-        return const <FlightModel>[];
+        return (items: const <FlightModel>[], currentPage: 1, lastPage: 1);
       }
     }
 
@@ -43,17 +59,76 @@ class FlightCubit extends Cubit<FlightState> {
       safeLoadAirports(),
     ]);
 
-    final allFailed = results.sublist(0, 3).every((item) => (item as List).isEmpty);
+    final my = results[0] as FlightPage;
+    final browse = results[1] as FlightPage;
+    final crew = results[2] as FlightPage;
+    final airports = results[3] as List<String>;
+
+    final allFailed =
+        my.items.isEmpty && browse.items.isEmpty && crew.items.isEmpty;
+
     emit(
       state.copyWith(
         loading: false,
-        myFlights: results[0] as List<FlightModel>,
-        browseFlights: results[1] as List<FlightModel>,
-        crewFlights: results[2] as List<FlightModel>,
-        airports: results[3] as List<String>,
+        myFlights: my.items,
+        myPage: my.currentPage,
+        myLastPage: my.lastPage,
+        browseFlights: browse.items,
+        browsePage: browse.currentPage,
+        browseLastPage: browse.lastPage,
+        crewFlights: crew.items,
+        crewPage: crew.currentPage,
+        crewLastPage: crew.lastPage,
+        airports: airports,
         error: allFailed ? firstError : null,
       ),
     );
+  }
+
+  Future<void> loadMore() async {
+    if (state.loadingMore || !state.hasMore) return;
+
+    emit(state.copyWith(loadingMore: true, error: null));
+
+    final nextPage = state.currentPage + 1;
+
+    try {
+      final FlightPage page;
+      switch (state.currentTab) {
+        case FlightTab.mine:
+          page = await _repository.getMyFlights(page: nextPage);
+          emit(
+            state.copyWith(
+              loadingMore: false,
+              myFlights: [...state.myFlights, ...page.items],
+              myPage: page.currentPage,
+              myLastPage: page.lastPage,
+            ),
+          );
+        case FlightTab.browse:
+          page = await _repository.browseFlights(page: nextPage);
+          emit(
+            state.copyWith(
+              loadingMore: false,
+              browseFlights: [...state.browseFlights, ...page.items],
+              browsePage: page.currentPage,
+              browseLastPage: page.lastPage,
+            ),
+          );
+        case FlightTab.crew:
+          page = await _repository.crewFlights(page: nextPage);
+          emit(
+            state.copyWith(
+              loadingMore: false,
+              crewFlights: [...state.crewFlights, ...page.items],
+              crewPage: page.currentPage,
+              crewLastPage: page.lastPage,
+            ),
+          );
+      }
+    } catch (e) {
+      emit(state.copyWith(loadingMore: false, error: errorMessageFrom(e)));
+    }
   }
 
   void selectTab(FlightTab tab) => emit(

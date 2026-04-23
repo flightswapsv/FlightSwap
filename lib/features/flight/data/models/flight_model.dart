@@ -10,11 +10,18 @@ class FlightModel extends Equatable {
     required this.departure,
     required this.arrival,
     required this.date,
+    this.departureDate,
+    this.arrivalDate,
     this.reportTime,
     this.legs,
     this.flyType,
     this.lo,
     this.notes,
+    this.imagePath,
+    this.details,
+    this.status,
+    this.offerLoItems = const [],
+    this.askLoItems = const [],
   });
 
   final int id;
@@ -23,11 +30,20 @@ class FlightModel extends Equatable {
   final String departure;
   final String arrival;
   final String date;
+  final String? departureDate;
+  final String? arrivalDate;
   final String? reportTime;
   final int? legs;
   final String? flyType;
   final String? lo;
   final String? notes;
+  final String? imagePath;
+  final String? details;
+  final String? status;
+  final List<Map<String, dynamic>> offerLoItems;
+  final List<Map<String, dynamic>> askLoItems;
+
+  bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
 
   String get departureCode => _normalizeAirportCode(departure, fallback: '---');
   String get arrivalCode => _normalizeAirportCode(arrival, fallback: 'OFF');
@@ -54,6 +70,12 @@ class FlightModel extends Equatable {
   }
 
   List<String> get offerLoList {
+    if (offerLoItems.isNotEmpty) {
+      return offerLoItems
+          .map((e) => '${e['time'] ?? ''} ${e['type'] ?? ''}'.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
     if (lo?.isNotEmpty == true) return [lo!];
     final parsed = _parsedNotes['offerLo'];
     if (parsed != null && parsed.isNotEmpty) return [parsed];
@@ -61,6 +83,12 @@ class FlightModel extends Equatable {
   }
 
   List<String> get askLoList {
+    if (askLoItems.isNotEmpty) {
+      return askLoItems
+          .map((e) => '${e['time'] ?? ''} ${e['type'] ?? ''}'.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
     final parsed = _parsedNotes['askLo'];
     if (parsed != null && parsed.isNotEmpty) return [parsed];
     return [];
@@ -87,8 +115,25 @@ class FlightModel extends Equatable {
     return result;
   }
 
+  static List<Map<String, dynamic>> _parseLoList(dynamic value) {
+    if (value == null) return [];
+    if (value is List) {
+      return value
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
   factory FlightModel.fromJson(Map<String, dynamic> json) {
     final trip = _readPrimaryTrip(json);
+
+    // extract flight sub-object (contains departure, arrival, dates, times)
+    final flightObj = json['flight'] is Map
+        ? Map<String, dynamic>.from(json['flight'] as Map)
+        : const <String, dynamic>{};
+
     final rowId = _toInt(
       json['id'] ??
           json['swap_id'] ??
@@ -99,9 +144,10 @@ class FlightModel extends Equatable {
     );
     final publishedTripId = _extractPublishedTripId(json, fallback: rowId);
 
+    // reads from trip → flightObj → json
     String readString(List<String> keys) {
       for (final key in keys) {
-        final value = trip[key] ?? json[key];
+        final value = trip[key] ?? flightObj[key] ?? json[key];
         if (value != null && value.toString().trim().isNotEmpty) {
           return value.toString();
         }
@@ -121,6 +167,14 @@ class FlightModel extends Equatable {
       'trip_date',
       'travel_date',
     ]);
+
+    // image_path: treat empty string as null
+    final rawImage = (json['image_path'] ?? '').toString().trim();
+    final imagePath = rawImage.isEmpty ? null : rawImage;
+
+    // details: separate field (not merged with notes)
+    final rawDetails = (json['details'] ?? '').toString().trim();
+    final details = rawDetails.isEmpty ? null : rawDetails;
 
     return FlightModel(
       id: rowId == 0 ? publishedTripId : rowId,
@@ -163,11 +217,18 @@ class FlightModel extends Equatable {
               'trip_date',
               'travel_date',
             ]),
-      reportTime: readString(['report_time', 'reportTime']),
+      departureDate: readString(['departure_date']).let((v) => v.isEmpty ? null : v),
+      arrivalDate: readString(['arrival_date']).let((v) => v.isEmpty ? null : v),
+      reportTime: readString(['report_time', 'reportTime']).let((v) => v.isEmpty ? null : v),
       legs: _toNullableInt(trip['legs'] ?? json['legs']),
-      flyType: readString(['fly_type', 'type']),
-      lo: readString(['lo', 'layover']),
-      notes: readString(['notes', 'details', 'description']),
+      flyType: readString(['fly_type', 'type']).let((v) => v.isEmpty ? null : v),
+      lo: readString(['lo', 'layover']).let((v) => v.isEmpty ? null : v),
+      notes: readString(['notes', 'description']).let((v) => v.isEmpty ? null : v),
+      imagePath: imagePath,
+      details: details,
+      status: (json['status'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
+      offerLoItems: _parseLoList(json['offer_lo']),
+      askLoItems: _parseLoList(json['ask_lo']),
     );
   }
 
@@ -391,10 +452,21 @@ class FlightModel extends Equatable {
     departure,
     arrival,
     date,
+    departureDate,
+    arrivalDate,
     reportTime,
     legs,
     flyType,
     lo,
     notes,
+    imagePath,
+    details,
+    status,
+    offerLoItems,
+    askLoItems,
   ];
+}
+
+extension _StringX on String {
+  T let<T>(T Function(String) f) => f(this);
 }

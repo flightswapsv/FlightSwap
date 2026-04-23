@@ -5,9 +5,9 @@ class PublishTripRequest {
     required this.arrival,
     required this.date,
     required this.position,
-    this.notes,
-    this.departureTime,
-    this.arrivalTime,
+    this.details,
+    this.departureDate,
+    this.arrivalDate,
     this.imagePath,
     this.reportTime,
     this.legs,
@@ -21,9 +21,9 @@ class PublishTripRequest {
   final String arrival;
   final String date;
   final String position;
-  final String? notes;
-  final String? departureTime;
-  final String? arrivalTime;
+  final String? details;
+  final String? departureDate;
+  final String? arrivalDate;
   final String? imagePath;
   final String? reportTime;
   final String? legs;
@@ -61,13 +61,16 @@ class PublishTripRequest {
       'arrival': arrival.trim().toUpperCase(),
       'date': date.trim(),
       'position': position.trim(),
-      if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
-      if (departureTime != null && departureTime!.trim().isNotEmpty)
-        'departure_time': departureTime!.trim(),
-      if (arrivalTime != null && arrivalTime!.trim().isNotEmpty)
-        'arrival_time': arrivalTime!.trim(),
+      if (departureDate != null && departureDate!.trim().isNotEmpty)
+        'departure_date': departureDate!.trim(),
+      if (arrivalDate != null && arrivalDate!.trim().isNotEmpty)
+        'arrival_date': arrivalDate!.trim(),
+      if (details != null && details!.trim().isNotEmpty)
+        'details': details!.trim(),
       if (reportTime != null && reportTime!.trim().isNotEmpty)
         'report_time': reportTime!.trim(),
+      if (imagePath != null && imagePath!.trim().isNotEmpty)
+        'image_path': imagePath!.trim(),
       if (legs != null && legs!.trim().isNotEmpty) 'legs': legs!.trim(),
       if (flyType != null && flyType!.trim().isNotEmpty)
         'fly_type': flyType!.trim(),
