@@ -16,7 +16,10 @@ class ChatRepository {
 
   Future<List<ConversationModel>> getConversations() async {
     final items = await _remote.getConversations();
-    return items.map(ConversationModel.fromJson).toList();
+    return items
+        .map(ConversationModel.fromJson)
+        .where((c) => c.id > 0 && c.peerId != 1)
+        .toList();
   }
 
   Future<List<MessageModel>> getMessages(int conversationId) async {

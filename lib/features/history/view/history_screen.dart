@@ -6,8 +6,10 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
+import '../../flight/data/repositories/flight_repository.dart';
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
 import '../data/models/history_model.dart';
@@ -19,9 +21,12 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          HistoryCubit(HistoryRepository(context.read<AuthRepository>()))
-            ..fetchHistory(),
+      create: (_) => HistoryCubit(
+        HistoryRepository(context.read<AuthRepository>()),
+        FlightRepository(context.read<AuthRepository>()),
+      )
+        ..initialize()
+        ..fetchHistory(),
       child: const _HistoryView(),
     );
   }
@@ -71,7 +76,9 @@ class _HistoryViewState extends State<_HistoryView> {
         currentItem: AppNavItem.history,
       ),
       body: SafeArea(
-        child: Column(
+        child: AdaptiveBody(
+          maxWidth: 860,
+          child: Column(
           children: [
             const SizedBox(height: 10),
             Text(
@@ -96,6 +103,7 @@ class _HistoryViewState extends State<_HistoryView> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _HistoryFilterSection(
                   isDark: isDark,
+                  airports: context.read<HistoryCubit>().state.airports,
                   filterFlyTypes: _filterFlyTypes,
                   filterLegs: _filterLegs,
                   filterOfferAirport: _filterOfferAirport,
@@ -195,6 +203,7 @@ class _HistoryViewState extends State<_HistoryView> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -607,6 +616,7 @@ class _Tag extends StatelessWidget {
 class _HistoryFilterSection extends StatelessWidget {
   const _HistoryFilterSection({
     required this.isDark,
+    required this.airports,
     required this.filterFlyTypes,
     required this.filterLegs,
     required this.filterOfferAirport,
@@ -624,6 +634,7 @@ class _HistoryFilterSection extends StatelessWidget {
   });
 
   final bool isDark;
+  final List<String> airports;
   final List<String> filterFlyTypes;
   final List<String> filterLegs;
   final String filterOfferAirport;
@@ -698,10 +709,12 @@ class _HistoryFilterSection extends StatelessWidget {
               label: filterOfferAirport.isEmpty ? context.tr('airport') : filterOfferAirport,
               withChevron: true,
               onTap: () async {
+                 final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
+                 final offerOptions = ['OFF', ...baseAirports];
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
-                   options: const ['JFK', 'JED', 'RUH', 'OFF'],
+                   options: offerOptions,
                    initial: filterOfferAirport,
                    alignment: const Alignment(-0.56, 0.06),
                  );
@@ -713,10 +726,12 @@ class _HistoryFilterSection extends StatelessWidget {
               label: filterAskAirport.isEmpty ? context.tr('airport') : filterAskAirport,
               withChevron: true,
               onTap: () async {
+                 final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
+                 final askOptions = ['OFF', ...baseAirports];
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
-                   options: const ['OFF', 'JED', 'RUH', 'CDG'],
+                   options: askOptions,
                    initial: filterAskAirport,
                    alignment: const Alignment(0.56, 0.06),
                  );
@@ -961,11 +976,34 @@ class _AirportPickerDialog extends StatefulWidget {
 
 class _AirportPickerDialogState extends State<_AirportPickerDialog> {
   late String _selectedAirport;
+  late TextEditingController _searchController;
+  late List<String> _filteredOptions;
 
   @override
   void initState() {
     super.initState();
     _selectedAirport = widget.initialAirport;
+    _searchController = TextEditingController();
+    _updateFilteredOptions();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _updateFilteredOptions() {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      _filteredOptions = widget.options.take(5).toList();
+    } else {
+      _filteredOptions = widget.options
+          .where((option) => option.toLowerCase().contains(query))
+          .take(5)
+          .toList();
+    }
+    setState(() {});
   }
 
   @override
@@ -1018,12 +1056,38 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
                       ),
                       const SizedBox(height: 6),
                       Container(
+                        width: 128,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkBackground : Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (_) => _updateFilteredOptions(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            border: InputBorder.none,
+                            hintText: context.tr('search'),
+                            hintStyle: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? Colors.white38 : Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
                         decoration: BoxDecoration(
                           color: optionsPanel,
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: Column(
-                          children: widget.options
+                          children: _filteredOptions
                               .map(
                                 (option) => InkWell(
                                   onTap: () =>

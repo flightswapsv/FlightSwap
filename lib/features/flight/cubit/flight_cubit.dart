@@ -27,19 +27,30 @@ class FlightCubit extends Cubit<FlightState> {
       }
     }
 
+    Future<List<String>> safeLoadAirports() async {
+      try {
+        return await _repository.getAirports();
+      } catch (e) {
+        firstError ??= errorMessageFrom(e);
+        return const <String>[];
+      }
+    }
+
     final results = await Future.wait([
       safeLoad(_repository.getMyFlights),
       safeLoad(_repository.browseFlights),
       safeLoad(_repository.crewFlights),
+      safeLoadAirports(),
     ]);
 
-    final allFailed = results.every((item) => item.isEmpty);
+    final allFailed = results.sublist(0, 3).every((item) => (item as List).isEmpty);
     emit(
       state.copyWith(
         loading: false,
-        myFlights: results[0],
-        browseFlights: results[1],
-        crewFlights: results[2],
+        myFlights: results[0] as List<FlightModel>,
+        browseFlights: results[1] as List<FlightModel>,
+        crewFlights: results[2] as List<FlightModel>,
+        airports: results[3] as List<String>,
         error: allFailed ? firstError : null,
       ),
     );

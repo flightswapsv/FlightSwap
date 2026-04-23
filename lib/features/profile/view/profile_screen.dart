@@ -11,6 +11,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/cubit/auth_cubit.dart';
@@ -222,12 +223,16 @@ class _ProfileViewState extends State<_ProfileView> {
   Future<void> _pickBaseAirport() async {
     if (_isSaving('country_base')) return;
 
+    final options = widget.state.registrationOptions.airports
+        .map((e) => e.label)
+        .toList();
+
     final selected = await showDialog<String>(
       context: context,
       barrierColor: Colors.transparent,
       builder: (_) => _BaseAirportPickerDialog(
         initialValue: _baseController.text.trim(),
-        options: _baseAirportOptions,
+        options: options.isEmpty ? _baseAirportOptions : options,
       ),
     );
 
@@ -316,7 +321,9 @@ class _ProfileViewState extends State<_ProfileView> {
         currentItem: AppNavItem.profile,
       ),
       body: SafeArea(
-        child: user == null
+        child: AdaptiveBody(
+          maxWidth: 640,
+          child: user == null
             ? Center(child: Text(context.tr('noProfileDataAvailable')))
             : SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
@@ -517,6 +524,7 @@ class _ProfileViewState extends State<_ProfileView> {
                   ],
                 ),
               ),
+          ),
       ),
     );
   }
@@ -1201,10 +1209,26 @@ class _BaseAirportPickerDialogState extends State<_BaseAirportPickerDialog> {
                                           ),
                                         ),
                                       ),
-                                      const Icon(
-                                        Icons.location_on_outlined,
-                                        color: AppColors.primary,
-                                        size: 21,
+                                      Container(
+                                        width: 20,
+                                        height: 20,
+                                        margin: const EdgeInsets.only(left: 8),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color: AppColors.primary,
+                                          ),
+                                          borderRadius: BorderRadius.circular(3),
+                                          color: item == widget.initialValue
+                                              ? AppColors.primary
+                                              : Colors.transparent,
+                                        ),
+                                        child: item == widget.initialValue
+                                            ? const Icon(
+                                                Icons.check,
+                                                size: 14,
+                                                color: Colors.white,
+                                              )
+                                            : const SizedBox.shrink(),
                                       ),
                                     ],
                                   ),

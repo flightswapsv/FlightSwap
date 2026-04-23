@@ -13,6 +13,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
@@ -299,8 +300,14 @@ class _FlightViewState extends State<_FlightView> {
       date: date,
       position: position,
       notes: notes.isEmpty ? null : notes,
-      expiresAt: _askDate.trim().isEmpty ? null : _askDate.trim(),
+      departureTime: _offerDate.trim().isEmpty ? null : _offerDate.trim(),
+      arrivalTime: _askDate.trim().isEmpty ? null : _askDate.trim(),
       imagePath: _imagePath,
+      reportTime: _reportTime.trim().isEmpty ? null : _reportTime.trim(),
+      legs: _legs.trim().isEmpty ? null : _legs.trim(),
+      flyType: _flyType.trim().isEmpty ? null : _flyType.trim(),
+      offerLo: _offerLo,
+      askLo: _askLo,
     );
 
     context.read<FlightCubit>().publishFlight(request);
@@ -338,7 +345,9 @@ class _FlightViewState extends State<_FlightView> {
             builder: (context, state) {
               return RefreshIndicator(
                 onRefresh: () => context.read<FlightCubit>().initialize(),
-                child: ListView(
+                child: AdaptiveBody(
+                  maxWidth: 860,
+                  child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   children: [
                     Center(
@@ -403,6 +412,7 @@ class _FlightViewState extends State<_FlightView> {
                     if (_showFilter) ...[
                       _BrowseFilterSection(
                         isDark: isDark,
+                        airports: state.airports,
                         filterFlyTypes: _filterFlyTypes,
                         filterLegs: _filterLegs,
                         filterOfferAirport: _filterOfferAirport,
@@ -505,10 +515,14 @@ class _FlightViewState extends State<_FlightView> {
                           }
                         },
                         onPickOfferAirport: () async {
+                          final baseAirports = state.airports.isEmpty 
+                              ? const ['JED', 'RUH', 'CDG'] 
+                              : state.airports;
+                          final offerOptions = ['OFF', ...baseAirports];
                           final value = await _showAirportDialog(
                             context,
                             title: context.tr('offerAirport'),
-                            options: const ['JFK', 'JED', 'RUH', 'OFF'],
+                            options: offerOptions,
                             initial: _offerAirport,
                             alignment: const Alignment(-0.56, 0.06),
                           );
@@ -517,10 +531,14 @@ class _FlightViewState extends State<_FlightView> {
                           }
                         },
                         onPickAskAirport: () async {
+                          final baseAirports = state.airports.isEmpty 
+                              ? const ['JED', 'RUH', 'CDG'] 
+                              : state.airports;
+                          final askOptions = ['OFF', ...baseAirports];
                           final value = await _showAirportDialog(
                             context,
                             title: context.tr('askAirport'),
-                            options: const ['OFF', 'JED', 'RUH', 'CDG'],
+                            options: askOptions,
                             initial: _askAirport,
                             alignment: const Alignment(0.56, 0.06),
                           );
@@ -606,6 +624,7 @@ class _FlightViewState extends State<_FlightView> {
                         ),
                     ],
                   ],
+                ),
                 ),
               );
             },
@@ -2196,11 +2215,36 @@ class _AirportPickerDialog extends StatefulWidget {
 
 class _AirportPickerDialogState extends State<_AirportPickerDialog> {
   late String _selectedAirport;
+  late TextEditingController _searchController;
+  late List<String> _filteredOptions;
 
   @override
   void initState() {
     super.initState();
     _selectedAirport = widget.initialAirport;
+    _searchController = TextEditingController();
+    _updateFilteredOptions();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _updateFilteredOptions() {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      // Show only first 5 airports when no search
+      _filteredOptions = widget.options.take(5).toList();
+    } else {
+      // Filter airports based on search query
+      _filteredOptions = widget.options
+          .where((option) => option.toLowerCase().contains(query))
+          .take(5) // Limit to 5 results
+          .toList();
+    }
+    setState(() {});
   }
 
   @override
@@ -2230,7 +2274,7 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 122,
+                  width: 140,
                   padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
                   decoration: BoxDecoration(
                     color: panelColor,
@@ -2253,12 +2297,38 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
                       ),
                       const SizedBox(height: 6),
                       Container(
+                        width: 128,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkBackground : Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (_) => _updateFilteredOptions(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            border: InputBorder.none,
+                            hintText: context.tr('search'),
+                            hintStyle: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? Colors.white38 : Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
                         decoration: BoxDecoration(
                           color: optionsPanel,
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: Column(
-                          children: widget.options
+                          children: _filteredOptions
                               .map(
                                 (option) => InkWell(
                                   onTap: () =>
@@ -3734,6 +3804,7 @@ Future<String?> _showFlightNumberDialog(
 class _BrowseFilterSection extends StatelessWidget {
   const _BrowseFilterSection({
     required this.isDark,
+    required this.airports,
     required this.filterFlyTypes,
     required this.filterLegs,
     required this.filterOfferAirport,
@@ -3751,6 +3822,7 @@ class _BrowseFilterSection extends StatelessWidget {
   });
 
   final bool isDark;
+  final List<String> airports;
   final List<String> filterFlyTypes;
   final List<String> filterLegs;
   final String filterOfferAirport;
@@ -3825,10 +3897,12 @@ class _BrowseFilterSection extends StatelessWidget {
               label: filterOfferAirport.isEmpty ? context.tr('airport') : filterOfferAirport,
               withChevron: true,
               onTap: () async {
+                 final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
+                 final offerOptions = ['OFF', ...baseAirports];
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
-                   options: const ['JFK', 'JED', 'RUH', 'OFF'],
+                   options: offerOptions,
                    initial: filterOfferAirport,
                    alignment: const Alignment(-0.56, 0.06),
                  );
@@ -3840,10 +3914,12 @@ class _BrowseFilterSection extends StatelessWidget {
               label: filterAskAirport.isEmpty ? context.tr('airport') : filterAskAirport,
               withChevron: true,
               onTap: () async {
+                 final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
+                 final askOptions = ['OFF', ...baseAirports];
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
-                   options: const ['OFF', 'JED', 'RUH', 'CDG'],
+                   options: askOptions,
                    initial: filterAskAirport,
                    alignment: const Alignment(0.56, 0.06),
                  );

@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../data/models/conversation_model.dart';
@@ -92,7 +93,9 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.chat),
       body: SafeArea(
-        child: Padding(
+        child: AdaptiveBody(
+          maxWidth: 700,
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Column(
             children: [
@@ -243,6 +246,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

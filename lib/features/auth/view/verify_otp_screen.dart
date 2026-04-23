@@ -9,6 +9,7 @@ import 'package:pinput/pinput.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../cubit/auth_cubit.dart';
@@ -132,7 +133,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               );
             }
           },
-          child: SingleChildScrollView(
+          child: AdaptiveBody(
+            maxWidth: 480,
+            child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Column(
               children: [
@@ -270,6 +273,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                   ),
                 ],
               ],
+            ),
             ),
           ),
         ),

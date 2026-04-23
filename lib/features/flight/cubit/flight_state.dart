@@ -13,6 +13,7 @@ class FlightState extends Equatable {
     this.myFlights = const [],
     this.browseFlights = const [],
     this.crewFlights = const [],
+    this.airports = const [],
     this.query = '',
     this.filterFlyTypes = const [],
     this.filterLegs = const [],
@@ -31,6 +32,7 @@ class FlightState extends Equatable {
   final List<FlightModel> myFlights;
   final List<FlightModel> browseFlights;
   final List<FlightModel> crewFlights;
+  final List<String> airports;
   final String query;
   final List<String> filterFlyTypes;
   final List<String> filterLegs;
@@ -105,6 +107,7 @@ class FlightState extends Equatable {
     List<FlightModel>? myFlights,
     List<FlightModel>? browseFlights,
     List<FlightModel>? crewFlights,
+    List<String>? airports,
     String? query,
     List<String>? filterFlyTypes,
     List<String>? filterLegs,
@@ -123,6 +126,7 @@ class FlightState extends Equatable {
       myFlights: myFlights ?? this.myFlights,
       browseFlights: browseFlights ?? this.browseFlights,
       crewFlights: crewFlights ?? this.crewFlights,
+      airports: airports ?? this.airports,
       query: query ?? this.query,
       filterFlyTypes: filterFlyTypes ?? this.filterFlyTypes,
       filterLegs: filterLegs ?? this.filterLegs,
@@ -146,6 +150,7 @@ class FlightState extends Equatable {
     myFlights,
     browseFlights,
     crewFlights,
+    airports,
     query,
     filterFlyTypes,
     filterLegs,

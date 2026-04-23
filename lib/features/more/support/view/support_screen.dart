@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -285,7 +286,9 @@ class _SupportScreenState extends State<SupportScreen> {
         ),
       ),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
-      body: Column(
+      body: AdaptiveBody(
+        maxWidth: 700,
+        child: Column(
         children: [
           Expanded(
             child: Builder(
@@ -442,6 +445,7 @@ class _SupportScreenState extends State<SupportScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/app_dropdown_field.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -290,7 +291,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           builder: (context, state) {
             final isLoading = state.status == AuthStatus.loading;
 
-            return SingleChildScrollView(
+            return AdaptiveBody(
+              maxWidth: 560,
+              child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,6 +517,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 24),
                 ],
+              ),
               ),
             );
           },

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 import '../data/models/report_model.dart';
@@ -60,7 +61,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       appBar: MoreUi.simpleAppBar(context, title: context.tr('reports')),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
       body: SafeArea(
-        child: RefreshIndicator(
+        child: AdaptiveBody(
+          maxWidth: 700,
+          child: RefreshIndicator(
           onRefresh: _load,
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -103,6 +106,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       const SizedBox(height: 14),
                   itemCount: _reports.length,
                 ),
+          ),
         ),
       ),
     );

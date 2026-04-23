@@ -18,12 +18,26 @@ class NotificationCubit extends Cubit<NotificationState> {
       await NotificationService.instance.initialize();
       // ignore: avoid_print
       print('🔥 NotificationService.initialize() done');
+      
+      // Set up listener for token refresh events
+      NotificationService.instance.onTokenRefresh((token) {
+        // ignore: avoid_print
+        print('🔥 Token received via onTokenRefresh: $token');
+        if (token.isNotEmpty && _authRepository.hasToken) {
+          _sendTokenToServer(token);
+        }
+      });
+      
       final token = await NotificationService.instance.getToken();
 
       emit(state.copyWith(token: token, initialized: true));
 
       if (token != null && token.isNotEmpty && _authRepository.hasToken) {
         await _sendTokenToServer(token);
+      } else if (token == null) {
+        // ignore: avoid_print
+        print('🔥 Token is null, will use onTokenRefresh to register when available');
+        // Token will be registered when it's available via onTokenRefresh
       }
     } catch (e) {
       // ignore: avoid_print

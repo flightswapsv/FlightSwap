@@ -11,6 +11,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/response_parser.dart';
+import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -448,7 +449,9 @@ class _VacationScreenState extends State<VacationScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
-          child: SingleChildScrollView(
+          child: AdaptiveBody(
+            maxWidth: 700,
+            child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
@@ -554,6 +557,7 @@ class _VacationScreenState extends State<VacationScreen> {
                     ),
                   ),
               ],
+            ),
             ),
           ),
         ),

@@ -25,6 +25,7 @@ import '../../features/more/vacation/view/vacation_screen.dart';
 import '../../features/more/view/more_screen.dart';
 import '../../features/profile/view/profile_screen.dart';
 import '../../features/splash/view/splash_screen.dart';
+import '../widgets/adaptive_layout.dart';
 import 'route_names.dart';
 
 class AppRouter {
@@ -79,7 +80,8 @@ class AppRouter {
         },
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => navigationShell,
+        builder: (context, state, navigationShell) =>
+            AdaptiveShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [

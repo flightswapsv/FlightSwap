@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../localization/app_localizations.dart';
 import '../router/route_names.dart';
 import '../theme/app_theme.dart';
+import 'adaptive_layout.dart';
 
 enum AppNavItem { profile, flight, chat, history, more }
 
@@ -58,6 +59,8 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isLargeScreen(context)) return const SizedBox.shrink();
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final barBg = isDark ? const Color(0xFF111111) : Colors.white;

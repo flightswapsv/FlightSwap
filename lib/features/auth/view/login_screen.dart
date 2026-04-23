@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
@@ -90,7 +91,9 @@ class _LoginScreenState extends State<LoginScreen> {
             final isBusy = isAuthLoading || _openingRegister;
 
             return Center(
-              child: SingleChildScrollView(
+              child: AdaptiveBody(
+                maxWidth: 480,
+                child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -203,6 +206,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ],
                 ),
+              ),
               ),
             );
           },

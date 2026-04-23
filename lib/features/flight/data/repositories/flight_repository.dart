@@ -1,3 +1,4 @@
+import '../../../auth/data/models/registration_options_model.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 import '../datasources/flight_remote_data_source.dart';
 import '../models/flight_model.dart';
@@ -38,6 +39,11 @@ class FlightRepository {
   Future<TripDetailsModel> getTripDetails(int id) async {
     final result = await _remote.tripDetails(id);
     return TripDetailsModel.fromJson(result);
+  }
+
+  Future<List<String>> getAirports() async {
+    final options = await authRepository.getRegistrationOptions();
+    return options.airports.map((item) => item.label).toList();
   }
 
   Future<String> requestSwap({

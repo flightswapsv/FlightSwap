@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../shared/more_ui.dart';
 import '../widgets/more_menu_tile.dart';
@@ -17,7 +18,9 @@ class MoreScreen extends StatelessWidget {
       backgroundColor: MoreUi.bg(context),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
       body: SafeArea(
-        child: Padding(
+        child: AdaptiveBody(
+          maxWidth: 540,
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: Column(
             children: [
@@ -51,6 +54,7 @@ class MoreScreen extends StatelessWidget {
                 onTap: () => context.push(RouteNames.moreSupport),
               ),
             ],
+          ),
           ),
         ),
       ),

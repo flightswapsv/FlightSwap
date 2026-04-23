@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../shared/more_ui.dart';
 
@@ -17,7 +18,9 @@ class MoreSettingsScreen extends StatelessWidget {
       backgroundColor: MoreUi.bg(context),
       appBar: MoreUi.simpleAppBar(context, title: context.tr('settings')),
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
-      body: Padding(
+      body: AdaptiveBody(
+        maxWidth: 540,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
         child: Column(
           children: [
@@ -32,6 +35,7 @@ class MoreSettingsScreen extends StatelessWidget {
               onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.light),
             ),
           ],
+        ),
         ),
       ),
     );

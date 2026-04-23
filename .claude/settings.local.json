@@ -5,7 +5,13 @@
       "Bash(export PATH=\"$PATH:/Users/speedy/flutter/bin:/usr/local/bin:/opt/homebrew/bin\")",
       "Bash(/Users/speedy/Desktop/flutter3.41.2/bin/flutter analyze:*)",
       "Bash(xargs cat:*)",
-      "Bash(./gradlew --stop)"
+      "Bash(./gradlew --stop)",
+      "Bash(~/.local/share/flutter/bin/flutter analyze *)",
+      "Read(//Users/speedy/development/flutter/bin/**)",
+      "Read(//usr/**)",
+      "Read(//Users/speedy/fvm/default/bin/**)",
+      "Read(//Users/speedy/flutter/bin/**)",
+      "Read(//Users/speedy/**)"
     ]
   }
 }
