@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../data/models/history_model.dart';
+import '../../flight/data/models/flight_model.dart';
 
 class HistoryState extends Equatable {
   const HistoryState({
@@ -11,13 +11,13 @@ class HistoryState extends Equatable {
   });
 
   final bool loading;
-  final List<HistoryModel> trips;
+  final List<FlightModel> trips;
   final List<String> airports;
   final String? error;
 
   HistoryState copyWith({
     bool? loading,
-    List<HistoryModel>? trips,
+    List<FlightModel>? trips,
     List<String>? airports,
     String? error,
     bool clearError = false,

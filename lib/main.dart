@@ -15,16 +15,16 @@ Future<void> main() async {
     await Firebase.initializeApp();
     if (Platform.isIOS) {
       FirebaseMessaging.instance.onTokenRefresh.first.then((token) {
-        // ignore: avoid_print
+
         print('🔥 FCM Device Token (iOS): $token');
       });
     } else {
       final token = await FirebaseMessaging.instance.getToken();
-      // ignore: avoid_print
+
       print('🔥 FCM Device Token: $token');
     }
   } catch (e) {
-    // ignore: avoid_print
+
     print('🔥 Firebase init error: $e');
   }
   FlutterError.onError = (details) {

@@ -47,7 +47,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    // Scroll to top → load older messages
+
     if (_scrollController.offset <= 200) _loadMore();
   }
 
@@ -125,7 +125,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _lastPage = result.lastPage;
         _loadingMore = false;
       });
-      // Keep scroll position stable after prepend
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_scrollController.hasClients) return;
         final newMax = _scrollController.position.maxScrollExtent;

@@ -22,7 +22,7 @@ class FlightState extends Equatable {
     this.filterAskAirport = '',
     this.filterFromDate = '',
     this.filterToDate = '',
-    // pagination per tab
+
     this.myPage = 1,
     this.myLastPage = 1,
     this.browsePage = 1,

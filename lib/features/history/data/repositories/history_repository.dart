@@ -1,6 +1,6 @@
 import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../flight/data/models/flight_model.dart';
 import '../datasources/history_remote_data_source.dart';
-import '../models/history_model.dart';
 
 class HistoryRepository {
   HistoryRepository(this.authRepository)
@@ -9,10 +9,10 @@ class HistoryRepository {
   final AuthRepository authRepository;
   final HistoryRemoteDataSource _remote;
 
-  Future<List<HistoryModel>> getHistoryTrips() async {
+  Future<List<FlightModel>> getHistoryTrips() async {
     final result = await _remote.getHistoryTrips();
     return result
-        .map((e) => HistoryModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
   }
 }

@@ -22,6 +22,11 @@ class FlightModel extends Equatable {
     this.status,
     this.offerLoItems = const [],
     this.askLoItems = const [],
+    this.airline,
+    this.planeType,
+    this.userId,
+    this.userName,
+    this.userEmployeeId,
   });
 
   final int id;
@@ -42,6 +47,11 @@ class FlightModel extends Equatable {
   final String? status;
   final List<Map<String, dynamic>> offerLoItems;
   final List<Map<String, dynamic>> askLoItems;
+  final String? airline;
+  final String? planeType;
+  final int? userId;
+  final String? userName;
+  final String? userEmployeeId;
 
   bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
 
@@ -129,7 +139,7 @@ class FlightModel extends Equatable {
   factory FlightModel.fromJson(Map<String, dynamic> json) {
     final trip = _readPrimaryTrip(json);
 
-    // extract flight sub-object (contains departure, arrival, dates, times)
+
     final flightObj = json['flight'] is Map
         ? Map<String, dynamic>.from(json['flight'] as Map)
         : const <String, dynamic>{};
@@ -144,7 +154,7 @@ class FlightModel extends Equatable {
     );
     final publishedTripId = _extractPublishedTripId(json, fallback: rowId);
 
-    // reads from trip → flightObj → json
+
     String readString(List<String> keys) {
       for (final key in keys) {
         final value = trip[key] ?? flightObj[key] ?? json[key];
@@ -168,13 +178,22 @@ class FlightModel extends Equatable {
       'travel_date',
     ]);
 
-    // image_path: treat empty string as null
-    final rawImage = (json['image_path'] ?? '').toString().trim();
+
+    final rawImage = (json['image_path'] ?? trip['image_path'] ?? trip['image_url'] ?? json['image_url'] ?? '').toString().trim();
     final imagePath = rawImage.isEmpty ? null : rawImage;
 
-    // details: separate field (not merged with notes)
-    final rawDetails = (json['details'] ?? '').toString().trim();
+
+    final rawDetails = (trip['details'] ?? json['details'] ?? '').toString().trim();
     final details = rawDetails.isEmpty ? null : rawDetails;
+
+    Map<String, dynamic> userObj = const {};
+    for (final key in const ['other_user', 'otherUser', 'user']) {
+      final candidate = json[key];
+      if (candidate is Map) {
+        userObj = Map<String, dynamic>.from(candidate);
+        break;
+      }
+    }
 
     return FlightModel(
       id: rowId == 0 ? publishedTripId : rowId,
@@ -227,8 +246,13 @@ class FlightModel extends Equatable {
       imagePath: imagePath,
       details: details,
       status: (json['status'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
-      offerLoItems: _parseLoList(json['offer_lo']),
-      askLoItems: _parseLoList(json['ask_lo']),
+      offerLoItems: _parseLoList(trip['offer_lo'] ?? json['offer_lo']),
+      askLoItems: _parseLoList(trip['ask_lo'] ?? json['ask_lo']),
+      airline: (flightObj['airline'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
+      planeType: (flightObj['plane_type'] ?? flightObj['planeType'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
+      userId: _toNullableInt(userObj['id']),
+      userName: (userObj['name'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
+      userEmployeeId: (userObj['employee_id'] ?? userObj['employeeId'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
     );
   }
 
@@ -242,6 +266,8 @@ class FlightModel extends Equatable {
 
       Map<String, dynamic>? next;
       for (final key in const [
+        'trip_details',
+        'tripDetails',
         'trip',
         'published_trip',
         'requester_trip',
@@ -464,6 +490,11 @@ class FlightModel extends Equatable {
     status,
     offerLoItems,
     askLoItems,
+    airline,
+    planeType,
+    userId,
+    userName,
+    userEmployeeId,
   ];
 }
 

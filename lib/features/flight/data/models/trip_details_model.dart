@@ -10,6 +10,8 @@ class TripDetailsModel extends Equatable {
     required this.flightNumber,
     required this.departure,
     required this.arrival,
+    required this.departureDate,
+    required this.arrivalDate,
     required this.date,
     required this.time,
     required this.duration,
@@ -21,6 +23,13 @@ class TripDetailsModel extends Equatable {
     required this.notes,
     required this.email,
     required this.createdAt,
+    required this.legs,
+    required this.flyType,
+    required this.reportTime,
+    required this.offerLo,
+    required this.askLo,
+    required this.details,
+    required this.imageUrl,
   });
 
   final int id;
@@ -31,6 +40,8 @@ class TripDetailsModel extends Equatable {
   final String flightNumber;
   final String departure;
   final String arrival;
+  final String departureDate;
+  final String arrivalDate;
   final String date;
   final String time;
   final String duration;
@@ -42,6 +53,13 @@ class TripDetailsModel extends Equatable {
   final String notes;
   final String email;
   final String createdAt;
+  final int? legs;
+  final String flyType;
+  final String reportTime;
+  final List<Map<String, dynamic>> offerLo;
+  final List<Map<String, dynamic>> askLo;
+  final String details;
+  final String imageUrl;
 
   factory TripDetailsModel.fromJson(Map<String, dynamic> json) {
     final root = json['data'] is Map
@@ -54,15 +72,25 @@ class TripDetailsModel extends Equatable {
         ? Map<String, dynamic>.from(root['flight'] as Map)
         : const <String, dynamic>{};
 
+    String pickString(List<dynamic> values) {
+      for (final v in values) {
+        final s = v?.toString().trim() ?? '';
+        if (s.isNotEmpty) return s;
+      }
+      return '';
+    }
+
     return TripDetailsModel(
       id: _toInt(root['id']),
       userId: _toInt(user['id']),
       userName: _readString(user['name']),
       userEmployeeId: _readString(user['employee_id']),
       flightId: _toInt(flight['id']),
-      flightNumber: _readString(flight['number']),
+      flightNumber: pickString([root['flight_number'], flight['number']]),
       departure: _readString(flight['departure']),
       arrival: _readString(flight['arrival']),
+      departureDate: pickString([root['departure_date'], flight['departure_date']]),
+      arrivalDate: pickString([root['arrival_date'], flight['arrival_date']]),
       date: _readString(flight['date']),
       time: _readString(flight['time']),
       duration: _readString(flight['duration']),
@@ -74,6 +102,13 @@ class TripDetailsModel extends Equatable {
       notes: _readString(root['notes']),
       email: _readString(user['email']),
       createdAt: _readString(root['created_at']),
+      legs: _toNullableInt(root['legs']),
+      flyType: _readString(root['fly_type']),
+      reportTime: _readString(root['report_time']),
+      offerLo: _parseLoList(root['offer_lo']),
+      askLo: _parseLoList(root['ask_lo']),
+      details: _readString(root['details']),
+      imageUrl: pickString([root['image_url'], root['image_path']]),
     );
   }
 
@@ -83,8 +118,25 @@ class TripDetailsModel extends Equatable {
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
+  static int? _toNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString());
+  }
+
   static String _readString(dynamic value) {
     return value?.toString().trim() ?? '';
+  }
+
+  static List<Map<String, dynamic>> _parseLoList(dynamic value) {
+    if (value is List) {
+      return value
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
   }
 
   @override
@@ -97,6 +149,8 @@ class TripDetailsModel extends Equatable {
     flightNumber,
     departure,
     arrival,
+    departureDate,
+    arrivalDate,
     date,
     time,
     duration,
@@ -108,5 +162,12 @@ class TripDetailsModel extends Equatable {
     notes,
     email,
     createdAt,
+    legs,
+    flyType,
+    reportTime,
+    offerLo,
+    askLo,
+    details,
+    imageUrl,
   ];
 }

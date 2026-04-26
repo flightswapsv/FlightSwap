@@ -9,10 +9,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
+import '../../flight/data/models/flight_model.dart';
 import '../../flight/data/repositories/flight_repository.dart';
+import '../../flight/view/flight_screen.dart' show showTripDetailsDialog;
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
-import '../data/models/history_model.dart';
 import '../data/repositories/history_repository.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -195,8 +196,18 @@ class _HistoryViewState extends State<_HistoryView> {
                       itemCount: trips.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 14),
-                      itemBuilder: (context, index) =>
-                          _HistoryCard(trip: trips[index], isDark: isDark),
+                      itemBuilder: (context, index) {
+                        final trip = trips[index];
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => showTripDetailsDialog(
+                            context,
+                            trip.effectiveTripId,
+                            showMessageButton: false,
+                          ),
+                          child: _HistoryCard(trip: trip, isDark: isDark),
+                        );
+                      },
                     ),
                   );
                 },
@@ -305,285 +316,304 @@ class _HistorySearchField extends StatelessWidget {
 class _HistoryCard extends StatelessWidget {
   const _HistoryCard({required this.trip, required this.isDark});
 
-  final HistoryModel trip;
+  final FlightModel trip;
+  final bool isDark;
+
+  String _normalizeCode(String value, {required String fallback}) {
+    final v = value.trim().toUpperCase();
+    if (v.isEmpty) return fallback;
+    if ({'OFF', 'OFF DAY', 'DAY OFF', 'OFFDAY'}.contains(v)) return 'OFF';
+    return v;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localeCode = Localizations.localeOf(context).languageCode;
+
+    final depCode = _normalizeCode(trip.departure, fallback: '---');
+    final arrCode = _normalizeCode(trip.arrival, fallback: 'OFF');
+    final depDate = _historyFormatDate(trip.departureDate ?? trip.date, localeCode);
+    final arrDate = _historyFormatDate(trip.arrivalDate ?? trip.date, localeCode);
+
+    final reportTime = trip.reportTime?.trim() ?? '';
+    final legsLabel = trip.legs != null ? '${trip.legs} legs' : '';
+    final flyTypeLabel = trip.flyType?.trim() ?? '';
+
+    final offerLoList = trip.offerLoList;
+    final askLoList = trip.askLoList;
+    final showLo = offerLoList.isNotEmpty || askLoList.isNotEmpty || arrCode == 'OFF';
+
+    final flightNumberColor = const Color(0xFF8A8F9E);
+    final mutedColor = isDark ? Colors.white60 : const Color(0xFF8A8F9E);
+    final textColor = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF040404) : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary, width: 1.4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Row(
+              children: [
+                Text(
+                  trip.flightNumber.isEmpty ? '--' : trip.flightNumber,
+                  style: TextStyle(
+                    color: flightNumberColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: AppFonts.s16,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (reportTime.isNotEmpty) ...[
+                  Text(
+                    context.tr('reportTimeLabel'),
+                    style: TextStyle(color: mutedColor, fontSize: AppFonts.s12),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    reportTime,
+                    style: TextStyle(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: AppFonts.s12,
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                if (legsLabel.isNotEmpty) ...[
+                  _HistoryBadge(label: legsLabel),
+                  const SizedBox(width: 6),
+                ],
+                if (flyTypeLabel.isNotEmpty)
+                  _HistoryBadge(label: flyTypeLabel),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _HistoryAirportBlock(code: depCode, date: depDate, isDark: isDark),
+                Text(
+                  context.tr('forLabel'),
+                  style: const TextStyle(
+                    color: Color(0xFFFF8A1F),
+                    fontWeight: FontWeight.w800,
+                    fontSize: AppFonts.s18,
+                  ),
+                ),
+                _HistoryAirportBlock(code: arrCode, date: arrDate, isDark: isDark),
+              ],
+            ),
+
+
+            if (showLo) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: _HistoryLoSummary(
+                        values: offerLoList.isNotEmpty
+                            ? offerLoList
+                            : [context.tr('none')],
+                        valueColor: const Color(0xFFFACC15),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: _HistoryLoSummary(
+                        values: arrCode == 'OFF'
+                            ? [context.tr('none')]
+                            : askLoList.isNotEmpty
+                                ? askLoList
+                                : [context.tr('none')],
+                        valueColor: arrCode == 'OFF'
+                            ? const Color(0xFFFF8A1F)
+                            : Colors.redAccent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _historyFormatDate(String raw, String localeCode) {
+  final normalized = raw.trim();
+  if (normalized.isEmpty) return '--';
+  final parsed = _historyTryParseDate(normalized);
+  if (parsed == null) return normalized.toUpperCase();
+  return DateFormat('d.MMM', localeCode).format(parsed).toUpperCase();
+}
+
+DateTime? _historyTryParseDate(String raw) {
+  if (raw.isEmpty) return null;
+  final direct = DateTime.tryParse(raw);
+  if (direct != null) return direct;
+  for (final pattern in const [
+    'd/M/yyyy', 'dd/MM/yyyy', 'd-M-yyyy', 'dd-MM-yyyy',
+    'd.M.yyyy', 'dd.MM.yyyy', 'yyyy/M/d', 'yyyy/MM/dd',
+    'yyyy-M-d', 'yyyy-MM-dd',
+  ]) {
+    try { return DateFormat(pattern).parseStrict(raw); } catch (_) {}
+  }
+  return null;
+}
+
+class _HistoryAirportBlock extends StatelessWidget {
+  const _HistoryAirportBlock({
+    required this.code,
+    required this.date,
+    required this.isDark,
+  });
+  final String code;
+  final String date;
   final bool isDark;
 
   @override
   Widget build(BuildContext context) {
-    final primaryBlue = const Color(0xFF10B7FF);
-    final labelBlue = const Color(0xFF2F6FD8);
-    final orange = const Color(0xFFFF972D);
-    final yellow = const Color(0xFFFFC400);
-    final whiteOrGrey = isDark ? Colors.white : const Color(0xFF8A8F9E);
-    final border = const Color(0xFF2F6FD8);
-    final localeCode = Localizations.localeOf(context).languageCode;
+    final color = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
+    return Row(
+      children: [
+        Text(
+          code,
+          style: TextStyle(
+            color: code == 'OFF' ? const Color(0xFFFF8A1F) : color,
+            fontSize: AppFonts.s24,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          date,
+          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
 
-    final parsed = DateTime.tryParse(trip.date);
-    final monthText = parsed == null
-        ? (localeCode == 'ar' ? '1.مار' : '1.MAR')
-        : DateFormat('d.MMM', localeCode).format(parsed).toUpperCase();
-    final reportTime = parsed == null ? '19:50' : _reportTime(parsed);
-    final loTime = parsed == null ? '19:00' : _loTime(parsed);
-    final departure = trip.departure.trim().isEmpty
-        ? 'RUH'
-        : trip.departure.toUpperCase();
-    final arrival = trip.arrival.trim().isEmpty
-        ? 'OFF'
-        : trip.arrival.toUpperCase();
-    final tagTexts = <String>[
-      _legsTagLabel(context),
-      ..._flyTypeTags(trip.flyType),
-    ];
-    final offerLoValues = _parseLoValues(trip.lo, fallback: loTime);
-    final askLoValue = arrival == 'OFF'
-        ? context.tr('none')
-        : (offerLoValues.isNotEmpty ? offerLoValues.first : loTime);
+class _HistoryBadge extends StatelessWidget {
+  const _HistoryBadge({required this.label});
+  final String label;
 
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border, width: 1.6),
-        color: Colors.transparent,
+        color: const Color(0xFF3B2D00),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFACC15)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                trip.flightNumber.isEmpty
-                    ? '--'
-                    : trip.flightNumber.toUpperCase(),
-                style: TextStyle(
-                  color: whiteOrGrey,
-                  fontSize: AppFonts.s17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                context.tr('reportTimeLabel'),
-                style: TextStyle(
-                  color: labelBlue,
-                  fontSize: AppFonts.s14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                reportTime,
-                style: TextStyle(
-                  color: labelBlue,
-                  fontSize: AppFonts.s16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              alignment: WrapAlignment.end,
-              children: tagTexts.map((text) => _Tag(text: text)).toList(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          departure,
-                          style: TextStyle(
-                            color: primaryBlue,
-                            fontSize: AppFonts.s34 / 2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          monthText,
-                          style: const TextStyle(
-                            color: Color(0xFF14B0FF),
-                            fontSize: AppFonts.s27 / 2,
-                            fontWeight: FontWeight.w500,
-                            decoration: TextDecoration.underline,
-                            decorationColor: Color(0xFF14B0FF),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          context.tr('lo'),
-                          style: TextStyle(color: labelBlue, fontSize: AppFonts.s30 / 2),
-                        ),
-                        ...offerLoValues
-                            .map(
-                              (value) => Text(
-                                value,
-                                style: TextStyle(
-                                  color: yellow,
-                                  fontSize: AppFonts.s30 / 2,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  context.tr('forLabel'),
-                  style: TextStyle(
-                    color: orange,
-                    fontSize: AppFonts.s30 / 2,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          arrival,
-                          style: TextStyle(
-                            color: arrival == 'OFF' ? orange : primaryBlue,
-                            fontSize: AppFonts.s34 / 2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          monthText,
-                          style: const TextStyle(
-                            color: Color(0xFF14B0FF),
-                            fontSize: AppFonts.s27 / 2,
-                            fontWeight: FontWeight.w500,
-                            decoration: TextDecoration.underline,
-                            decorationColor: Color(0xFF14B0FF),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          context.tr('lo'),
-                          style: TextStyle(color: labelBlue, fontSize: AppFonts.s30 / 2),
-                        ),
-                        Text(
-                          askLoValue,
-                          style: TextStyle(
-                            color: arrival == 'OFF' ? orange : Colors.redAccent,
-                            fontSize: AppFonts.s30 / 2,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFFFACC15),
+          fontSize: AppFonts.s11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryLoSummary extends StatelessWidget {
+  const _HistoryLoSummary({required this.values, required this.valueColor});
+
+  final List<String> values;
+  final Color valueColor;
+
+  static const _domColor = Color(0xFFFACC15);
+  static const _interColor = Colors.redAccent;
+  static const _noneColor = Color(0xFFFF8A1F);
+
+  Color _colorForChunk(String chunk) {
+    final lower = chunk.toLowerCase();
+    if (lower == 'none' || chunk == 'لا يوجد') return _noneColor;
+    if (lower.contains('inter') || lower.contains('دولي')) return _interColor;
+    if (lower.contains('dom') || lower.contains('محلي')) return _domColor;
+    return valueColor;
+  }
+
+  String _displayText(String chunk) {
+    var s = chunk.trim();
+    final lower = s.toLowerCase();
+    for (final kw in const ['dom', 'inter', 'محلي', 'دولي']) {
+      final idx = kw == 'محلي' || kw == 'دولي'
+          ? s.indexOf(kw)
+          : lower.indexOf(kw);
+      if (idx == -1) continue;
+      final tail = s.substring(idx + kw.length).trim();
+      if (tail.isEmpty) {
+        s = s.substring(0, idx).trim();
+        break;
+      }
+    }
+    return s;
+  }
+
+  Widget _buildChunk(String chunk) {
+    final trimmed = chunk.trim();
+    if (trimmed.isEmpty) return const SizedBox.shrink();
+    final display = _displayText(trimmed);
+    if (display.isEmpty) return const SizedBox.shrink();
+    return Text(
+      display,
+      style: TextStyle(
+        color: _colorForChunk(trimmed),
+        fontSize: AppFonts.s12,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
-  String _reportTime(DateTime date) {
-    final h = date.hour == 0 ? 19 : date.hour;
-    final m = date.minute == 0 ? 50 : date.minute;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-  }
-
-  String _loTime(DateTime date) {
-    final h = date.hour == 0 ? 19 : date.hour;
-    final m = date.minute == 0 ? 0 : date.minute;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-  }
-
-  String _legsTagLabel(BuildContext context) {
-    final legs = trip.legs;
-    if (legs == 4) return context.tr('legsOption4');
-    if (legs == 8) return context.tr('legsOption8');
-    if (legs == 10) return context.tr('legsOption10');
-    if (legs != null && legs > 0) return '$legs ${context.tr('legs')}';
-    return context.tr('legsOption10');
-  }
-
-  List<String> _flyTypeTags(String? rawFlyType) {
-    final fallback = <String>['TVL', 'CO'];
-    final raw = rawFlyType?.trim() ?? '';
-    if (raw.isEmpty) return fallback;
-
-    final tokens = raw
-        .split(RegExp(r'[\s,;/|]+'))
-        .map((item) => item.trim().toUpperCase())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    if (tokens.isEmpty) return fallback;
-
-    final unique = <String>{};
-    final normalized = <String>[];
-    for (final token in tokens) {
-      if (token.length > 6) continue;
-      if (unique.add(token)) normalized.add(token);
+  Widget _buildValue(String value) {
+    final chunks = value.split(',');
+    if (chunks.length > 1) {
+      return Wrap(
+        spacing: 6,
+        runSpacing: 2,
+        children: chunks.map(_buildChunk).toList(),
+      );
     }
-    return normalized.isEmpty ? fallback : normalized.take(2).toList();
+    return _buildChunk(value);
   }
 
-  List<String> _parseLoValues(String? rawLo, {required String fallback}) {
-    final raw = rawLo?.trim() ?? '';
-    if (raw.isEmpty) return <String>[fallback, fallback, fallback];
-
-    final matchTimes = RegExp(r'\b\d{1,2}:\d{2}\b')
-        .allMatches(raw)
-        .map((match) => match.group(0))
-        .whereType<String>()
-        .toList();
-    if (matchTimes.isNotEmpty) return matchTimes;
-
-    final parts = raw
-        .split(RegExp(r'[,;\n|]+'))
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    return parts.isEmpty ? <String>[fallback] : parts;
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 2,
+      children: [
+        Text(
+          context.tr('lo'),
+          style: const TextStyle(
+            color: Color(0xFF2F6FD8),
+            fontSize: AppFonts.s12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        ...values.map(_buildValue),
+      ],
+    );
   }
 }
 
@@ -710,7 +740,7 @@ class _HistoryFilterSection extends StatelessWidget {
               withChevron: true,
               onTap: () async {
                  final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
-                 final offerOptions = ['OFF', ...baseAirports];
+                 final offerOptions = _buildOfferAirportOptions(baseAirports);
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
@@ -727,7 +757,7 @@ class _HistoryFilterSection extends StatelessWidget {
               withChevron: true,
               onTap: () async {
                  final baseAirports = airports.isEmpty ? const ['JED', 'RUH', 'CDG'] : airports;
-                 final askOptions = ['OFF', ...baseAirports];
+                 final askOptions = _buildAskAirportOptions(baseAirports);
                  final res = await _showAirportDialog(
                    context,
                    title: context.tr('airport'),
@@ -910,7 +940,18 @@ class _ActionPill extends StatelessWidget {
   }
 }
 
-// Dialogs and Helpers
+List<String> _buildOfferAirportOptions(List<String> base) {
+  const fixed = ['JED', 'RUH', 'RT', 'RR', 'OFF'];
+  final remaining = base.where((a) => !fixed.contains(a)).toList();
+  return [...fixed, ...remaining];
+}
+
+List<String> _buildAskAirportOptions(List<String> base) {
+  const fixed = ['OFF', 'RT', 'RR', 'JED', 'RUH'];
+  final remaining = base.where((a) => !fixed.contains(a)).toList();
+  return [...fixed, ...remaining];
+}
+
 Future<String?> _showAirportDialog(
   BuildContext context, {
   required String title,
@@ -954,7 +995,7 @@ Color _flightPopupScrimColor(bool isDark) {
 
 ImageFilter _flightPopupBlur() {
   return ImageFilter.blur(sigmaX: 100, sigmaY: 100);
-  // return ImageFilter.blur(sigmaX: 4.6, sigmaY: 4.6);
+
 }
 
 class _AirportPickerDialog extends StatefulWidget {

@@ -139,6 +139,9 @@ class _VacationScreenState extends State<VacationScreen> {
   String _askMonth = '';
   bool _myVacation = true;
   bool _showComposer = false;
+  bool _showFilter = false;
+  String _filterOfferMonth = '';
+  String _filterAskMonth = '';
   bool _loading = true;
   bool _loadingMore = false;
   bool _submitting = false;
@@ -313,14 +316,38 @@ class _VacationScreenState extends State<VacationScreen> {
 
   void _applyFilter() {
     final query = _searchController.text.trim().toLowerCase();
+    final offerFilter = _filterOfferMonth.trim().toUpperCase();
+    final askFilter = _filterAskMonth.trim().toUpperCase();
     setState(() {
       _filtered = _items.where((item) {
-        if (query.isEmpty) return true;
-        return item.flightNumber.toLowerCase().contains(query) ||
-            item.offerMonth.toLowerCase().contains(query) ||
-            item.askMonth.toLowerCase().contains(query);
+        if (query.isNotEmpty &&
+            !item.flightNumber.toLowerCase().contains(query) &&
+            !item.offerMonth.toLowerCase().contains(query) &&
+            !item.askMonth.toLowerCase().contains(query)) {
+          return false;
+        }
+        if (offerFilter.isNotEmpty &&
+            item.offerMonth.toUpperCase() != offerFilter) {
+          return false;
+        }
+        if (askFilter.isNotEmpty &&
+            item.askMonth.toUpperCase() != askFilter) {
+          return false;
+        }
+        return true;
       }).toList();
     });
+  }
+
+  bool get _isFilterApplied =>
+      _filterOfferMonth.isNotEmpty || _filterAskMonth.isNotEmpty;
+
+  void _clearVacationFilter() {
+    setState(() {
+      _filterOfferMonth = '';
+      _filterAskMonth = '';
+    });
+    _applyFilter();
   }
 
   int _publishedTripIdOf(_VacationItem item) {
@@ -372,7 +399,7 @@ class _VacationScreenState extends State<VacationScreen> {
         target = existing;
       }
     } catch (_) {
-      // If conversation lookup fails, still open a new chat shell for this user.
+
     }
 
     if (!mounted) return;
@@ -454,6 +481,18 @@ class _VacationScreenState extends State<VacationScreen> {
     }
   }
 
+  Future<String?> _pickFilterMonth(String current) async {
+    final fallbackMonth = DateFormat('MMM', 'en').format(DateTime.now());
+    return showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      builder: (_) => _MonthPickerDialog(
+        initialValue: current.isEmpty ? fallbackMonth : current,
+      ),
+    );
+  }
+
   Future<void> _pickMonth({required bool offer}) async {
     final fallbackMonth = DateFormat('MMM', 'en').format(DateTime.now());
     final currentValue = offer ? _offerMonth : _askMonth;
@@ -513,6 +552,9 @@ class _VacationScreenState extends State<VacationScreen> {
                     setState(() {
                       _myVacation = value;
                       _showComposer = false;
+                      _showFilter = false;
+                      _filterOfferMonth = '';
+                      _filterAskMonth = '';
                       _selectedPublishedTripId = null;
                     });
                     _load();
@@ -534,11 +576,40 @@ class _VacationScreenState extends State<VacationScreen> {
                       const SizedBox(width: 6),
                     ],
                     Expanded(
-                      child: _SearchField(controller: _searchController),
+                      child: _SearchField(
+                        controller: _searchController,
+                        isFilterApplied: _isFilterApplied,
+                        onFilterTap: () =>
+                            setState(() => _showFilter = !_showFilter),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (_showFilter) ...[
+                  _VacationFilterSection(
+                    filterOfferMonth: _filterOfferMonth,
+                    filterAskMonth: _filterAskMonth,
+                    onPickOfferMonth: () async {
+                      final picked = await _pickFilterMonth(_filterOfferMonth);
+                      if (picked != null) {
+                        setState(() => _filterOfferMonth = picked);
+                      }
+                    },
+                    onPickAskMonth: () async {
+                      final picked = await _pickFilterMonth(_filterAskMonth);
+                      if (picked != null) {
+                        setState(() => _filterAskMonth = picked);
+                      }
+                    },
+                    onSubmit: () {
+                      setState(() => _showFilter = false);
+                      _applyFilter();
+                    },
+                    onClear: _clearVacationFilter,
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 if (showComposerSection) ...[
                   _VacationComposer(
                     offerController: _offerController,
@@ -563,6 +634,7 @@ class _VacationScreenState extends State<VacationScreen> {
                       child: _VacationCard(
                         item: item,
                         requestable: !_myVacation && !item.closed,
+                        hideExpandIcon: _myVacation,
                         expanded:
                             !_myVacation &&
                             _selectedPublishedTripId != null &&
@@ -697,8 +769,14 @@ class _TabButton extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller});
+  const _SearchField({
+    required this.controller,
+    this.onFilterTap,
+    this.isFilterApplied = false,
+  });
   final TextEditingController controller;
+  final VoidCallback? onFilterTap;
+  final bool isFilterApplied;
 
   @override
   Widget build(BuildContext context) {
@@ -748,20 +826,40 @@ class _SearchField extends StatelessWidget {
             minHeight: 31,
             maxHeight: 31,
           ),
-          suffixIcon: const Padding(
-            padding: EdgeInsets.only(left: 0, right: 0),
+          suffixIcon: Padding(
+            padding: const EdgeInsets.only(left: 0, right: 0),
             child: Align(
               alignment: Alignment.center,
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xFF3B78E7),
-                    shape: BoxShape.circle,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Material(
+                      color: const Color(0xFF3B78E7),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onFilterTap,
+                        child: const Icon(Icons.tune, color: Colors.white, size: 16),
+                      ),
+                    ),
                   ),
-                  child: Icon(Icons.tune, color: Colors.white, size: 16),
-                ),
+                  if (isFilterApplied)
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFF3B45),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -827,6 +925,7 @@ class _VacationComposer extends StatelessWidget {
                     : offerController.text,
                 onTap: onOfferTap,
                 alignment: Alignment.centerLeft,
+                isRequired: offerController.text.isEmpty,
               ),
             ),
             Expanded(
@@ -848,6 +947,7 @@ class _VacationComposer extends StatelessWidget {
                     : askController.text,
                 onTap: onAskTap,
                 alignment: Alignment.centerRight,
+                isRequired: askController.text.isEmpty,
               ),
             ),
           ],
@@ -911,6 +1011,7 @@ class _VacationCard extends StatelessWidget {
     this.onSelect,
     this.onClose,
     this.onMessage,
+    this.hideExpandIcon = false,
   });
   final _VacationItem item;
   final VoidCallback onExpand;
@@ -919,12 +1020,15 @@ class _VacationCard extends StatelessWidget {
   final VoidCallback? onSelect;
   final VoidCallback? onClose;
   final VoidCallback? onMessage;
+  final bool hideExpandIcon;
 
   @override
   Widget build(BuildContext context) {
-    final showActions = item.closed || expanded;
-    final showExpandIcon = !showActions;
-    final cardHeight = showActions ? 85.0 : 78.0;
+    final showActions = (item.closed || expanded) && !hideExpandIcon;
+    final showExpandIcon = !showActions && !hideExpandIcon;
+    final cardHeight = hideExpandIcon
+        ? 64.0
+        : (showActions ? 85.0 : 78.0);
     return GestureDetector(
       onTap: requestable ? (onSelect ?? onExpand) : null,
       child: Container(
@@ -962,7 +1066,9 @@ class _VacationCard extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            if (showExpandIcon)
+            if (hideExpandIcon)
+              const SizedBox.shrink()
+            else if (showExpandIcon)
               GestureDetector(
                 onTap: onExpand,
                 child: Icon(
@@ -1041,15 +1147,114 @@ class _MonthText extends StatelessWidget {
   }
 }
 
+class _VacationFilterSection extends StatelessWidget {
+  const _VacationFilterSection({
+    required this.filterOfferMonth,
+    required this.filterAskMonth,
+    required this.onPickOfferMonth,
+    required this.onPickAskMonth,
+    required this.onSubmit,
+    required this.onClear,
+  });
+
+  final String filterOfferMonth;
+  final String filterAskMonth;
+  final VoidCallback onPickOfferMonth;
+  final VoidCallback onPickAskMonth;
+  final VoidCallback onSubmit;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = MoreUi.isDark(context);
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _BluePill(label: context.tr('offer')),
+            _BluePill(label: context.tr('ask')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _DatePill(
+              label: filterOfferMonth.isEmpty
+                  ? context.tr('date')
+                  : _localizedMonthLabel(context, filterOfferMonth),
+              onTap: onPickOfferMonth,
+            ),
+            _DatePill(
+              label: filterAskMonth.isEmpty
+                  ? context.tr('date')
+                  : _localizedMonthLabel(context, filterAskMonth),
+              onTap: onPickAskMonth,
+              alignment: Alignment.centerRight,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            FilledButton(
+              onPressed: onSubmit,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF3B78E7),
+                shape: const StadiumBorder(),
+                side: BorderSide(
+                  color: isDark ? Colors.white : const Color(0xFF3B78E7),
+                  width: 1.2,
+                ),
+              ),
+              child: Text(
+                context.tr('submit'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: AppFonts.s14,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton(
+              onPressed: onClear,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFF3B45),
+                shape: const StadiumBorder(),
+                side: BorderSide(
+                  color: isDark ? Colors.white : const Color(0xFFFF3B45),
+                  width: 1.2,
+                ),
+              ),
+              child: Text(
+                context.tr('clear'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: AppFonts.s14,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _DatePill extends StatelessWidget {
   const _DatePill({
     required this.label,
     required this.onTap,
     this.alignment = Alignment.centerLeft,
+    this.isRequired = false,
   });
   final String label;
   final VoidCallback onTap;
   final Alignment alignment;
+  final bool isRequired;
 
   @override
   Widget build(BuildContext context) {
@@ -1058,7 +1263,22 @@ class _DatePill extends StatelessWidget {
       child: OutlinedButton.icon(
         onPressed: onTap,
         icon: const Icon(Icons.calendar_month_outlined, size: 18),
-        label: Text(label),
+        label: Text.rich(
+          TextSpan(
+            text: label,
+            children: isRequired
+                ? const [
+                    TextSpan(
+                      text: ' *',
+                      style: TextStyle(
+                        color: Color(0xFFFF3B45),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ]
+                : null,
+          ),
+        ),
         style: OutlinedButton.styleFrom(
           foregroundColor: MoreUi.text(context),
           side: const BorderSide(color: Color(0xFF2F6FD8)),
@@ -1235,7 +1455,7 @@ Color _vacationPopupScrimColor(bool isDark) {
 
 ImageFilter _vacationPopupBlur() {
   return ImageFilter.blur(sigmaX: 100, sigmaY: 100);
-  // return ImageFilter.blur(sigmaX: 4.6, sigmaY: 4.6);
+
 }
 
 class _VacationPopupOverlay extends StatelessWidget {

@@ -151,7 +151,7 @@ class ResponseParser {
     return DateTime.tryParse(text);
   }
 
-  /// Returns (currentPage, lastPage). Falls back to (1, 1) if not found.
+
   static (int, int) extractPagination(dynamic raw) {
     final root = asMap(raw);
     final candidates = [

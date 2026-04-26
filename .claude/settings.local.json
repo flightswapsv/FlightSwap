@@ -12,7 +12,8 @@
       "Read(//Users/speedy/fvm/default/bin/**)",
       "Read(//Users/speedy/flutter/bin/**)",
       "Read(//Users/speedy/**)",
-      "Bash(grep -v \"^$\")"
+      "Bash(grep -v \"^$\")",
+      "Bash(python3 /tmp/strip_dart_comments.py /Users/speedy/Desktop/00/crew_swap/lib)"
     ]
   }
 }

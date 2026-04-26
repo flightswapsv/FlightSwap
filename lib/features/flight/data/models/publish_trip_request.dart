@@ -46,8 +46,8 @@ class PublishTripRequest {
       final parts = item.trim().split(' ');
       if (parts.length >= 2) {
         return {
-          'time': parts[0], // "12:00"
-          'type': parts[1], // "Dom" or "Inter"
+          'time': parts[0],
+          'type': parts[1],
         };
       }
       return {'time': item, 'type': 'Dom'};
@@ -56,7 +56,8 @@ class PublishTripRequest {
 
   Map<String, dynamic> toJson() {
     return {
-      'flight_number': flightNumber.trim().toUpperCase(),
+      if (flightNumber.trim().isNotEmpty)
+        'flight_number': flightNumber.trim().toUpperCase(),
       'departure': departure.trim().toUpperCase(),
       'arrival': arrival.trim().toUpperCase(),
       'date': date.trim(),

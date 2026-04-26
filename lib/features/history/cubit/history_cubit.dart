@@ -21,7 +21,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       final airports = await _flightRepository.getAirports();
       emit(state.copyWith(airports: airports));
     } catch (e) {
-      // Silently fail for airports - not critical
+
     }
   }
 
