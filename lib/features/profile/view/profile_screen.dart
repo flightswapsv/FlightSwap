@@ -118,6 +118,7 @@ class _ProfileViewState extends State<_ProfileView> {
   late final TextEditingController _employeeIdController;
   late final TextEditingController _companyController;
   late final TextEditingController _positionController;
+  late final TextEditingController _planeTypeController;
   late final TextEditingController _phoneController;
   String? _localProfileImagePath;
 
@@ -128,6 +129,7 @@ class _ProfileViewState extends State<_ProfileView> {
     _employeeIdController = TextEditingController();
     _companyController = TextEditingController();
     _positionController = TextEditingController();
+    _planeTypeController = TextEditingController();
     _phoneController = TextEditingController();
     _syncControllers(widget.user);
   }
@@ -148,6 +150,7 @@ class _ProfileViewState extends State<_ProfileView> {
     _employeeIdController.text = user?.employeeId ?? '';
     _companyController.text = user?.airlineName ?? '';
     _positionController.text = user?.positionName ?? '';
+    _planeTypeController.text = user?.planeTypeName ?? '';
     _phoneController.text = user?.phone ?? '';
   }
 
@@ -157,6 +160,7 @@ class _ProfileViewState extends State<_ProfileView> {
     _employeeIdController.dispose();
     _companyController.dispose();
     _positionController.dispose();
+    _planeTypeController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
@@ -267,6 +271,7 @@ class _ProfileViewState extends State<_ProfileView> {
     await context.read<ProfileCubit>().saveField(
       key: 'airline_id',
       value: selected.id,
+      extras: {'airline_name': selected.label},
     );
   }
 
@@ -292,6 +297,33 @@ class _ProfileViewState extends State<_ProfileView> {
     await context.read<ProfileCubit>().saveField(
       key: 'position_id',
       value: selected.id,
+      extras: {'position_name': selected.label},
+    );
+  }
+
+  Future<void> _pickPlaneType() async {
+    if (_isSaving('plane_type_id')) return;
+
+    final options = widget.state.registrationOptions.planeTypes;
+    if (options.isEmpty) return;
+
+    final selected = await showDialog<RegistrationOption>(
+      context: context,
+      barrierColor: Colors.transparent,
+      builder: (_) => _OptionsPickerDialog(
+        title: context.tr('aircraft'),
+        options: options,
+        initialId: widget.user?.planeTypeId,
+      ),
+    );
+
+    if (!mounted || selected == null) return;
+    if (selected.id == widget.user?.planeTypeId) return;
+
+    await context.read<ProfileCubit>().saveField(
+      key: 'plane_type_id',
+      value: selected.id,
+      extras: {'plane_type_name': selected.label},
     );
   }
 
@@ -407,6 +439,17 @@ class _ProfileViewState extends State<_ProfileView> {
                             dividerColor: dividerColor,
                             isSaving: _isSaving('position_id'),
                             onTap: _pickPosition,
+                          ),
+                          _ProfileSelectableRow(
+                            label: context.tr('aircraft'),
+                            value: _planeTypeController.text,
+                            icon: Icons.flight_outlined,
+                            iconColor: iconColor,
+                            labelColor: mainTextColor,
+                            valueColor: valueTextColor,
+                            dividerColor: dividerColor,
+                            isSaving: _isSaving('plane_type_id'),
+                            onTap: _pickPlaneType,
                           ),
                           _ProfileEditableRow(
                             label: context.tr('phone'),

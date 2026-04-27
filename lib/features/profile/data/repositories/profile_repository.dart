@@ -30,6 +30,7 @@ class ProfileRepository {
   Future<UserModel> updateSingleField({
     required String key,
     required dynamic value,
+    Map<String, dynamic> extras = const {},
   }) async {
     final normalizedValue = switch (key) {
       'airline_id' => int.tryParse(value?.toString() ?? '') ?? value,
@@ -38,15 +39,46 @@ class ProfileRepository {
     final payload = {key: normalizedValue};
     final fallback = <String, dynamic>{
       ...payload,
+      ...extras,
       if (key == 'country_base') 'country': normalizedValue,
       if (key == 'country_base') 'base_airport': normalizedValue,
     };
     final response = await _remote.updateProfile(payload);
     final merged = _mergeWithCurrent(response, fallback: fallback);
     final parsedUser = UserModel.fromJson(merged);
-    final user = key == 'country_base'
+    var user = key == 'country_base'
         ? parsedUser.copyWith(countryBase: normalizedValue?.toString())
         : parsedUser;
+
+    if (key == 'airline_id') {
+      final newName = extras['airline_name']?.toString();
+      final newCode = extras['airline_code']?.toString();
+      user = user.copyWith(
+        airlineName: (user.airlineName?.isNotEmpty ?? false)
+            ? user.airlineName
+            : newName,
+        airlineCode: (user.airlineCode?.isNotEmpty ?? false)
+            ? user.airlineCode
+            : newCode,
+      );
+    }
+
+    if (key == 'position_id') {
+      final newName = extras['position_name']?.toString();
+      // Always prefer the freshly picked label so the UI updates immediately
+      // when the API response doesn't echo back the full `position` object.
+      if (newName != null && newName.isNotEmpty) {
+        user = user.copyWith(positionName: newName);
+      }
+    }
+
+    if (key == 'plane_type_id') {
+      final newName = extras['plane_type_name']?.toString();
+      if (newName != null && newName.isNotEmpty) {
+        user = user.copyWith(planeTypeName: newName);
+      }
+    }
+
     await _authRepository.persistSession(user);
     return user;
   }

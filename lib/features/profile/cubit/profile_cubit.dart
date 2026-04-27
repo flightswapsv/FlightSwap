@@ -67,13 +67,21 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(state.copyWith(editingFields: editing, clearError: true));
   }
 
-  Future<void> saveField({required String key, required dynamic value}) async {
+  Future<void> saveField({
+    required String key,
+    required dynamic value,
+    Map<String, dynamic> extras = const {},
+  }) async {
     final saving = Set<String>.from(state.savingFields)..add(key);
 
     emit(state.copyWith(savingFields: saving, clearError: true));
 
     try {
-      final user = await _repository.updateSingleField(key: key, value: value);
+      final user = await _repository.updateSingleField(
+        key: key,
+        value: value,
+        extras: extras,
+      );
 
       final editing = Set<String>.from(state.editingFields)..remove(key);
       final updatedSaving = Set<String>.from(state.savingFields)..remove(key);

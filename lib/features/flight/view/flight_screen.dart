@@ -670,15 +670,10 @@ class _FlightViewState extends State<_FlightView> {
     FlightModel flight, {
     bool showMessageButton = true,
   }) async {
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.transparent,
-      builder: (_) => _BrowseTripDetailsDialog(
-        screenContext: context,
-        tripId: flight.effectiveTripId,
-        showMessageButton: showMessageButton,
-      ),
+    await showTripDetailsDialogFromFlight(
+      context,
+      flight,
+      showMessageButton: showMessageButton,
     );
   }
 }
@@ -1030,6 +1025,7 @@ class _ComposerSection extends StatelessWidget {
               label: askDate.isEmpty ? context.tr('date') : askDate,
               onTap: onPickAskDate,
               leading: Icons.calendar_month_outlined,
+              isRequired: askDate.isEmpty,
             ),
           ],
         ),
@@ -1409,7 +1405,6 @@ class _FlightTripDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final none = context.tr('none');
     final maxDialogHeight = (MediaQuery.sizeOf(context).height * 0.72)
         .clamp(320.0, 560.0)
@@ -1597,8 +1592,6 @@ class _FlightTripDetailsDialog extends StatelessWidget {
         ),
       ),
     );
-    // ignore: unused_local_variable
-    isDark;
   }
 }
 
@@ -2843,10 +2836,10 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
                           decoration: InputDecoration(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             border: InputBorder.none,
-                            hintText: context.tr('search'),
+                            hintText: context.tr('findMoreResults'),
                             hintStyle: TextStyle(
                               fontSize: 10,
-                              color: isDark ? Colors.white38 : Colors.grey,
+                              color: isDark ? Colors.white : Colors.grey,
                             ),
                           ),
                         ),
@@ -3337,6 +3330,14 @@ int _parseTimePart(String raw, {required int max, required int fallback}) {
   if (parsed > max) return max;
   return parsed;
 }
+
+/// Public wrapper around the flight date picker dialog so other screens
+/// (e.g. history) can reuse the same look & feel.
+Future<String?> showFlightDateDialog(
+  BuildContext context, {
+  String initial = '',
+}) =>
+    _showDateDialog(context, initial: initial);
 
 Future<String?> _showDateDialog(
   BuildContext context, {

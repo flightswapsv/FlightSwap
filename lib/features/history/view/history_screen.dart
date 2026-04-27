@@ -11,7 +11,8 @@ import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../../flight/data/models/flight_model.dart';
 import '../../flight/data/repositories/flight_repository.dart';
-import '../../flight/view/flight_screen.dart' show showTripDetailsDialog;
+import '../../flight/view/flight_screen.dart'
+    show showTripDetailsDialogFromFlight, showFlightDateDialog;
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
 import '../data/repositories/history_repository.dart';
@@ -200,9 +201,9 @@ class _HistoryViewState extends State<_HistoryView> {
                         final trip = trips[index];
                         return GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: () => showTripDetailsDialog(
+                          onTap: () => showTripDetailsDialogFromFlight(
                             context,
-                            trip.effectiveTripId,
+                            trip,
                             showMessageButton: false,
                           ),
                           child: _HistoryCard(trip: trip, isDark: isDark),
@@ -785,7 +786,7 @@ class _HistoryFilterSection extends StatelessWidget {
                   label: filterFromDate.isEmpty ? context.tr('date') : filterFromDate,
                   leading: Icons.calendar_month_outlined,
                   onTap: () async {
-                     final val = await _showDateDialog(context, initial: filterFromDate);
+                     final val = await showFlightDateDialog(context, initial: filterFromDate);
                      if (val != null) onFromDateChanged(val);
                   },
                 ),
@@ -800,7 +801,7 @@ class _HistoryFilterSection extends StatelessWidget {
                   label: filterToDate.isEmpty ? context.tr('date') : filterToDate,
                   leading: Icons.calendar_month_outlined,
                   onTap: () async {
-                     final val = await _showDateDialog(context, initial: filterToDate);
+                     final val = await showFlightDateDialog(context, initial: filterToDate);
                      if (val != null) onToDateChanged(val);
                   },
                 ),
@@ -1237,274 +1238,6 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
   }
 }
 
-Future<String?> _showDateDialog(
-  BuildContext context, {
-  String initial = '',
-}) async {
-  final now = DateTime.now();
-  final parsedInitial = DateTime.tryParse(initial);
-  final firstDate = DateTime(now.year - 1, 1, 1);
-  final lastDate = DateTime(now.year + 2, 12, 31);
-
-  final initialDate =
-      parsedInitial != null &&
-          !parsedInitial.isBefore(firstDate) &&
-          !parsedInitial.isAfter(lastDate)
-      ? parsedInitial
-      : now;
-
-  final picked = await showDialog<DateTime>(
-    context: context,
-    barrierDismissible: true,
-    barrierColor: Colors.transparent,
-    builder: (_) => _FlightDatePickerDialog(
-      initialDate: initialDate,
-      firstDate: firstDate,
-      lastDate: lastDate,
-    ),
-  );
-
-  if (picked == null) return null;
-  return DateFormat('yyyy-MM-dd').format(picked);
-}
-
-class _FlightDatePickerDialog extends StatefulWidget {
-  const _FlightDatePickerDialog({
-    required this.initialDate,
-    required this.firstDate,
-    required this.lastDate,
-  });
-
-  final DateTime initialDate;
-  final DateTime firstDate;
-  final DateTime lastDate;
-
-  @override
-  State<_FlightDatePickerDialog> createState() =>
-      _FlightDatePickerDialogState();
-}
-
-class _FlightDatePickerDialogState extends State<_FlightDatePickerDialog> {
-  late DateTime _visibleMonth;
-  DateTime? _selectedDate;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedDate = DateTime(
-      widget.initialDate.year,
-      widget.initialDate.month,
-      widget.initialDate.day,
-    );
-    _visibleMonth = DateTime(widget.initialDate.year, widget.initialDate.month);
-  }
-
-  int get _daysInMonth =>
-      DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0).day;
-
-  int get _leadingEmptyCells {
-    final firstWeekday = DateTime(
-      _visibleMonth.year,
-      _visibleMonth.month,
-      1,
-    ).weekday;
-    return firstWeekday % 7;
-  }
-
-  bool get _canGoPrevious {
-    final previousMonth = DateTime(_visibleMonth.year, _visibleMonth.month - 1);
-    final firstOfVisible = DateTime(previousMonth.year, previousMonth.month, 1);
-    return !firstOfVisible.isBefore(DateTime(widget.firstDate.year, widget.firstDate.month, 1));
-  }
-
-  bool get _canGoNext {
-    final nextMonth = DateTime(_visibleMonth.year, _visibleMonth.month + 1);
-    final firstOfNext = DateTime(nextMonth.year, nextMonth.month, 1);
-    return !firstOfNext.isAfter(DateTime(widget.lastDate.year, widget.lastDate.month, 1));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
-    final dayNames = <String>['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-
-    return Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: BackdropFilter(
-              filter: _flightPopupBlur(),
-              child: Container(color: _flightPopupScrimColor(isDark)),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 280,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF151A22) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: primaryOrWhite, width: 1.5),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        onPressed: _canGoPrevious
-                            ? () => setState(() {
-                                  _visibleMonth = DateTime(
-                                    _visibleMonth.year,
-                                    _visibleMonth.month - 1,
-                                  );
-                                })
-                            : null,
-                        icon: Icon(
-                          Icons.chevron_left,
-                          color: _canGoPrevious ? primaryOrWhite : Colors.grey,
-                        ),
-                      ),
-                      Text(
-                        DateFormat('MMMM yyyy').format(_visibleMonth),
-                        style: TextStyle(
-                          color: primaryOrWhite,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: _canGoNext
-                            ? () => setState(() {
-                                  _visibleMonth = DateTime(
-                                    _visibleMonth.year,
-                                    _visibleMonth.month + 1,
-                                  );
-                                })
-                            : null,
-                        icon: Icon(
-                          Icons.chevron_right,
-                          color: _canGoNext ? primaryOrWhite : Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  GridView.count(
-                    shrinkWrap: true,
-                    crossAxisCount: 7,
-                    children: dayNames
-                        .map(
-                          (n) => Center(
-                            child: Text(
-                              n,
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 7,
-                    ),
-                    itemCount: _daysInMonth + _leadingEmptyCells,
-                    itemBuilder: (context, index) {
-                      if (index < _leadingEmptyCells) {
-                        return const SizedBox.shrink();
-                      }
-                      final day = index - _leadingEmptyCells + 1;
-                      final date = DateTime(
-                        _visibleMonth.year,
-                        _visibleMonth.month,
-                        day,
-                      );
-                      final isSelected = _selectedDate != null &&
-                          _selectedDate!.year == date.year &&
-                          _selectedDate!.month == date.month &&
-                          _selectedDate!.day == date.day;
-                      final isToday = DateTime.now().year == date.year &&
-                          DateTime.now().month == date.month &&
-                          DateTime.now().day == date.day;
-                      final isOutOfRange = date.isBefore(widget.firstDate) ||
-                          date.isAfter(widget.lastDate);
-
-                      return GestureDetector(
-                        onTap: isOutOfRange
-                            ? null
-                            : () => setState(() => _selectedDate = date),
-                        child: Container(
-                          margin: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary : null,
-                            shape: BoxShape.circle,
-                            border: isToday
-                                ? Border.all(color: AppColors.primary)
-                                : null,
-                          ),
-                          child: Center(
-                            child: Text(
-                              day.toString(),
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: isOutOfRange
-                                    ? Colors.grey
-                                    : (isSelected
-                                        ? Colors.white
-                                        : (isDark ? Colors.white : Colors.black)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(
-                          context.tr('cancel'),
-                          style: const TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: _selectedDate == null
-                            ? null
-                            : () => Navigator.pop(context, _selectedDate),
-                        child: Text(
-                          context.tr('ok'),
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 Future<List<String>?> _showMultiSelectDialog(
   BuildContext context, {

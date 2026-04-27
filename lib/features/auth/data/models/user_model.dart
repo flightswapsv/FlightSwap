@@ -13,6 +13,7 @@ class UserModel extends Equatable {
     this.countryBase,
     this.airlineId,
     this.airlineName,
+    this.airlineCode,
     this.planeTypeId,
     this.planeTypeName,
     this.positionId,
@@ -39,6 +40,7 @@ class UserModel extends Equatable {
   final String? countryBase;
   final int? airlineId;
   final String? airlineName;
+  final String? airlineCode;
   final int? planeTypeId;
   final String? planeTypeName;
   final int? positionId;
@@ -89,6 +91,11 @@ class UserModel extends Equatable {
               user['airline_name'] ??
               user['company_name'])
           ?.toString(),
+      airlineCode: (airline['code'] ??
+              airline['iata_code'] ??
+              user['airline_code'] ??
+              user['company_code'])
+          ?.toString(),
       planeTypeId: _toNullableInt(user['plane_type_id'] ?? planeType['id']),
       planeTypeName: (planeType['name'] ?? user['plane_type_name'])?.toString(),
       positionId: _readPositionId(user, positionRaw),
@@ -116,6 +123,7 @@ class UserModel extends Equatable {
     String? countryBase,
     int? airlineId,
     String? airlineName,
+    String? airlineCode,
     int? planeTypeId,
     String? planeTypeName,
     int? positionId,
@@ -142,6 +150,7 @@ class UserModel extends Equatable {
       countryBase: countryBase ?? this.countryBase,
       airlineId: airlineId ?? this.airlineId,
       airlineName: airlineName ?? this.airlineName,
+      airlineCode: airlineCode ?? this.airlineCode,
       planeTypeId: planeTypeId ?? this.planeTypeId,
       planeTypeName: planeTypeName ?? this.planeTypeName,
       positionId: positionId ?? this.positionId,
@@ -171,6 +180,7 @@ class UserModel extends Equatable {
       'country_base': countryBase,
       'airline_id': airlineId,
       'airline_name': airlineName,
+      'airline_code': airlineCode,
       'plane_type_id': planeTypeId,
       'plane_type_name': planeTypeName,
       'position_id': positionId,
@@ -349,6 +359,7 @@ class UserModel extends Equatable {
     countryBase,
     airlineId,
     airlineName,
+    airlineCode,
     planeTypeId,
     planeTypeName,
     positionId,

@@ -1,6 +1,10 @@
 class AppConstants {
   static const appName = 'FlightSwap';
   static const baseUrl = 'https://dev-swap.tilalr.com';
+  static const reverbKey = '';
+  static const reverbHost = 'dev-swap.tilalr.com';
+  static const reverbPort = 443;
+  static const reverbMessageEvent = 'MessageSent';
 
   static String resolveAssetUrl(String? path) {
     final raw = path?.trim() ?? '';

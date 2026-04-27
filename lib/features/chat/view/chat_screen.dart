@@ -3,7 +3,13 @@ import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
@@ -37,12 +43,15 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _error;
   List<MessageModel> _messages = const [];
 
+  _ReverbConnection? _reverb;
+
   @override
   void initState() {
     super.initState();
     _repository = ChatRepository(context.read<AuthRepository>());
     _scrollController.addListener(_onScroll);
     _load();
+    _connectWebSocket();
   }
 
   void _onScroll() {
@@ -113,12 +122,14 @@ class _ChatScreenState extends State<ChatScreen> {
       final prevOffset = _scrollController.hasClients
           ? _scrollController.offset
           : 0.0;
+      final prevMax = _scrollController.hasClients
+          ? _scrollController.position.maxScrollExtent
+          : 0.0;
       final result = await _repository.getMessages(
         conversation.id,
         page: _page + 1,
       );
       if (!mounted) return;
-      final oldLength = _messages.length;
       setState(() {
         _messages = [...result.items, ..._messages];
         _page = result.currentPage;
@@ -129,7 +140,7 @@ class _ChatScreenState extends State<ChatScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_scrollController.hasClients) return;
         final newMax = _scrollController.position.maxScrollExtent;
-        final addedHeight = newMax - _scrollController.position.maxScrollExtent;
+        final addedHeight = newMax - prevMax;
         _scrollController.jumpTo(
           (prevOffset + addedHeight).clamp(0.0, newMax),
         );
@@ -193,8 +204,38 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  void _connectWebSocket() {
+    if (AppConstants.reverbKey.isEmpty) return;
+    final conversationId = widget.conversation?.id;
+    if (conversationId == null || conversationId <= 0) return;
+    final token = context.read<AuthRepository>().token;
+    if (token == null) return;
+
+    _reverb = _ReverbConnection(
+      host: AppConstants.reverbHost,
+      port: AppConstants.reverbPort,
+      key: AppConstants.reverbKey,
+      authToken: token,
+      channelName: 'private-conversation.$conversationId',
+      eventName: AppConstants.reverbMessageEvent,
+      onMessage: (data) {
+        if (!mounted) return;
+        try {
+          final incoming = MessageModel.fromJson(data);
+          final alreadyExists = _messages.any((m) => m.id == incoming.id);
+          if (!alreadyExists) {
+            setState(() => _messages = [..._messages, incoming]);
+            _scrollToEnd();
+          }
+        } catch (_) {}
+      },
+    );
+    _reverb!.connect();
+  }
+
   @override
   void dispose() {
+    _reverb?.disconnect();
     _scrollController.removeListener(_onScroll);
     _messageController.dispose();
     _scrollController.dispose();
@@ -289,21 +330,6 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Divider(color: lineColor, height: 1),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                DateFormat('EEE, MMM d', localeCode).format(DateTime.now()),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
             Expanded(
               child: Builder(
                 builder: (context) {
@@ -339,14 +365,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     );
                   }
 
+                  final items = _buildChatItems(_messages, localeCode);
+
                   return RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView.separated(
+                    child: ListView.builder(
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: _messages.length + (_loadingMore ? 1 : 0),
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 16),
+                      itemCount: items.length + (_loadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index == 0 && _loadingMore) {
                           return const Padding(
@@ -354,12 +380,19 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: Center(child: CircularProgressIndicator()),
                           );
                         }
-                        final msgIndex = _loadingMore ? index - 1 : index;
-                        final item = _messages[msgIndex];
-                        return MessageBubble(
-                          text: item.message,
-                          time: _formatMessageTime(item.createdAt, localeCode),
-                          isMine: item.isMine(_repository.currentUserId),
+                        final itemIndex = _loadingMore ? index - 1 : index;
+                        final item = items[itemIndex];
+                        if (item is String) {
+                          return _DateSeparator(label: item);
+                        }
+                        final msg = item as MessageModel;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: MessageBubble(
+                            text: msg.message,
+                            time: _formatMessageTime(msg.createdAt, localeCode),
+                            isMine: msg.isMine(_repository.currentUserId),
+                          ),
                         );
                       },
                     ),
@@ -436,5 +469,150 @@ class _ChatScreenState extends State<ChatScreen> {
   String _formatMessageTime(DateTime? value, String localeCode) {
     if (value == null) return '--';
     return DateFormat.jm(localeCode).format(value.toLocal());
+  }
+
+  List<Object> _buildChatItems(List<MessageModel> messages, String localeCode) {
+    final List<Object> items = [];
+    String? lastDateLabel;
+    for (final msg in messages) {
+      final dateLabel = _formatDateLabel(msg.createdAt, localeCode);
+      if (dateLabel != lastDateLabel) {
+        items.add(dateLabel);
+        lastDateLabel = dateLabel;
+      }
+      items.add(msg);
+    }
+    return items;
+  }
+
+  String _formatDateLabel(DateTime? value, String localeCode) {
+    if (value == null) return '';
+    final local = value.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final msgDay = DateTime(local.year, local.month, local.day);
+    final diff = today.difference(msgDay).inDays;
+    if (diff == 0) return context.tr('today');
+    if (diff == 1) return context.tr('yesterday');
+    return DateFormat('EEE, MMM d', localeCode).format(local);
+  }
+}
+
+class _ReverbConnection {
+  _ReverbConnection({
+    required this.host,
+    required this.port,
+    required this.key,
+    required this.authToken,
+    required this.channelName,
+    required this.eventName,
+    required this.onMessage,
+  });
+
+  final String host;
+  final int port;
+  final String key;
+  final String authToken;
+  final String channelName;
+  final String eventName;
+  final void Function(Map<String, dynamic> data) onMessage;
+
+  WebSocketChannel? _channel;
+  StreamSubscription? _sub;
+
+  void connect() {
+    try {
+      final uri = Uri.parse(
+        'wss://$host:$port/app/$key?protocol=7&client=flutter&version=1.0',
+      );
+      _channel = WebSocketChannel.connect(uri);
+      _sub = _channel!.stream.listen(_onData, onError: (_) {}, onDone: () {});
+    } catch (_) {}
+  }
+
+  void _onData(dynamic raw) {
+    try {
+      final json = jsonDecode(raw as String) as Map<String, dynamic>;
+      final event = json['event'] as String?;
+
+      if (event == 'pusher:connection_established') {
+        final connData = jsonDecode(json['data'] as String) as Map<String, dynamic>;
+        final socketId = connData['socket_id'] as String?;
+        if (socketId != null) _subscribe(socketId);
+      } else if (event == 'pusher:ping') {
+        _channel?.sink.add(jsonEncode({'event': 'pusher:pong', 'data': {}}));
+      } else if (event == eventName) {
+        final msgData = json['data'];
+        final Map<String, dynamic> parsed = msgData is String
+            ? jsonDecode(msgData) as Map<String, dynamic>
+            : Map<String, dynamic>.from(msgData as Map);
+        onMessage(parsed);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _subscribe(String socketId) async {
+    try {
+      final httpClient = HttpClient()..badCertificateCallback = (_, __, ___) => true;
+      final request = await httpClient.postUrl(
+        Uri.parse('https://$host/broadcasting/auth'),
+      );
+      request.headers.set('Authorization', 'Bearer $authToken');
+      request.headers.set('Content-Type', 'application/x-www-form-urlencoded');
+      final body = 'socket_id=${Uri.encodeComponent(socketId)}&channel_name=${Uri.encodeComponent(channelName)}';
+      request.write(body);
+      final response = await request.close();
+      final responseBody = await response.transform(utf8.decoder).join();
+      httpClient.close();
+
+      final authData = jsonDecode(responseBody) as Map<String, dynamic>;
+      final auth = authData['auth'] as String;
+
+      _channel?.sink.add(jsonEncode({
+        'event': 'pusher:subscribe',
+        'data': {'channel': channelName, 'auth': auth},
+      }));
+    } catch (_) {}
+  }
+
+  void disconnect() {
+    _sub?.cancel();
+    _channel?.sink.close();
+  }
+}
+
+class _DateSeparator extends StatelessWidget {
+  const _DateSeparator({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: isDark ? Colors.white24 : Colors.black12)),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Divider(color: isDark ? Colors.white24 : Colors.black12)),
+        ],
+      ),
+    );
   }
 }

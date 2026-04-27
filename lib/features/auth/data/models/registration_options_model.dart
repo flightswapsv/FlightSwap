@@ -69,21 +69,22 @@ class RegistrationOptionsData {
 
   static String _formatAirlineLabel(Map<String, dynamic> item) {
     final name = ResponseParser.string(item['name']);
-    final code = ResponseParser.string(item['iata_code']);
-    if (name.isEmpty) return code;
-    if (code.isEmpty) return name;
-    return '$name ($code)';
+    if (name.isNotEmpty) return name;
+    return ResponseParser.string(item['code'])
+        .ifEmpty(() => ResponseParser.string(item['iata_code']));
   }
 
   static String _formatPlaneTypeLabel(Map<String, dynamic> item) {
     final name = ResponseParser.string(item['name']);
-    final code = ResponseParser.string(item['code']);
-    if (name.isEmpty) return code;
-    if (code.isEmpty) return name;
-    return '$name ($code)';
+    if (name.isNotEmpty) return name;
+    return ResponseParser.string(item['code']);
   }
 
   static String _formatAirportLabel(Map<String, dynamic> item) {
     return ResponseParser.string(item['iata_code']);
   }
+}
+
+extension on String {
+  String ifEmpty(String Function() other) => isEmpty ? other() : this;
 }
