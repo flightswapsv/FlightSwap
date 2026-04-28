@@ -18,6 +18,7 @@ migrate_working_dir/
 *.iws
 .idea/
 .claude/
+*.claude
 fix_dialogs.py
 
 # The .vscode folder contains launch configuration and tasks you configure in

@@ -11,8 +11,9 @@ import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../../flight/data/models/flight_model.dart';
 import '../../flight/data/repositories/flight_repository.dart';
-import '../../flight/view/flight_screen.dart'
-    show showTripDetailsDialogFromFlight, showFlightDateDialog;
+import '../../flight/view/widgets/flight_dialogs.dart' show showFlightDateDialog;
+import '../../flight/view/widgets/trip_details_dialog.dart'
+    show showTripDetailsDialogFromFlight;
 import '../cubit/history_cubit.dart';
 import '../cubit/history_state.dart';
 import '../data/repositories/history_repository.dart';
@@ -614,32 +615,6 @@ class _HistoryLoSummary extends StatelessWidget {
         ),
         ...values.map(_buildValue),
       ],
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: const Color(0xFF3E3200),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFFC400)),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Color(0xFFFFC400),
-          fontSize: AppFonts.s11,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
     );
   }
 }
