@@ -32,7 +32,7 @@ class FlightPopupOverlay extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: null, // تعطيل الإغلاق عند الضغط على الخلفية
             child: BackdropFilter(
               filter: flightPopupBlur(),
               child: Container(color: flightPopupScrimColor(isDark)),
@@ -48,13 +48,13 @@ class FlightPopupOverlay extends StatelessWidget {
 // ─── Airport options builders ─────────────────────────────────────────────────
 
 List<String> buildOfferAirportOptions(List<String> base) {
-  const fixed = ['JED', 'RUH', 'RT', 'RR', 'OFF'];
+  const fixed = ['JED', 'RUH', 'RT', 'RR', 'OFF', 'ANY'];
   final remaining = base.where((a) => !fixed.contains(a)).toList();
   return [...fixed, ...remaining];
 }
 
 List<String> buildAskAirportOptions(List<String> base) {
-  const fixed = ['OFF', 'RT', 'RR', 'JED', 'RUH'];
+  const fixed = ['OFF', 'RT', 'RR', 'JED', 'RUH', 'ANY'];
   final remaining = base.where((a) => !fixed.contains(a)).toList();
   return [...fixed, ...remaining];
 }
@@ -65,15 +65,11 @@ Future<String?> showFlyTypeDialog(
   BuildContext context, {
   String initial = '',
 }) async {
-  final normalized = initial.trim().toUpperCase();
-  const allowed = <String>{'TVL', 'CO'};
-  final initialType = allowed.contains(normalized) ? normalized : 'TVL';
-
   return showDialog<String>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
-    builder: (_) => _FlyTypePickerDialog(initialType: initialType),
+    builder: (_) => _FlyTypePickerDialog(initial: initial),
   );
 }
 
@@ -83,25 +79,27 @@ Future<String?> showLegsDialog(
 }) async {
   return showDialog<String>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (context) {
       final controller = TextEditingController(
         text: initial.replaceAll(RegExp(r'[^0-9]'), ''),
       );
       final isDark = Theme.of(context).brightness == Brightness.dark;
+      final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
       return FlightPopupOverlay(
         child: Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 220),
+          // تقليل المسافة الرأسية قليلاً عند فتح الكيبورد لرفعه دون ضغطه
+          insetPadding: EdgeInsets.symmetric(horizontal: 18, vertical: keyboardOpen ? 120 : 220),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
               color: isDark ? const Color(0x10000000) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: AppColors.primary, width: 1.2),
+              border: Border.all(color: isDark ? Colors.white : AppColors.primary, width: 1.2),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -207,7 +205,7 @@ Future<String?> showAirportDialog(
 
   return showDialog<String>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (_) => _AirportPickerDialog(
       title: title,
@@ -236,7 +234,7 @@ Future<String?> showTimeDialog(
 
   final result = await showDialog<_ReportTimeValue>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (_) => _ReportTimePickerDialog(
       initialHour: initialHour,
@@ -255,8 +253,9 @@ Future<String?> showFlightDateDialog(
   String initial = '',
 }) async {
   final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
   final parsedInitial = DateTime.tryParse(initial);
-  final firstDate = DateTime(now.year - 1, 1, 1);
+  final firstDate = today;
   final lastDate = DateTime(now.year + 2, 12, 31);
 
   final initialDate =
@@ -268,7 +267,7 @@ Future<String?> showFlightDateDialog(
 
   final picked = await showDialog<DateTime>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (_) => _FlightDatePickerDialog(
       initialDate: initialDate,
@@ -287,17 +286,18 @@ Future<String?> showDetailsDialog(
 }) {
   return showDialog<String>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (context) {
       final controller = TextEditingController(text: initial);
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
+      final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
       return FlightPopupOverlay(
         child: Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 180),
+          insetPadding: EdgeInsets.symmetric(horizontal: 18, vertical: keyboardOpen ? 100 : 180),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
@@ -400,17 +400,18 @@ Future<String?> showFlightNumberDialog(
 }) {
   return showDialog<String>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (context) {
       final controller = TextEditingController(text: initial);
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
+      final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
       return FlightPopupOverlay(
         child: Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 220),
+          insetPadding: EdgeInsets.symmetric(horizontal: 18, vertical: keyboardOpen ? 120 : 220),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
@@ -513,6 +514,7 @@ Future<List<String>?> showLoDialog(
 }) {
   return showDialog<List<String>>(
     context: context,
+    barrierDismissible: false,
     barrierColor: Colors.transparent,
     builder: (context) {
       final rows = _parseLoRows(initialItems);
@@ -533,150 +535,153 @@ Future<List<String>?> showLoDialog(
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Container(
-                    constraints: const BoxConstraints(maxWidth: 344),
-                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: primaryOrWhite, width: 1.2),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 240),
-                          child: SingleChildScrollView(
-                            child: Column(
-                              children: rows.asMap().entries.map((entry) {
-                                final index = entry.key;
-                                final row = entry.value;
-                                final canDelete = index > 0;
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 344),
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: primaryOrWhite, width: 1.2),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 240),
+                            child: SingleChildScrollView(
+                              child: Column(
+                                children: rows.asMap().entries.map((entry) {
+                                  final index = entry.key;
+                                  final row = entry.value;
+                                  final canDelete = index > 0;
 
-                                return Padding(
-                                  key: ValueKey(row.id),
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 22,
-                                        child: Text(
-                                          'LO',
-                                          style: TextStyle(
-                                            color: primaryOrWhite,
-                                            fontSize: AppFonts.s29 / 2,
+                                  return Padding(
+                                    key: ValueKey(row.id),
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 22,
+                                          child: Text(
+                                            'LO',
+                                            style: TextStyle(
+                                              color: primaryOrWhite,
+                                              fontSize: AppFonts.s29 / 2,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      _LoNumberInput(
-                                        value: row.hours,
-                                        hint: context.tr('loHours'),
-                                        onChanged: (value) => row.hours = value,
-                                        textColor: primaryOrWhite,
-                                        borderColor: primaryOrWhite,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        ':',
-                                        style: TextStyle(
-                                          color: isDark ? Colors.white : const Color(0xFFFF8A1F),
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: AppFonts.s17,
+                                        const SizedBox(width: 6),
+                                        _LoNumberInput(
+                                          value: row.hours,
+                                          hint: context.tr('loHours'),
+                                          onChanged: (value) => row.hours = value,
+                                          textColor: primaryOrWhite,
+                                          borderColor: primaryOrWhite,
                                         ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      _LoNumberInput(
-                                        value: row.minutes,
-                                        hint: context.tr('loMinutes'),
-                                        onChanged: (value) => row.minutes = value,
-                                        textColor: primaryOrWhite,
-                                        borderColor: primaryOrWhite,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: _LoTypeInput(
-                                          type: row.type,
-                                          onChanged: (value) =>
-                                              setState(() => row.type = value),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          ':',
+                                          style: TextStyle(
+                                            color: isDark ? Colors.white : const Color(0xFFFF8A1F),
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: AppFonts.s17,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      canDelete
-                                          ? InkWell(
-                                              onTap: () => setState(() => rows.remove(row)),
-                                              child: const Icon(
-                                                Icons.delete_outline,
-                                                size: 22,
-                                                color: Color(0xFFFF2E2E),
-                                              ),
-                                            )
-                                          : const SizedBox(width: 22),
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: GestureDetector(
-                            onTap: () => setState(() {
-                              rows.add(_LoRowData(
-                                id: nextId++,
-                                hours: '19',
-                                minutes: '15',
-                                type: 'Dom',
-                              ));
-                            }),
-                            child: Container(
-                              width: 26,
-                              height: 26,
-                              decoration: BoxDecoration(
-                                color: Colors.transparent,
-                                border: Border.all(color: primaryOrWhite),
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              child: Icon(Icons.add, color: primaryOrWhite, size: 20),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: 162,
-                          height: 30,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              final values = rows
-                                  .map(_formatLoRow)
-                                  .whereType<String>()
-                                  .toList();
-                              Navigator.pop(context, values);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: Text(
-                              context.tr('apply'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: AppFonts.s14,
-                                fontWeight: FontWeight.w700,
+                                        const SizedBox(width: 4),
+                                        _LoNumberInput(
+                                          value: row.minutes,
+                                          hint: context.tr('loMinutes'),
+                                          onChanged: (value) => row.minutes = value,
+                                          textColor: primaryOrWhite,
+                                          borderColor: primaryOrWhite,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: _LoTypeInput(
+                                            type: row.type,
+                                            onChanged: (value) =>
+                                                setState(() => row.type = value),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        canDelete
+                                            ? InkWell(
+                                                onTap: () => setState(() => rows.remove(row)),
+                                                child: const Icon(
+                                                  Icons.delete_outline,
+                                                  size: 22,
+                                                  color: Color(0xFFFF2E2E),
+                                                ),
+                                              )
+                                            : const SizedBox(width: 22),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: GestureDetector(
+                              onTap: () => setState(() {
+                                rows.add(_LoRowData(
+                                  id: nextId++,
+                                  hours: '24',
+                                  minutes: '00',
+                                  type: 'Inter',
+                                ));
+                              }),
+                              child: Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: Colors.transparent,
+                                  border: Border.all(color: primaryOrWhite),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Icon(Icons.add, color: primaryOrWhite, size: 20),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: 162,
+                            height: 30,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                final values = rows
+                                    .map(_formatLoRow)
+                                    .whereType<String>()
+                                    .toList();
+                                Navigator.pop(context, values);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                padding: EdgeInsets.zero,
+                              ),
+                              child: Text(
+                                context.tr('apply'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: AppFonts.s14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Positioned(
-                    top: -14,
-                    left: -14,
+                    top: 0,
+                    left: 0,
                     child: GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: Container(
@@ -725,20 +730,40 @@ int _parseTimePart(String raw, {required int max, required int fallback}) {
 // ─── Fly-type picker ──────────────────────────────────────────────────────────
 
 class _FlyTypePickerDialog extends StatefulWidget {
-  const _FlyTypePickerDialog({required this.initialType});
-  final String initialType;
+  const _FlyTypePickerDialog({required this.initial});
+  final String initial;
 
   @override
   State<_FlyTypePickerDialog> createState() => _FlyTypePickerDialogState();
 }
 
 class _FlyTypePickerDialogState extends State<_FlyTypePickerDialog> {
-  late String _selectedType;
+  late final Set<String> _selectedTypes;
 
   @override
   void initState() {
     super.initState();
-    _selectedType = widget.initialType;
+    _selectedTypes = widget.initial
+        .split(',')
+        .map((e) => e.trim().toUpperCase())
+        .where((e) => ['TVL', 'CO'].contains(e))
+        .toSet();
+    
+    if (_selectedTypes.isEmpty) {
+      _selectedTypes.add('TVL');
+    }
+  }
+
+  void _toggle(String type) {
+    setState(() {
+      if (_selectedTypes.contains(type)) {
+        if (_selectedTypes.length > 1) {
+          _selectedTypes.remove(type);
+        }
+      } else {
+        _selectedTypes.add(type);
+      }
+    });
   }
 
   @override
@@ -754,7 +779,7 @@ class _FlyTypePickerDialogState extends State<_FlyTypePickerDialog> {
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: null,
             child: BackdropFilter(
               filter: flightPopupBlur(),
               child: Container(color: flightPopupScrimColor(isDark)),
@@ -765,98 +790,101 @@ class _FlyTypePickerDialogState extends State<_FlyTypePickerDialog> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 110,
-                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-                  decoration: BoxDecoration(
-                    color: panelColor,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: primaryOrWhite, width: 1.2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.tr('flyType'),
-                        style: TextStyle(
-                          color: primaryOrWhite,
-                          fontSize: AppFonts.s33 / 2,
-                          fontWeight: FontWeight.w500,
+                Padding(
+                  padding: const EdgeInsets.only(top: 17, left: 18, right: 18, bottom: 17),
+                  child: Container(
+                    width: 110,
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: primaryOrWhite, width: 1.2),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr('flyType'),
+                          style: TextStyle(
+                            color: primaryOrWhite,
+                            fontSize: AppFonts.s33 / 2,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: optionsPanel,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Column(
-                          children: ['TVL', 'CO']
-                              .map((option) => InkWell(
-                                    onTap: () => setState(() => _selectedType = option),
-                                    child: SizedBox(
-                                      height: 34,
-                                      child: Row(
-                                        children: [
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Text(
-                                              option,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: AppFonts.s30 / 2,
+                        const SizedBox(height: 6),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: optionsPanel,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Column(
+                            children: ['TVL', 'CO']
+                                .map((option) => InkWell(
+                                      onTap: () => _toggle(option),
+                                      child: SizedBox(
+                                        height: 34,
+                                        child: Row(
+                                          children: [
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Text(
+                                                option,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: AppFonts.s30 / 2,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          Container(
-                                            width: 16,
-                                            height: 16,
-                                            margin: const EdgeInsets.symmetric(horizontal: 10),
-                                            decoration: BoxDecoration(
-                                              border: Border.all(color: Colors.white),
-                                              borderRadius: BorderRadius.circular(2),
-                                              color: Colors.transparent,
+                                            Container(
+                                              width: 16,
+                                              height: 16,
+                                              margin: const EdgeInsets.symmetric(horizontal: 10),
+                                              decoration: BoxDecoration(
+                                                border: Border.all(color: Colors.white),
+                                                borderRadius: BorderRadius.circular(2),
+                                                color: Colors.transparent,
+                                              ),
+                                              child: _selectedTypes.contains(option)
+                                                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                                                  : null,
                                             ),
-                                            child: _selectedType == option
-                                                ? const Icon(Icons.check, size: 12, color: Colors.white)
-                                                : null,
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ))
-                              .toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 33,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, _selectedType),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Text(
-                            context.tr('submit'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFonts.s31 / 2,
-                              fontWeight: FontWeight.w700,
-                            ),
+                                    ))
+                                .toList(),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 33,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context, _selectedTypes.join(', ')),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(17),
+                              ),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              context.tr('submit'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFonts.s31 / 2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: -17,
-                  left: -18,
+                  top: 0,
+                  left: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
@@ -921,11 +949,11 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
   void _updateFilteredOptions() {
     final query = _searchController.text.trim().toLowerCase();
     if (query.isEmpty) {
-      _filteredOptions = widget.options.take(5).toList();
+      _filteredOptions = widget.options.take(6).toList();
     } else {
       _filteredOptions = widget.options
           .where((option) => option.toLowerCase().contains(query))
-          .take(5)
+          .take(6)
           .toList();
     }
     setState(() {});
@@ -944,7 +972,7 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: null,
             child: BackdropFilter(
               filter: flightPopupBlur(),
               child: Container(color: flightPopupScrimColor(isDark)),
@@ -955,131 +983,133 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 140,
-                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-                  decoration: BoxDecoration(
-                    color: panelColor,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: primaryOrWhite, width: 1.2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          color: primaryOrWhite,
-                          fontSize: AppFonts.s33 / 2,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 128,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkBackground : Colors.white,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (_) => _updateFilteredOptions(),
+                Padding(
+                  padding: const EdgeInsets.only(top: 17, left: 18, right: 18, bottom: 17),
+                  child: Container(
+                    width: 140,
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                    decoration: BoxDecoration(
+                      color: panelColor,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: primaryOrWhite, width: 1.2),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.title,
                           style: TextStyle(
-                            fontSize: 10,
-                            color: isDark ? Colors.white : Colors.black,
+                            color: primaryOrWhite,
+                            fontSize: AppFonts.s33 / 2,
+                            fontWeight: FontWeight.w500,
                           ),
-                          decoration: InputDecoration(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            border: InputBorder.none,
-                            hintText: context.tr('findMoreResults'),
-                            hintStyle: TextStyle(
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: 128,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkBackground : Colors.white,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: (_) => _updateFilteredOptions(),
+                            style: TextStyle(
                               fontSize: 10,
-                              color: isDark ? Colors.white : Colors.grey,
+                              color: isDark ? Colors.white : Colors.black,
+                            ),
+                            decoration: InputDecoration(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              border: InputBorder.none,
+                              hintText: context.tr('findMoreResults'),
+                              hintStyle: TextStyle(
+                                fontSize: 10,
+                                color: isDark ? Colors.white : Colors.grey,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: optionsPanel,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Column(
-                          children: _filteredOptions
-                              .map((option) => InkWell(
-                                    onTap: () => setState(() => _selectedAirport = option),
-                                    child: SizedBox(
-                                      height: 34,
-                                      child: Row(
-                                        children: [
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              option,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: AppFonts.s13,
+                        const SizedBox(height: 4),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: optionsPanel,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Column(
+                            children: _filteredOptions
+                                .map((option) => InkWell(
+                                      onTap: () => setState(() => _selectedAirport = option),
+                                      child: SizedBox(
+                                        height: 34,
+                                        child: Row(
+                                          children: [
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                option,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: AppFonts.s13,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                          ),
-                                          Container(
-                                            width: 16,
-                                            height: 16,
-                                            margin: const EdgeInsets.symmetric(horizontal: 10),
-                                            decoration: BoxDecoration(
-                                              border: Border.all(color: Colors.white),
-                                              borderRadius: BorderRadius.circular(2),
-                                              color: Colors.transparent,
+                                            Container(
+                                              width: 16,
+                                              height: 16,
+                                              margin: const EdgeInsets.symmetric(horizontal: 10),
+                                              decoration: BoxDecoration(
+                                                border: Border.all(color: Colors.white),
+                                                borderRadius: BorderRadius.circular(2),
+                                                color: Colors.transparent,
+                                              ),
+                                              child: _selectedAirport == option
+                                                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                                                  : null,
                                             ),
-                                            child: _selectedAirport == option
-                                                ? const Icon(Icons.check, size: 12, color: Colors.white)
-                                                : null,
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ))
-                              .toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 33,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, _selectedAirport),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Text(
-                            context.tr('submit'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFonts.s31 / 2,
-                              fontWeight: FontWeight.w700,
-                            ),
+                                    ))
+                                .toList(),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 33,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context, _selectedAirport),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(17),
+                              ),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              context.tr('submit'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFonts.s31 / 2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: -17,
-                  left: -18,
+                  top: 0,
+                  left: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 36, height: 36,
                       decoration: BoxDecoration(
                         color: const Color(0xFF0D121F),
                         shape: BoxShape.circle,
@@ -1184,7 +1214,7 @@ class _ReportTimePickerDialogState extends State<_ReportTimePickerDialog> {
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: null,
             child: BackdropFilter(
               filter: flightPopupBlur(),
               child: Container(color: flightPopupScrimColor(isDark)),
@@ -1195,92 +1225,96 @@ class _ReportTimePickerDialogState extends State<_ReportTimePickerDialog> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 132,
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: primaryOrWhite, width: 1.2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.tr('reportTime'),
-                        style: TextStyle(
-                          color: primaryOrWhite,
-                          fontSize: AppFonts.s33 / 2,
-                          fontWeight: FontWeight.w500,
+                Padding(
+                  padding: const EdgeInsets.all(17),
+                  child: Container(
+                    width: 132,
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: primaryOrWhite, width: 1.2),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr('reportTime'),
+                          style: TextStyle(
+                            color: primaryOrWhite,
+                            fontSize: AppFonts.s33 / 2,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _TimeStepper(
-                            controller: _hourController,
-                            onChanged: _updateHourFromText,
-                            onIncrement: () => _changeHour(1),
-                            onDecrement: () => _changeHour(-1),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            ':',
-                            style: TextStyle(
-                              color: isDark ? Colors.white : const Color(0xFFFF8A1F),
-                              fontSize: AppFonts.s16,
-                              fontWeight: FontWeight.w700,
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _TimeStepper(
+                              controller: _hourController,
+                              onChanged: _updateHourFromText,
+                              onIncrement: () => _changeHour(1),
+                              onDecrement: () => _changeHour(-1),
+                              autofocus: true,
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          _TimeStepper(
-                            controller: _minuteController,
-                            onChanged: _updateMinuteFromText,
-                            onIncrement: () => _changeMinute(1),
-                            onDecrement: () => _changeMinute(-1),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 31,
-                        width: 108,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(
-                            context,
-                            _ReportTimeValue(hour: _hour, minute: _minute),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.access_time_rounded, color: Colors.white, size: 18),
-                              const SizedBox(width: 4),
-                              Text(
-                                context.tr('submit'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: AppFonts.s15,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            const SizedBox(width: 6),
+                            Text(
+                              ':',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFFFF8A1F),
+                                fontSize: AppFonts.s16,
+                                fontWeight: FontWeight.w700,
                               ),
-                            ],
+                            ),
+                            const SizedBox(width: 6),
+                            _TimeStepper(
+                              controller: _minuteController,
+                              onChanged: _updateMinuteFromText,
+                              onIncrement: () => _changeMinute(1),
+                              onDecrement: () => _changeMinute(-1),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 31,
+                          width: 108,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(
+                              context,
+                              _ReportTimeValue(hour: _hour, minute: _minute),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.access_time_rounded, color: Colors.white, size: 18),
+                                const SizedBox(width: 4),
+                                Text(
+                                  context.tr('submit'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: AppFonts.s15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: -17,
-                  left: -17,
+                  top: 0,
+                  left: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
@@ -1310,12 +1344,14 @@ class _TimeStepper extends StatelessWidget {
     required this.onChanged,
     required this.onIncrement,
     required this.onDecrement,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -1339,6 +1375,7 @@ class _TimeStepper extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   textAlign: TextAlign.center,
+                  autofocus: autofocus,
                   keyboardType: TextInputType.number,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
@@ -1802,22 +1839,22 @@ class _LoTypeInput extends StatelessWidget {
 }
 
 List<_LoRowData> _parseLoRows(List<String> initialItems) {
-  final source = initialItems.isEmpty ? const ['19:15 Dom'] : initialItems;
+  final source = initialItems.isEmpty ? const ['24:00 Inter'] : initialItems;
   final rows = <_LoRowData>[];
   var id = 1;
 
   for (final value in source) {
     final text = value.trim();
-    final match = RegExp(r'(\d{1,2})\s*[:.]\s*(\d{1,2})').firstMatch(text);
-    final hours = match?.group(1) ?? '19';
-    final minutes = match?.group(2) ?? '15';
+    final match = RegExp(r'(\d+)\s*[:.]\s*(\d+)').firstMatch(text);
+    final hours = match?.group(1) ?? '24';
+    final minutes = match?.group(2) ?? '00';
     final remaining = match == null ? text : text.substring(match.end).trim();
     final type = _normalizeLoType(remaining);
     rows.add(_LoRowData(id: id++, hours: hours, minutes: minutes, type: type));
   }
 
   return rows.isEmpty
-      ? [_LoRowData(id: 1, hours: '19', minutes: '15', type: 'Dom')]
+      ? [_LoRowData(id: 1, hours: '24', minutes: '00', type: 'Inter')]
       : rows;
 }
 
@@ -1828,7 +1865,7 @@ String _normalizeLoType(String value) {
 }
 
 String? _formatLoRow(_LoRowData row) {
-  final hour = _normalizeLoNumber(row.hours, max: 23);
+  final hour = _normalizeLoNumber(row.hours, max: 999);
   final minute = _normalizeLoNumber(row.minutes, max: 59);
   if (hour == null && minute == null) return null;
   final hh = (hour ?? 0).toString().padLeft(2, '0');
@@ -1843,4 +1880,91 @@ int? _normalizeLoNumber(String value, {required int max}) {
   if (parsed < 0) return 0;
   if (parsed > max) return max;
   return parsed;
+}
+
+Future<bool?> showDeleteTripConfirmDialog(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.transparent,
+    builder: (context) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
+      return FlightPopupOverlay(
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 320),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF151A22) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: primaryOrWhite, width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.redAccent,
+                  size: 48,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  context.tr('deleteTripConfirmTitle'),
+                  style: TextStyle(
+                    color: primaryOrWhite,
+                    fontSize: AppFonts.s18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('deleteTripConfirmMessage'),
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.black87,
+                    fontSize: AppFonts.s14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text(
+                        context.tr('cancel'),
+                        style: TextStyle(
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.redAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        context.tr('delete'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

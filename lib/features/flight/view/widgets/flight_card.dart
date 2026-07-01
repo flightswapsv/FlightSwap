@@ -7,10 +7,19 @@ import '../../../../core/theme/app_theme.dart';
 import '../../data/models/flight_model.dart';
 
 class FlightCard extends StatelessWidget {
-  const FlightCard({super.key, required this.flight, required this.isDark, this.onTap});
+  const FlightCard({
+    super.key,
+    required this.flight,
+    required this.isDark,
+    this.onTap,
+    this.onEdit,
+    this.onDelete,
+  });
   final FlightModel flight;
   final bool isDark;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +124,40 @@ class FlightCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                ],
+                if (onEdit != null || onDelete != null) ...[
+                  const Divider(color: AppColors.primary, thickness: 1.0, height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (onEdit != null) ...[
+                        TextButton.icon(
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: Text(context.tr('edit')),
+                          style: TextButton.styleFrom(
+                            foregroundColor: textColor,
+                            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (onDelete != null) ...[
+                        TextButton.icon(
+                          onPressed: onDelete,
+                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                          label: Text(
+                            context.tr('delete'),
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.redAccent,
+                            textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],

@@ -43,6 +43,15 @@ class ProfileRemoteDataSource {
     return ResponseParser.asMap(response.data);
   }
 
+  Future<String> deleteAccount() async {
+    final response = await _client.dio.delete(ApiEndpoints.userProfile);
+    final data = response.data;
+    if (data is Map) {
+      return data['message']?.toString() ?? '';
+    }
+    return '';
+  }
+
   Future<Map<String, dynamic>> updateProfileImage(String imagePath) async {
     final response = await _client.dio.put(
       ApiEndpoints.userProfile,

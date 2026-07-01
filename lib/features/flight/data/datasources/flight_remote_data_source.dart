@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_endpoints.dart';
@@ -44,8 +45,6 @@ class FlightRemoteDataSource {
     }
 
     final json = request.toJson();
-    json.remove('image_path');
-
     final formData = FormData.fromMap({
       ...json,
       'image_path': await MultipartFile.fromFile(
@@ -55,6 +54,40 @@ class FlightRemoteDataSource {
     });
 
     await _client.post(ApiEndpoints.publishTrip, data: formData);
+  }
+
+  Future<void> updateFlight(int id, PublishTripRequest request) async {
+    // التحقق: هل المسار الموجود هو ملف فعلي تم اختياره من الجهاز؟
+    bool isNewLocalFile = false;
+    if (request.hasImage) {
+      final path = request.imagePath!;
+      // إذا كان الملف موجوداً في ذاكرة الجهاز الفعلية
+      if (File(path).existsSync()) {
+        isNewLocalFile = true;
+      }
+    }
+
+    if (isNewLocalFile) {
+      // حالة 1: المستخدم اختار صورة جديدة -> نرسل الملف باستخدام FormData
+      final json = request.toJson();
+      final formData = FormData.fromMap({
+        ...json,
+        'image_path': await MultipartFile.fromFile(
+          request.imagePath!,
+          filename: request.imageFileName,
+        ),
+        '_method': 'PUT',
+      });
+      await _client.post('${ApiEndpoints.myTrips}/$id', data: formData);
+    } else {
+      // حالة 2: لم يتم تغيير الصورة (المسار ليس ملفاً محلياً) أو لا توجد صورة
+      // نرسل البيانات النصية فقط. حقل image_path لن يرسل لأنه غير موجود في toJson
+      await _client.put('${ApiEndpoints.myTrips}/$id', data: request.toJson());
+    }
+  }
+
+  Future<void> deleteFlight(int id) async {
+    await _client.delete('${ApiEndpoints.myTrips}/$id');
   }
 
   Future<Map<String, dynamic>> tripDetails(int id) async {

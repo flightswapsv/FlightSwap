@@ -31,6 +31,40 @@ class PublishTripRequest {
   final List<String> offerLo;
   final List<String> askLo;
 
+  PublishTripRequest copyWith({
+    String? flightNumber,
+    String? departure,
+    String? arrival,
+    String? date,
+    String? position,
+    String? details,
+    String? departureDate,
+    String? arrivalDate,
+    String? imagePath,
+    String? reportTime,
+    String? legs,
+    String? flyType,
+    List<String>? offerLo,
+    List<String>? askLo,
+  }) {
+    return PublishTripRequest(
+      flightNumber: flightNumber ?? this.flightNumber,
+      departure: departure ?? this.departure,
+      arrival: arrival ?? this.arrival,
+      date: date ?? this.date,
+      position: position ?? this.position,
+      details: details ?? this.details,
+      departureDate: departureDate ?? this.departureDate,
+      arrivalDate: arrivalDate ?? this.arrivalDate,
+      imagePath: imagePath ?? this.imagePath,
+      reportTime: reportTime ?? this.reportTime,
+      legs: legs ?? this.legs,
+      flyType: flyType ?? this.flyType,
+      offerLo: offerLo ?? this.offerLo,
+      askLo: askLo ?? this.askLo,
+    );
+  }
+
   bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
 
   String? get imageFileName {
@@ -54,7 +88,18 @@ class PublishTripRequest {
     }).toList();
   }
 
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson({bool flyTypeAsList = false}) {
+    // تجهيز قيمة fly_type
+    dynamic processedFlyType;
+    if (flyType != null && flyType!.trim().isNotEmpty) {
+      final types = flyType!.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      if (flyTypeAsList && types.length > 1) {
+        processedFlyType = types; // إرسال كقائمة [CO, TVL]
+      } else {
+        processedFlyType = flyType!.trim(); // إرسال كنص "CO, TVL" أو "TVL"
+      }
+    }
+
     return {
       if (flightNumber.trim().isNotEmpty)
         'flight_number': flightNumber.trim().toUpperCase(),
@@ -70,11 +115,8 @@ class PublishTripRequest {
         'details': details!.trim(),
       if (reportTime != null && reportTime!.trim().isNotEmpty)
         'report_time': reportTime!.trim(),
-      if (imagePath != null && imagePath!.trim().isNotEmpty)
-        'image_path': imagePath!.trim(),
       if (legs != null && legs!.trim().isNotEmpty) 'legs': legs!.trim(),
-      if (flyType != null && flyType!.trim().isNotEmpty)
-        'fly_type': flyType!.trim(),
+      if (processedFlyType != null) 'fly_type': processedFlyType,
       if (offerLo.isNotEmpty) 'offer_lo': _parseLoItems(offerLo),
       if (askLo.isNotEmpty) 'ask_lo': _parseLoItems(askLo),
     };

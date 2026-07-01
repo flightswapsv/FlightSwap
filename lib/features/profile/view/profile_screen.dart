@@ -61,6 +61,14 @@ class _ProfilePage extends StatelessWidget {
             showAppErrorSnackBar(context, state.error!);
           },
         ),
+        BlocListener<ProfileCubit, ProfileState>(
+          listenWhen: (previous, current) =>
+              previous.successMessage != current.successMessage &&
+              current.successMessage != null,
+          listener: (context, state) {
+            showAppSuccessSnackBar(context, state.successMessage!);
+          },
+        ),
         BlocListener<AuthCubit, AuthState>(
           listenWhen: (previous, current) => previous.status != current.status,
           listener: (context, state) {
@@ -167,6 +175,16 @@ class _ProfileViewState extends State<_ProfileView> {
 
   bool _isSaving(String key) => widget.state.savingFields.contains(key);
 
+  Future<void> _showDeleteConfirmation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.transparent,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (!mounted || confirmed != true) return;
+    await context.read<ProfileCubit>().deleteAccount();
+  }
+
   bool _isEditing(String key) => widget.state.editingFields.contains(key);
 
   Future<void> _saveField(String key, TextEditingController controller) {
@@ -204,7 +222,9 @@ class _ProfileViewState extends State<_ProfileView> {
     try {
       final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        imageQuality: 72,
+        maxWidth: 1280,
+        maxHeight: 1280,
       );
       if (!mounted || image == null) return;
 
@@ -564,6 +584,11 @@ class _ProfileViewState extends State<_ProfileView> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    _DeleteAccountButton(
+                      isDeleting: widget.state.isDeleting,
+                      onTap: _showDeleteConfirmation,
+                    ),
                   ],
                 ),
               ),
@@ -832,6 +857,175 @@ class _HeaderSection extends StatelessWidget {
         value.startsWith('/var/') ||
         value.startsWith('/private/') ||
         value.startsWith('/Users/');
+  }
+}
+
+class _DeleteAccountButton extends StatelessWidget {
+  const _DeleteAccountButton({
+    required this.isDeleting,
+    required this.onTap,
+  });
+
+  final bool isDeleting;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const deleteColor = Color(0xFFF24841);
+
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: OutlinedButton.icon(
+        onPressed: isDeleting ? null : onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: deleteColor,
+          side: const BorderSide(color: deleteColor, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+        ),
+        icon: isDeleting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: deleteColor,
+                ),
+              )
+            : const Icon(Icons.delete_outline, size: 22),
+        label: Text(
+          isDeleting
+              ? context.tr('loading')
+              : context.tr('deleteAccount'),
+          style: const TextStyle(
+            fontSize: AppFonts.s16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatelessWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dialogFill = isDark
+        ? const Color(0xFF121826).withValues(alpha: 0.96)
+        : const Color(0xFFF7F9FE).withValues(alpha: 0.98);
+    final textColor = isDark ? Colors.white : AppColors.primary;
+
+    return _ProfilePopupOverlay(
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 340),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          decoration: BoxDecoration(
+            color: dialogFill,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFFF24841).withValues(alpha: 0.5),
+              width: 1.2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF24841).withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: Color(0xFFF24841),
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                context.tr('deleteAccountConfirmTitle'),
+                style: TextStyle(
+                  fontSize: AppFonts.s18,
+                  fontWeight: FontWeight.w800,
+                  color: textColor,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.tr('deleteAccountConfirmMessage'),
+                style: TextStyle(
+                  fontSize: AppFonts.s13,
+                  fontWeight: FontWeight.w500,
+                  color: textColor.withValues(alpha: 0.7),
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        side: BorderSide(
+                          color: textColor.withValues(alpha: 0.3),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      child: Text(
+                        context.tr('cancel'),
+                        style: const TextStyle(
+                          fontSize: AppFonts.s14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF24841),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      child: Text(
+                        context.tr('deleteAccount'),
+                        style: const TextStyle(
+                          fontSize: AppFonts.s14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -1152,140 +1346,143 @@ class _BaseAirportPickerDialogState extends State<_BaseAirportPickerDialog> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              constraints: const BoxConstraints(maxWidth: 340),
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-              decoration: BoxDecoration(
-                color: dialogFill,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.primary, width: 1.2),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.primary),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      textCapitalization: TextCapitalization.characters,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.primary,
-                        fontSize: AppFonts.s14,
-                        fontWeight: FontWeight.w500,
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 340),
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+                decoration: BoxDecoration(
+                  color: dialogFill,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.primary, width: 1.2),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary),
                       ),
-                      decoration: InputDecoration(
-                        hintText: context.tr('baseAirport'),
-                        hintStyle: TextStyle(
-                          color: isDark
-                              ? const Color(0xFF8C99B3)
-                              : const Color(0xFFA3AEC4),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        textCapitalization: TextCapitalization.characters,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : AppColors.primary,
                           fontSize: AppFonts.s14,
+                          fontWeight: FontWeight.w500,
                         ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 9,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: AppColors.primary,
-                          size: 22,
+                        decoration: InputDecoration(
+                          hintText: context.tr('baseAirport'),
+                          hintStyle: TextStyle(
+                            color: isDark
+                                ? const Color(0xFF8C99B3)
+                                : const Color(0xFFA3AEC4),
+                            fontSize: AppFonts.s14,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
-                    child: options.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 18),
-                              child: Text(
-                                context.tr('noAirportsFound'),
-                                style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white
-                                      : AppColors.primary,
-                                  fontSize: AppFonts.s14,
-                                  fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: options.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 18),
+                                child: Text(
+                                  context.tr('noAirportsFound'),
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppColors.primary,
+                                    fontSize: AppFonts.s14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.zero,
-                            itemCount: options.length,
-                            separatorBuilder: (context, index) => Divider(
-                              height: 1,
-                              color: isDark
-                                  ? const Color(0xFF2B3445)
-                                  : const Color(0xFFE1E6F2),
-                            ),
-                            itemBuilder: (context, index) {
-                              final item = options[index];
-                              return InkWell(
-                                onTap: () => Navigator.of(context).pop(item),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          item,
-                                          style: const TextStyle(
-                                            color: AppColors.primary,
-                                            fontSize: AppFonts.s16,
-                                            fontWeight: FontWeight.w700,
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              itemCount: options.length,
+                              separatorBuilder: (context, index) => Divider(
+                                height: 1,
+                                color: isDark
+                                    ? const Color(0xFF2B3445)
+                                    : const Color(0xFFE1E6F2),
+                              ),
+                              itemBuilder: (context, index) {
+                                final item = options[index];
+                                return InkWell(
+                                  onTap: () => Navigator.of(context).pop(item),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 12,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            item,
+                                            style: const TextStyle(
+                                              color: AppColors.primary,
+                                              fontSize: AppFonts.s16,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      Container(
-                                        width: 20,
-                                        height: 20,
-                                        margin: const EdgeInsets.only(left: 8),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                            color: AppColors.primary,
+                                        Container(
+                                          width: 20,
+                                          height: 20,
+                                          margin: const EdgeInsets.only(left: 8),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: AppColors.primary,
+                                            ),
+                                            borderRadius: BorderRadius.circular(3),
+                                            color: item == widget.initialValue
+                                                ? AppColors.primary
+                                                : Colors.transparent,
                                           ),
-                                          borderRadius: BorderRadius.circular(3),
-                                          color: item == widget.initialValue
-                                              ? AppColors.primary
-                                              : Colors.transparent,
+                                          child: item == widget.initialValue
+                                              ? const Icon(
+                                                  Icons.check,
+                                                  size: 14,
+                                                  color: Colors.white,
+                                                )
+                                              : const SizedBox.shrink(),
                                         ),
-                                        child: item == widget.initialValue
-                                            ? const Icon(
-                                                Icons.check,
-                                                size: 14,
-                                                color: Colors.white,
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
-              top: -16,
-              left: -16,
+              top: 0,
+              left: 0,
               child: GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
                 child: Container(
@@ -1386,124 +1583,127 @@ class _OptionsPickerDialogState extends State<_OptionsPickerDialog> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              constraints: const BoxConstraints(maxWidth: 340, maxHeight: 500),
-              padding: const EdgeInsets.fromLTRB(12, 24, 12, 12),
-              decoration: BoxDecoration(
-                color: dialogFill,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.primary, width: 1.2),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      color: isDark ? Colors.white : AppColors.primary,
-                      fontSize: AppFonts.s18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.primary),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 340, maxHeight: 500),
+                padding: const EdgeInsets.fromLTRB(12, 24, 12, 12),
+                decoration: BoxDecoration(
+                  color: dialogFill,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.primary, width: 1.2),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.title,
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.primary,
-                        fontSize: AppFonts.s14,
-                        fontWeight: FontWeight.w500,
+                        fontSize: AppFonts.s18,
+                        fontWeight: FontWeight.w700,
                       ),
-                      decoration: InputDecoration(
-                        hintText: context.tr('search'),
-                        hintStyle: TextStyle(
-                          color: isDark
-                              ? const Color(0xFF8C99B3)
-                              : const Color(0xFFA3AEC4),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        style: TextStyle(
+                          color: isDark ? Colors.white : AppColors.primary,
                           fontSize: AppFonts.s14,
+                          fontWeight: FontWeight.w500,
                         ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 9,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: AppColors.primary,
-                          size: 22,
+                        decoration: InputDecoration(
+                          hintText: context.tr('search'),
+                          hintStyle: TextStyle(
+                            color: isDark
+                                ? const Color(0xFF8C99B3)
+                                : const Color(0xFFA3AEC4),
+                            fontSize: AppFonts.s14,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: options.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 30),
-                            child: Text(
-                              context.tr('none'),
-                              style: TextStyle(
-                                color: isDark ? Colors.white : AppColors.primary,
-                                fontSize: AppFonts.s14,
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: options.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 30),
+                              child: Text(
+                                context.tr('none'),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : AppColors.primary,
+                                  fontSize: AppFonts.s14,
+                                ),
                               ),
-                            ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.zero,
-                            itemCount: options.length,
-                            separatorBuilder: (context, index) => Divider(
-                              height: 1,
-                              color: isDark
-                                  ? const Color(0xFF2B3445)
-                                  : const Color(0xFFE1E6F2),
-                            ),
-                            itemBuilder: (context, index) {
-                              final item = options[index];
-                              final isSelected = item.id == widget.initialId;
-                              return ListTile(
-                                onTap: () => Navigator.of(context).pop(item),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                title: Text(
-                                  item.label,
-                                  style: TextStyle(
-                                    color: isSelected
-                                        ? AppColors.primary
-                                        : (isDark ? Colors.white : Colors.black87),
-                                    fontSize: AppFonts.s14,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              itemCount: options.length,
+                              separatorBuilder: (context, index) => Divider(
+                                height: 1,
+                                color: isDark
+                                    ? const Color(0xFF2B3445)
+                                    : const Color(0xFFE1E6F2),
+                              ),
+                              itemBuilder: (context, index) {
+                                final item = options[index];
+                                final isSelected = item.id == widget.initialId;
+                                return ListTile(
+                                  onTap: () => Navigator.of(context).pop(item),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
                                   ),
-                                ),
-                                trailing: isSelected
-                                    ? const Icon(
-                                        Icons.check_circle,
-                                        color: AppColors.primary,
-                                        size: 20,
-                                      )
-                                    : null,
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                                  title: Text(
+                                    item.label,
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : (isDark ? Colors.white : Colors.black87),
+                                      fontSize: AppFonts.s14,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                  trailing: isSelected
+                                      ? const Icon(
+                                          Icons.check_circle,
+                                          color: AppColors.primary,
+                                          size: 20,
+                                        )
+                                      : null,
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
-              top: -16,
-              left: -16,
+              top: 0,
+              left: 0,
               child: GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
                 child: Container(

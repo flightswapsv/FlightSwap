@@ -139,7 +139,6 @@ class FlightModel extends Equatable {
   factory FlightModel.fromJson(Map<String, dynamic> json) {
     final trip = _readPrimaryTrip(json);
 
-
     final flightObj = json['flight'] is Map
         ? Map<String, dynamic>.from(json['flight'] as Map)
         : const <String, dynamic>{};
@@ -154,12 +153,16 @@ class FlightModel extends Equatable {
     );
     final publishedTripId = _extractPublishedTripId(json, fallback: rowId);
 
-
     String readString(List<String> keys) {
       for (final key in keys) {
         final value = trip[key] ?? flightObj[key] ?? json[key];
-        if (value != null && value.toString().trim().isNotEmpty) {
-          return value.toString();
+        if (value != null) {
+          if (value is List) {
+            return value.join(', ');
+          }
+          if (value.toString().trim().isNotEmpty) {
+            return value.toString();
+          }
         }
       }
       return '';
@@ -178,10 +181,8 @@ class FlightModel extends Equatable {
       'travel_date',
     ]);
 
-
     final rawImage = (json['image_path'] ?? trip['image_path'] ?? trip['image_url'] ?? json['image_url'] ?? '').toString().trim();
     final imagePath = rawImage.isEmpty ? null : rawImage;
-
 
     final rawDetails = (trip['details'] ?? json['details'] ?? '').toString().trim();
     final details = rawDetails.isEmpty ? null : rawDetails;

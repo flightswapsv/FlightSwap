@@ -145,6 +145,24 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
+  Future<bool> deleteAccount() async {
+    emit(state.copyWith(isDeleting: true, clearError: true, clearSuccess: true));
+    try {
+      final message = await _repository.deleteAccount();
+      emit(state.copyWith(
+        isDeleting: false,
+        successMessage: message.isNotEmpty ? message : null,
+      ));
+      // انتظر قليلاً لإظهار الرسالة قبل الانتقال لصفحة تسجيل الدخول
+      await Future.delayed(const Duration(milliseconds: 1500));
+      await _authCubit.logout();
+      return true;
+    } catch (e) {
+      emit(state.copyWith(isDeleting: false, error: errorMessageFrom(e)));
+      return false;
+    }
+  }
+
   Future<bool> saveProfileImage(String imagePath) async {
     const savingField = 'profile_image';
     final saving = Set<String>.from(state.savingFields)..add(savingField);

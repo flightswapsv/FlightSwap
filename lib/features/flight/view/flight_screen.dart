@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
@@ -78,6 +79,8 @@ class _FlightViewState extends State<_FlightView> {
   String _askDate = '';
   final List<String> _offerLo = [];
   final List<String> _askLo = [];
+  int? _editingFlightId;
+  FlightModel? _originalFlight;
 
   bool _showFilter = false;
   List<String> _filterFlyTypes = [];
@@ -123,7 +126,48 @@ class _FlightViewState extends State<_FlightView> {
       _askDate = '';
       _offerLo.clear();
       _askLo.clear();
+      _editingFlightId = null;
+      _originalFlight = null;
     });
+  }
+
+  void _startEditing(FlightModel flight) {
+    setState(() {
+      _originalFlight = flight;
+      _editingFlightId = flight.effectiveTripId;
+      _flightNumberController.text = flight.flightNumber;
+      _detailsController.text = flight.details ?? '';
+      _legs = flight.displayLegs;
+      _flyType = flight.displayFlyType;
+      _reportTime = flight.displayReportTime;
+      _imagePath = flight.imagePath;
+      
+      // Update image label to show that an image exists
+      if (flight.imagePath != null && flight.imagePath!.isNotEmpty) {
+        _imageLabel = context.tr('image');
+      } else {
+        _imageLabel = '';
+      }
+
+      _offerAirport = flight.departure;
+      _askAirport = flight.arrival;
+      _offerDate = flight.departureDate ?? flight.date;
+      _askDate = flight.arrivalDate ?? '';
+      _offerLo
+        ..clear()
+        ..addAll(flight.offerLoList);
+      _askLo
+        ..clear()
+        ..addAll(flight.askLoList);
+    });
+    final cubit = context.read<FlightCubit>();
+    if (!cubit.state.showComposer) cubit.toggleComposer();
+  }
+
+  Future<void> _confirmAndDeleteFlight(FlightModel flight) async {
+    final confirmed = await showDeleteTripConfirmDialog(context);
+    if (!mounted || confirmed != true) return;
+    context.read<FlightCubit>().deleteFlight(flight.effectiveTripId);
   }
 
   Future<void> _pickImage() async {
@@ -147,7 +191,11 @@ class _FlightViewState extends State<_FlightView> {
 
       final action = await _showImagePreviewDialog(image.path);
       if (!mounted) return;
-      if (action == _ImagePreviewAction.delete) _clearPickedImage();
+      if (action == _ImagePreviewAction.delete) {
+        _clearPickedImage();
+      } else if (action == _ImagePreviewAction.change) {
+        await _pickImage();
+      }
     } catch (e) {
       if (!mounted) return;
       _showError(context.tr('couldNotPickImage'));
@@ -162,7 +210,11 @@ class _FlightViewState extends State<_FlightView> {
     }
     final action = await _showImagePreviewDialog(currentPath);
     if (!mounted) return;
-    if (action == _ImagePreviewAction.delete) _clearPickedImage();
+    if (action == _ImagePreviewAction.delete) {
+      _clearPickedImage();
+    } else if (action == _ImagePreviewAction.change) {
+      await _pickImage();
+    }
   }
 
   void _clearPickedImage() {
@@ -173,12 +225,20 @@ class _FlightViewState extends State<_FlightView> {
   }
 
   Future<_ImagePreviewAction?> _showImagePreviewDialog(String imagePath) {
-    final file = File(imagePath);
-    final exists = file.existsSync();
+    // Determine if the image path is network-based or local
+    final bool isNetworkUrl = imagePath.startsWith('http') || imagePath.startsWith('https');
+    final String resolvedPath = isNetworkUrl ? imagePath : AppConstants.resolveAssetUrl(imagePath);
+    
+    // Check if the original path exists locally
+    final File localFile = File(imagePath);
+    final bool existsLocally = !isNetworkUrl && localFile.existsSync();
+    
+    // During editing, if it's not local, we treat it as a network image
+    final bool treatAsNetwork = isNetworkUrl || (!existsLocally && _editingFlightId != null);
 
     return showDialog<_ImagePreviewAction>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       barrierColor: Colors.transparent,
       builder: (context) {
         return FlightPopupOverlay(
@@ -194,21 +254,37 @@ class _FlightViewState extends State<_FlightView> {
                     color: const Color(0xFF151A22),
                     constraints: const BoxConstraints(maxHeight: 365),
                     width: double.infinity,
-                    child: exists
-                        ? Image.file(file, fit: BoxFit.contain)
-                        : SizedBox(
-                            height: 220,
-                            child: Center(
-                              child: Text(
-                                context.tr('couldNotPickImage'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
+                    child: treatAsNetwork
+                        ? Image.network(
+                            resolvedPath,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20.0),
+                                    child: Text(
+                                      context.tr('couldNotPickImage'),
+                                      style: const TextStyle(color: Colors.white),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
                                 ),
-                                textAlign: TextAlign.center,
+                          )
+                        : (existsLocally)
+                            ? Image.file(localFile, fit: BoxFit.contain)
+                            : SizedBox(
+                                height: 220,
+                                child: Center(
+                                  child: Text(
+                                    context.tr('couldNotPickImage'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -232,6 +308,24 @@ class _FlightViewState extends State<_FlightView> {
                             fontWeight: FontWeight.w800,
                             fontSize: AppFonts.s22 / 2,
                           ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: () =>
+                          Navigator.pop(context, _ImagePreviewAction.change),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.edit_outlined,
+                          color: Colors.white,
+                          size: 20,
                         ),
                       ),
                     ),
@@ -299,13 +393,20 @@ class _FlightViewState extends State<_FlightView> {
       arrivalDate: _askDate.trim().isEmpty ? null : _askDate.trim(),
       imagePath: _imagePath,
       reportTime: _reportTime.trim().isEmpty ? null : _reportTime.trim(),
-      legs: _legs.trim().isEmpty ? null : _legs.trim(),
+      legs: (_editingFlightId != null && _legs.trim() == _originalFlight?.displayLegs)
+          ? null
+          : (_legs.trim().isEmpty ? null : _legs.trim()),
       flyType: _flyType.trim().isEmpty ? null : _flyType.trim(),
       offerLo: _offerLo,
       askLo: _askLo,
     );
 
-    context.read<FlightCubit>().publishFlight(request);
+    final cubit = context.read<FlightCubit>();
+    if (_editingFlightId != null) {
+      cubit.updateFlight(_editingFlightId!, request);
+    } else {
+      cubit.publishFlight(request);
+    }
   }
 
   @override
@@ -339,11 +440,12 @@ class _FlightViewState extends State<_FlightView> {
           child: BlocBuilder<FlightCubit, FlightState>(
             builder: (context, state) {
               return RefreshIndicator(
-                onRefresh: () => context.read<FlightCubit>().initialize(),
+                onRefresh: () => context.read<FlightCubit>().initialize(isRefresh: true),
                 child: AdaptiveBody(
                   maxWidth: 860,
                   child: ListView(
                     controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     children: [
                       Center(
@@ -556,9 +658,12 @@ class _FlightViewState extends State<_FlightView> {
                               });
                             }
                           },
-                          onCancel: () =>
-                              context.read<FlightCubit>().toggleComposer(),
+                          onCancel: () {
+                            _resetComposer();
+                            context.read<FlightCubit>().toggleComposer();
+                          },
                           onSubmit: state.publishing ? null : _submitFlight,
+                          isEditing: _editingFlightId != null,
                         ),
                       ] else if (state.loading) ...[
                         const Padding(
@@ -577,6 +682,12 @@ class _FlightViewState extends State<_FlightView> {
                                 showMessageButton:
                                     state.currentTab == FlightTab.browse,
                               ),
+                              onEdit: state.currentTab == FlightTab.mine
+                                  ? () => _startEditing(flight)
+                                  : null,
+                              onDelete: state.currentTab == FlightTab.mine
+                                  ? () => _confirmAndDeleteFlight(flight)
+                                  : null,
                             ),
                           ),
                         ),
@@ -619,4 +730,4 @@ class _FlightViewState extends State<_FlightView> {
   }
 }
 
-enum _ImagePreviewAction { close, delete }
+enum _ImagePreviewAction { close, delete, change }

@@ -44,8 +44,37 @@ class FlightRepository {
       .map((e) => FlightModel.fromJson(Map<String, dynamic>.from(e as Map)))
       .toList();
 
-  Future<void> publishFlight(PublishTripRequest request) =>
-      _remote.publishFlight(request);
+  Future<void> publishFlight(PublishTripRequest request) async {
+    try {
+      await _remote.publishFlight(request);
+    } catch (e) {
+      // إذا فشل الإرسال وكان هناك قيمتين مختارتين، نحاول إرسال الأولى فقط كـ fallback
+      if (request.flyType != null && request.flyType!.contains(',')) {
+        final firstType = request.flyType!.split(',').first.trim();
+        final fallbackRequest = request.copyWith(flyType: firstType);
+        await _remote.publishFlight(fallbackRequest);
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  Future<void> updateFlight(int id, PublishTripRequest request) async {
+    try {
+      await _remote.updateFlight(id, request);
+    } catch (e) {
+      // إذا فشل التعديل وكان هناك قيمتين مختارتين، نحاول إرسال الأولى فقط كـ fallback
+      if (request.flyType != null && request.flyType!.contains(',')) {
+        final firstType = request.flyType!.split(',').first.trim();
+        final fallbackRequest = request.copyWith(flyType: firstType);
+        await _remote.updateFlight(id, fallbackRequest);
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  Future<void> deleteFlight(int id) => _remote.deleteFlight(id);
 
   Future<TripDetailsModel> getTripDetails(int id) async {
     final result = await _remote.tripDetails(id);

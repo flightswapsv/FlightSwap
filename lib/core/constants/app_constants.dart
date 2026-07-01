@@ -1,8 +1,8 @@
 class AppConstants {
   static const appName = 'FlightSwap';
-  static const baseUrl = 'https://dev-swap.tilalr.com';
+  static const baseUrl = 'https://admin.flightswap.co';
   static const reverbKey = '';
-  static const reverbHost = 'dev-swap.tilalr.com';
+  static const reverbHost = 'admin.flightswap.co';
   static const reverbPort = 443;
   static const reverbMessageEvent = 'MessageSent';
 

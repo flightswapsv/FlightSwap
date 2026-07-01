@@ -102,6 +102,10 @@ class ProfileRepository {
     return user;
   }
 
+  Future<String> deleteAccount() async {
+    return _remote.deleteAccount();
+  }
+
   Future<UserModel> updateProfileImage(String imagePath) async {
     final response = await _remote.updateProfileImage(imagePath);
     final merged = _mergeWithCurrent(

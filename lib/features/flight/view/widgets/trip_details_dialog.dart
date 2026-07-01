@@ -75,112 +75,115 @@ class _FlightTripDetailsDialog extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
-              padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary, width: 1.2),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Center(
-                      child: Text(
-                        context.tr('tripDetails'),
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: AppFonts.s17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _TripInfoRow(label: context.tr('name'), value: _v(flight.userName)),
-                    _TripInfoRow(label: context.tr('employeeId'), value: _v(flight.userEmployeeId)),
-                    _TripInfoRow(label: context.tr('flightNumber'), value: _v(flight.flightNumber)),
-                    _TripInfoRow(
-                      label: context.tr('airport'),
-                      value: '${_v(flight.departureCode)}  ${context.tr('forLabel')}  ${_v(flight.arrivalCode)}',
-                    ),
-                    _TripInfoRow(label: context.tr('departureDate'), value: _v(flight.departureDate ?? flight.date)),
-                    _TripInfoRow(label: context.tr('arrivalDate'), value: _v(flight.arrivalDate ?? flight.date)),
-                    _TripInfoRow(label: context.tr('reportTime'), value: _v(flight.displayReportTime)),
-                    _TripInfoRow(
-                      label: context.tr('legs'),
-                      value: flight.legs != null ? '${flight.legs}' : '--',
-                    ),
-                    _TripInfoRow(label: context.tr('flyType'), value: _v(flight.displayFlyType)),
-                    _TripLoRow(label: context.tr('offerLo'), items: flight.offerLoItems, fallback: none),
-                    _TripLoRow(label: context.tr('askLo'), items: flight.askLoItems, fallback: none),
-                    _TripInfoRow(label: context.tr('airline'), value: _v(flight.airline)),
-                    _TripInfoRow(label: context.tr('planeType'), value: _v(flight.planeType)),
-                    _TripInfoRow(label: context.tr('details'), value: _v(flight.details)),
-                    if ((flight.imagePath ?? '').trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('image'),
-                        style: const TextStyle(
-                          color: Color(0xFF2F6FD8),
-                          fontSize: AppFonts.s13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          AppConstants.resolveAssetUrl(flight.imagePath),
-                          fit: BoxFit.cover,
-                          errorBuilder: (ctx, e, stack) => Container(
-                            height: 120,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: const Color(0x14000000),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.broken_image, size: 32),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
+                padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary, width: 1.2),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(
+                        child: Text(
+                          context.tr('tripDetails'),
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: AppFonts.s17,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                    ],
-                    if (showMessageButton && (flight.userId ?? 0) > 0) ...[
                       const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: GestureDetector(
-                          onTap: () {
-                            final target = ConversationModel(
-                              id: 0,
-                              peerId: flight.userId!,
-                              name: flight.userName ?? '',
-                              lastMessage: '',
-                              unreadCount: 0,
-                            );
-                            context.push(RouteNames.chat, extra: target);
-                          },
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFF2F6FD8)),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.chat_bubble, color: Color(0xFF2F6FD8), size: 18),
+                      _TripInfoRow(label: context.tr('name'), value: _v(flight.userName)),
+                      _TripInfoRow(label: context.tr('employeeId'), value: _v(flight.userEmployeeId)),
+                      // _TripInfoRow(label: context.tr('flightNumber'), value: _v(flight.flightNumber)),
+                      _TripInfoRow(
+                        label: context.tr('destination'),
+                        value: '${_v(flight.departureCode)}  ${context.tr('forLabel')}  ${_v(flight.arrivalCode)}',
+                      ),
+                      // _TripInfoRow(label: context.tr('departureDate'), value: _v(flight.departureDate ?? flight.date)),
+                      // _TripInfoRow(label: context.tr('arrivalDate'), value: _v(flight.arrivalDate ?? flight.date)),
+                      _TripInfoRow(label: context.tr('reportTime'), value: _v(flight.displayReportTime)),
+                      _TripInfoRow(
+                        label: context.tr('legs'),
+                        value: flight.legs != null ? '${flight.legs}' : '--',
+                      ),
+                      _TripInfoRow(label: context.tr('flyType'), value: _v(flight.displayFlyType)),
+                      _TripLoRow(label: context.tr('offerLo'), items: flight.offerLoItems, fallback: none),
+                      _TripLoRow(label: context.tr('askLo'), items: flight.askLoItems, fallback: none),
+                      // _TripInfoRow(label: context.tr('airline'), value: _v(flight.airline)),
+                      // _TripInfoRow(label: context.tr('planeType'), value: _v(flight.planeType)),
+                      _TripInfoRow(label: context.tr('details'), value: _v(flight.details)),
+                      if ((flight.imagePath ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr('image'),
+                          style: const TextStyle(
+                            color: Color(0xFF2F6FD8),
+                            fontSize: AppFonts.s13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            AppConstants.resolveAssetUrl(flight.imagePath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (ctx, e, stack) => Container(
+                              height: 120,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0x14000000),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.broken_image, size: 32),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (showMessageButton && (flight.userId ?? 0) > 0) ...[
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: () {
+                              final target = ConversationModel(
+                                id: 0,
+                                peerId: flight.userId!,
+                                name: flight.userName ?? '',
+                                lastMessage: '',
+                                unreadCount: 0,
+                              );
+                              context.push(RouteNames.chat, extra: target);
+                            },
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: const Color(0xFF2F6FD8)),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.chat_bubble, color: Color(0xFF2F6FD8), size: 18),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
             Positioned(
-              top: -16,
-              left: -16,
+              top: 0,
+              left: 0,
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
@@ -332,66 +335,69 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
-              padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary, width: 1.2),
-              ),
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: isDark ? Colors.white : AppColors.primary,
-                                  fontSize: AppFonts.s14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 34,
-                                child: ElevatedButton(
-                                  onPressed: _load,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    context.tr('retry'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
+                padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary, width: 1.2),
+                ),
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _error!,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white : AppColors.primary,
+                                    fontSize: AppFonts.s14,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 34,
+                                  child: ElevatedButton(
+                                    onPressed: _load,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      context.tr('retry'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : _BrowseTripDetailsContent(
+                            details: _details!,
+                            submitting: _submitting,
+                            inputFill: inputFill,
+                            messageController: _messageController,
+                            onSubmit: _submit,
+                            showMessageButton: widget.showMessageButton,
                           ),
-                        )
-                      : _BrowseTripDetailsContent(
-                          details: _details!,
-                          submitting: _submitting,
-                          inputFill: inputFill,
-                          messageController: _messageController,
-                          onSubmit: _submit,
-                          showMessageButton: widget.showMessageButton,
-                        ),
+              ),
             ),
             Positioned(
-              top: -16,
-              left: -16,
+              top: 0,
+              left: 0,
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
@@ -455,13 +461,13 @@ class _BrowseTripDetailsContent extends StatelessWidget {
           const SizedBox(height: 12),
           _TripInfoRow(label: context.tr('name'), value: _dv(details.userName)),
           _TripInfoRow(label: context.tr('employeeId'), value: _dv(details.userEmployeeId)),
-          _TripInfoRow(label: context.tr('flightNumber'), value: _dv(details.flightNumber)),
+          // _TripInfoRow(label: context.tr('flightNumber'), value: _dv(details.flightNumber)),
           _TripInfoRow(
-            label: context.tr('airport'),
+            label: context.tr('destination'),
             value: '${_dv(details.departure)}  ${context.tr('forLabel')}  ${_dv(details.arrival)}',
           ),
-          _TripInfoRow(label: context.tr('departureDate'), value: _dv(details.departureDate)),
-          _TripInfoRow(label: context.tr('arrivalDate'), value: _dv(details.arrivalDate)),
+          // _TripInfoRow(label: context.tr('departureDate'), value: _dv(details.departureDate)),
+          // _TripInfoRow(label: context.tr('arrivalDate'), value: _dv(details.arrivalDate)),
           _TripInfoRow(label: context.tr('reportTime'), value: _dv(details.reportTime)),
           _TripInfoRow(
             label: context.tr('legs'),
@@ -470,8 +476,8 @@ class _BrowseTripDetailsContent extends StatelessWidget {
           _TripInfoRow(label: context.tr('flyType'), value: _dv(details.flyType)),
           _TripLoRow(label: context.tr('offerLo'), items: details.offerLo, fallback: none),
           _TripLoRow(label: context.tr('askLo'), items: details.askLo, fallback: none),
-          _TripInfoRow(label: context.tr('airline'), value: _dv(details.airline)),
-          _TripInfoRow(label: context.tr('planeType'), value: _dv(details.planeType)),
+          // _TripInfoRow(label: context.tr('airline'), value: _dv(details.airline)),
+          // _TripInfoRow(label: context.tr('planeType'), value: _dv(details.planeType)),
           _TripInfoRow(label: context.tr('details'), value: _dv(details.details)),
           if (details.imageUrl.trim().isNotEmpty) ...[
             const SizedBox(height: 8),

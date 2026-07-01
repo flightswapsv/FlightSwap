@@ -105,7 +105,7 @@ class FlightFilterSection extends StatelessWidget {
             FieldChip(
               width: 108,
               label: filterOfferAirport.isEmpty
-                  ? context.tr('airport')
+                  ? context.tr('destination')
                   : filterOfferAirport,
               withChevron: true,
               onTap: () async {
@@ -113,7 +113,7 @@ class FlightFilterSection extends StatelessWidget {
                 final offerOptions = buildOfferAirportOptions(baseAirports);
                 final res = await showAirportDialog(
                   context,
-                  title: context.tr('airport'),
+                  title: context.tr('offerAirport'),
                   options: offerOptions,
                   initial: filterOfferAirport,
                   alignment: const Alignment(-0.56, 0.06),
@@ -124,7 +124,7 @@ class FlightFilterSection extends StatelessWidget {
             FieldChip(
               width: 108,
               label: filterAskAirport.isEmpty
-                  ? context.tr('airport')
+                  ? context.tr('destination')
                   : filterAskAirport,
               withChevron: true,
               onTap: () async {
@@ -132,7 +132,7 @@ class FlightFilterSection extends StatelessWidget {
                 final askOptions = buildAskAirportOptions(baseAirports);
                 final res = await showAirportDialog(
                   context,
-                  title: context.tr('airport'),
+                  title: context.tr('askAirport'),
                   options: askOptions,
                   initial: filterAskAirport,
                   alignment: const Alignment(0.56, 0.06),
@@ -317,109 +317,112 @@ class _MultiSelectDialogContentState extends State<_MultiSelectDialogContent> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 120,
-                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.transparent : Colors.white,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: primaryOrWhite, width: 1.2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: headerPanel,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          widget.title,
-                          style: TextStyle(
-                            color: primaryOrWhite,
-                            fontSize: AppFonts.s30 / 2,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: optionsPanel,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Column(
-                          children: widget.options.map((option) {
-                            final isSelected = _selectedOptions.contains(option);
-                            return InkWell(
-                              onTap: () => _toggleOption(option),
-                              child: SizedBox(
-                                height: 34,
-                                child: Row(
-                                  children: [
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        option,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: AppFonts.s13,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    Container(
-                                      width: 16,
-                                      height: 16,
-                                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                                      decoration: BoxDecoration(
-                                        border: Border.all(color: Colors.white),
-                                        borderRadius: BorderRadius.circular(2),
-                                        color: isSelected ? Colors.white : Colors.transparent,
-                                      ),
-                                      child: isSelected
-                                          ? const Icon(Icons.check, size: 12, color: AppColors.primary)
-                                          : null,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 33,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, _selectedOptions),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                            padding: EdgeInsets.zero,
+                Padding(
+                  padding: const EdgeInsets.only(top: 17, left: 18, right: 18, bottom: 17),
+                  child: Container(
+                    width: 120,
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.transparent : Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: primaryOrWhite, width: 1.2),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: headerPanel,
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            context.tr('submit'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFonts.s31 / 2,
-                              fontWeight: FontWeight.w700,
+                            widget.title,
+                            style: TextStyle(
+                              color: primaryOrWhite,
+                              fontSize: AppFonts.s30 / 2,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: optionsPanel,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Column(
+                            children: widget.options.map((option) {
+                              final isSelected = _selectedOptions.contains(option);
+                              return InkWell(
+                                onTap: () => _toggleOption(option),
+                                child: SizedBox(
+                                  height: 34,
+                                  child: Row(
+                                    children: [
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          option,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: AppFonts.s13,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 16,
+                                        height: 16,
+                                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(color: Colors.white),
+                                          borderRadius: BorderRadius.circular(2),
+                                          color: isSelected ? Colors.white : Colors.transparent,
+                                        ),
+                                        child: isSelected
+                                            ? const Icon(Icons.check, size: 12, color: AppColors.primary)
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 33,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context, _selectedOptions),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(17),
+                              ),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              context.tr('submit'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFonts.s31 / 2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: -17,
-                  left: -18,
+                  top: 0,
+                  left: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
@@ -510,83 +513,86 @@ class _LegsSliderDialogContentState extends State<_LegsSliderDialogContent> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: 280,
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF151A22) : Colors.white,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: primaryOrWhite, width: 1.2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          color: primaryOrWhite,
-                          fontSize: AppFonts.s30 / 2,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('0', style: const TextStyle(color: orange, fontWeight: FontWeight.bold)),
-                            const Spacer(),
-                            Text('10', style: const TextStyle(color: orange, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                      SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: orange,
-                          inactiveTrackColor: orange.withValues(alpha: 0.3),
-                          thumbColor: orange,
-                          overlayColor: orange.withValues(alpha: 0.2),
-                          valueIndicatorColor: orange,
-                          valueIndicatorTextStyle: const TextStyle(color: Colors.white),
-                          showValueIndicator: ShowValueIndicator.onDrag,
-                          thumbShape: _CustomSliderThumb(_value.toInt().toString(), orange),
-                          trackHeight: 2,
-                        ),
-                        child: Slider(
-                          value: _value,
-                          min: 0,
-                          max: 10,
-                          divisions: 10,
-                          onChanged: (val) => setState(() => _value = val),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 40,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, _value.toInt()),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: const StadiumBorder(),
+                Padding(
+                  padding: const EdgeInsets.only(top: 17, left: 18, right: 18, bottom: 17),
+                  child: Container(
+                    width: 280,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF151A22) : Colors.white,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: primaryOrWhite, width: 1.2),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.title,
+                          style: TextStyle(
+                            color: primaryOrWhite,
+                            fontSize: AppFonts.s30 / 2,
+                            fontWeight: FontWeight.w500,
                           ),
-                          child: Text(
-                            context.tr('submit'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: AppFonts.s16,
-                              fontWeight: FontWeight.w700,
+                        ),
+                        const SizedBox(height: 20),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('0', style: const TextStyle(color: orange, fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              Text('10', style: const TextStyle(color: orange, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            activeTrackColor: orange,
+                            inactiveTrackColor: orange.withValues(alpha: 0.3),
+                            thumbColor: orange,
+                            overlayColor: orange.withValues(alpha: 0.2),
+                            valueIndicatorColor: orange,
+                            valueIndicatorTextStyle: const TextStyle(color: Colors.white),
+                            showValueIndicator: ShowValueIndicator.onDrag,
+                            thumbShape: _CustomSliderThumb(_value.toInt().toString(), orange),
+                            trackHeight: 2,
+                          ),
+                          child: Slider(
+                            value: _value,
+                            min: 0,
+                            max: 10,
+                            divisions: 10,
+                            onChanged: (val) => setState(() => _value = val),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 40,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context, _value.toInt()),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              context.tr('submit'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: AppFonts.s16,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
-                  top: -17,
-                  left: -18,
+                  top: 0,
+                  left: 0,
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(

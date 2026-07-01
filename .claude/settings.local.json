@@ -22,7 +22,8 @@
       "Bash(flutter pub *)",
       "Bash(dart analyze *)",
       "Bash(/Users/speedy/Desktop/flutter3.41.2/bin/dart analyze *)",
-      "Bash(/Users/speedy/development/flutter/bin/flutter analyze *)"
+      "Bash(/Users/speedy/development/flutter/bin/flutter analyze *)",
+      "Bash(grep -E \"\\\\.\\(blade|php|dart|tsx|jsx|vue|js|ts\\)$\")"
     ]
   }
 }

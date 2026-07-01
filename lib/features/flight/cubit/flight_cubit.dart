@@ -13,23 +13,21 @@ class FlightCubit extends Cubit<FlightState> {
 
   final FlightRepository _repository;
 
-  Future<void> initialize() async {
+  Future<void> initialize({bool isRefresh = false}) async {
+    // Only show full loading if not a pull-to-refresh or if lists are empty
+    final showFullLoading = !isRefresh && 
+        state.myFlights.isEmpty && 
+        state.browseFlights.isEmpty && 
+        state.crewFlights.isEmpty;
+
     emit(
       state.copyWith(
-        loading: true,
+        loading: showFullLoading,
         error: null,
         successMessage: null,
-        myPage: 1,
-        myLastPage: 1,
-        browsePage: 1,
-        browseLastPage: 1,
-        crewPage: 1,
-        crewLastPage: 1,
-        myFlights: const [],
-        browseFlights: const [],
-        crewFlights: const [],
       ),
     );
+
     String? firstError;
 
     Future<FlightPage> safeLoad(
@@ -188,6 +186,39 @@ class FlightCubit extends Cubit<FlightState> {
       await initialize();
     } catch (e) {
       emit(state.copyWith(publishing: false, error: errorMessageFrom(e)));
+    }
+  }
+
+  Future<void> updateFlight(int id, PublishTripRequest request) async {
+    emit(state.copyWith(publishing: true, error: null, successMessage: null));
+    try {
+      await _repository.updateFlight(id, request);
+      emit(
+        state.copyWith(
+          publishing: false,
+          showComposer: false,
+          successMessage: 'updatedSuccessfully',
+        ),
+      );
+      await initialize();
+    } catch (e) {
+      emit(state.copyWith(publishing: false, error: errorMessageFrom(e)));
+    }
+  }
+
+  Future<void> deleteFlight(int id) async {
+    emit(state.copyWith(loading: true, error: null, successMessage: null));
+    try {
+      await _repository.deleteFlight(id);
+      emit(
+        state.copyWith(
+          loading: false,
+          successMessage: 'deletedSuccessfully',
+        ),
+      );
+      await initialize();
+    } catch (e) {
+      emit(state.copyWith(loading: false, error: errorMessageFrom(e)));
     }
   }
 

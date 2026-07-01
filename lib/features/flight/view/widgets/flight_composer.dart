@@ -34,9 +34,11 @@ class ComposerSection extends StatelessWidget {
     required this.onPickAskLo,
     required this.onCancel,
     required this.onSubmit,
+    this.isEditing = false,
   });
 
   final bool isDark;
+  final bool isEditing;
   final TextEditingController flightNumberController;
   final TextEditingController detailsController;
   final String legs;
@@ -131,7 +133,7 @@ class ComposerSection extends StatelessWidget {
           children: [
             FieldChip(
               width: 108,
-              label: offerAirport.isEmpty ? context.tr('airport') : offerAirport,
+              label: offerAirport.isEmpty ? context.tr('destination') : offerAirport,
               onTap: onPickOfferAirport,
               withChevron: true,
               isRequired: offerAirport.isEmpty,
@@ -146,7 +148,7 @@ class ComposerSection extends StatelessWidget {
             ),
             FieldChip(
               width: 108,
-              label: askAirport.isEmpty ? context.tr('airport') : askAirport,
+              label: askAirport.isEmpty ? context.tr('destination') : askAirport,
               onTap: onPickAskAirport,
               withChevron: true,
               isRequired: askAirport.isEmpty,
@@ -207,7 +209,7 @@ class ComposerSection extends StatelessWidget {
                 shape: const StadiumBorder(),
               ),
               child: Text(
-                context.tr('publish'),
+                isEditing ? context.tr('edit') : context.tr('publish'),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
