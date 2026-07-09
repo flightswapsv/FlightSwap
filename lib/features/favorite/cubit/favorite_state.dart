@@ -2,8 +2,8 @@ import 'package:equatable/equatable.dart';
 
 import '../../flight/data/models/flight_model.dart';
 
-class HistoryState extends Equatable {
-  const HistoryState({
+class FavoriteState extends Equatable {
+  const FavoriteState({
     this.loading = false,
     this.trips = const [],
     this.airports = const [],
@@ -15,14 +15,14 @@ class HistoryState extends Equatable {
   final List<String> airports;
   final String? error;
 
-  HistoryState copyWith({
+  FavoriteState copyWith({
     bool? loading,
     List<FlightModel>? trips,
     List<String>? airports,
     String? error,
     bool clearError = false,
   }) {
-    return HistoryState(
+    return FavoriteState(
       loading: loading ?? this.loading,
       trips: trips ?? this.trips,
       airports: airports ?? this.airports,

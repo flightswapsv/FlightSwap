@@ -147,7 +147,7 @@ class FlightModel extends Equatable {
       json['id'] ??
           json['swap_id'] ??
           json['request_id'] ??
-          json['history_id'] ??
+          json['favorite_id'] ??
           json['trip_id'] ??
           json['published_trip_id'],
     );

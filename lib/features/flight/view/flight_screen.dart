@@ -23,6 +23,7 @@ import 'widgets/flight_dialogs.dart';
 import 'widgets/flight_filter.dart';
 import 'widgets/flight_search_bar.dart';
 import 'widgets/flight_tabs.dart';
+import 'widgets/roster_calendar_view.dart';
 import 'widgets/trip_details_dialog.dart';
 
 class FlightScreen extends StatelessWidget {
@@ -432,14 +433,40 @@ class _FlightViewState extends State<_FlightView> {
           context.read<FlightCubit>().clearMessages();
         }
       },
-      child: Scaffold(
-        bottomNavigationBar: const AppBottomNavBar(
-          currentItem: AppNavItem.flight,
-        ),
-        body: SafeArea(
-          child: BlocBuilder<FlightCubit, FlightState>(
-            builder: (context, state) {
-              return RefreshIndicator(
+      child: BlocBuilder<FlightCubit, FlightState>(
+        builder: (context, state) {
+          return Scaffold(
+            bottomNavigationBar: const AppBottomNavBar(
+              currentItem: AppNavItem.flight,
+            ),
+            floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+            floatingActionButton: (state.currentTab == FlightTab.mine && !state.showComposer)
+                ? FloatingActionButton.extended(
+                    onPressed: () => context.read<FlightCubit>().toggleComposer(),
+                    backgroundColor: Colors.white,
+                    elevation: 6,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      side: const BorderSide(color: Color(0xFF2F6FD8), width: 1.5),
+                    ),
+                    label: const Row(
+                      children: [
+                        Icon(Icons.add, color: Color(0xFF2F6FD8), size: 18),
+                        SizedBox(width: 4),
+                        Text(
+                          'Add swap',
+                          style: TextStyle(
+                            color: Color(0xFF2F6FD8),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
+            body: SafeArea(
+              child: RefreshIndicator(
                 onRefresh: () => context.read<FlightCubit>().initialize(isRefresh: true),
                 child: AdaptiveBody(
                   maxWidth: 860,
@@ -448,15 +475,39 @@ class _FlightViewState extends State<_FlightView> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     children: [
-                      Center(
-                        child: Text(
-                          context.tr('flight'),
-                          style: TextStyle(
-                            fontSize: AppFonts.s18,
-                            fontWeight: FontWeight.w500,
-                            color: primaryText,
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.notifications_none,
+                                  color: Color(0xFF2F6FD8),
+                                  size: 24,
+                                ),
+                                Positioned(
+                                  top: 6,
+                                  left: 6,
+                                  child: Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.orange,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                       const SizedBox(height: 18),
                       FlightTabs(
@@ -468,39 +519,59 @@ class _FlightViewState extends State<_FlightView> {
                         },
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          if (state.currentTab == FlightTab.mine) ...[
-                            GestureDetector(
-                              onTap: () => context.read<FlightCubit>().toggleComposer(),
-                              child: Container(
-                                width: 28,
-                                height: 28,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
+                      if (state.currentTab != FlightTab.roster)
+                        Row(
+                          children: [
+                            if (state.currentTab == FlightTab.mine) ...[
+                              GestureDetector(
+                                onTap: () => context.read<FlightCubit>().toggleComposer(),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF2F6FD8),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.add, color: Colors.white, size: 24),
                                 ),
-                                child: const Icon(Icons.add, color: Colors.white, size: 22),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            GestureDetector(
+                              onTap: () => setState(() => _showFilter = !_showFilter),
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: _showFilter ? const Color(0xFF2F6FD8) : Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: const Color(0xFF2F6FD8), width: 1.5),
+                                ),
+                                child: Icon(
+                                  Icons.tune,
+                                  color: _showFilter ? Colors.white : const Color(0xFF2F6FD8),
+                                  size: 22,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                            child: FlightSearchBar(
-                              controller: _searchController,
-                              hintText: context.tr('flightNumber'),
-                              onChanged: (value) =>
-                                  context.read<FlightCubit>().updateQuery(value),
-                              onFilterTap: () =>
-                                  setState(() => _showFilter = !_showFilter),
-                              isFilterApplied: _isFilterApplied,
+                            Expanded(
+                              child: FlightSearchBar(
+                                controller: _searchController,
+                                hintText: context.tr('flightNumber'),
+                                onChanged: (value) =>
+                                    context.read<FlightCubit>().updateQuery(value),
+                                onSearchPressed: () {
+                                  FocusScope.of(context).unfocus();
+                                  context.read<FlightCubit>().updateQuery(_searchController.text);
+                                },
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 16),
 
-                      if (_showFilter) ...[
+                      if (_showFilter && state.currentTab != FlightTab.roster) ...[
                         FlightFilterSection(
                           isDark: isDark,
                           airports: state.airports,
@@ -670,6 +741,8 @@ class _FlightViewState extends State<_FlightView> {
                           padding: EdgeInsets.only(top: 40),
                           child: Center(child: CircularProgressIndicator()),
                         ),
+                      ] else if (state.currentTab == FlightTab.roster) ...[
+                        const RosterCalendarView(),
                       ] else ...[
                         ...state.visibleFlights.map(
                           (flight) => Padding(
@@ -713,10 +786,10 @@ class _FlightViewState extends State<_FlightView> {
                     ],
                   ),
                 ),
-              );
-            },
-          ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

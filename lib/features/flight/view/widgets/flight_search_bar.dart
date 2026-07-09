@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_fonts.dart';
 
 class FlightSearchBar extends StatelessWidget {
   const FlightSearchBar({
@@ -8,49 +9,57 @@ class FlightSearchBar extends StatelessWidget {
     required this.controller,
     required this.hintText,
     this.onChanged,
-    this.onFilterTap,
-    this.isFilterApplied = false,
+    this.onSearchPressed,
   });
   final TextEditingController controller;
   final String hintText;
   final ValueChanged<String>? onChanged;
-  final VoidCallback? onFilterTap;
-  final bool isFilterApplied;
+  final VoidCallback? onSearchPressed;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Reverting to Dark Glass theme to match the starry background
+    final bgColor = const Color(0xFF020914).withValues(alpha: 0.6);
+    final borderColor = const Color(0xFF2F6FD8).withValues(alpha: 0.5);
+    final iconColor = Colors.white70;
+    final textColor = Colors.white;
+    final hintColor = Colors.white38;
+    final highlightBlue = const Color(0xFF00C4FF); // Bright Cyan for Search
+
     return Container(
-      height: 34,
+      height: 44,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF20232C) : const Color(0xFFE4E7EE),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.primary),
+        color: bgColor,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          const SizedBox(width: 4),
-          Container(
-            width: 26,
-            height: 26,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.search, color: Colors.white, size: 18),
+          const SizedBox(width: 12),
+          Icon(
+            Icons.search,
+            color: iconColor,
+            size: 20,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.primary,
-              ),
+              style: TextStyle(color: textColor, fontSize: 13),
               decoration: InputDecoration(
                 hintText: hintText,
                 hintStyle: TextStyle(
-                  color: isDark ? AppColors.hintDark : AppColors.hintLight,
+                  color: hintColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -63,46 +72,33 @@ class FlightSearchBar extends StatelessWidget {
               ),
             ),
           ),
-          if (onFilterTap != null) ...[
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    onPressed: onFilterTap!,
-                    icon: const Icon(Icons.tune, color: Colors.white, size: 16),
-                    padding: EdgeInsets.zero,
+          const SizedBox(width: 8),
+          // Search Button (Outline cyan button)
+          Padding(
+            padding: const EdgeInsets.only(right: 4.0),
+            child: InkWell(
+              onTap: onSearchPressed ?? () => FocusScope.of(context).unfocus(),
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: highlightBlue.withValues(alpha: 0.1),
+                  border: Border.all(color: highlightBlue, width: 1.2),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Search',
+                  style: TextStyle(
+                    color: highlightBlue,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
                   ),
                 ),
-                if (isFilterApplied)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF8A1F),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF20232C)
-                              : const Color(0xFFE4E7EE),
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-            const SizedBox(width: 4),
-          ],
+          ),
         ],
       ),
     );

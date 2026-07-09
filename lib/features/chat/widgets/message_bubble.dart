@@ -15,10 +15,14 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bubbleColor = isMine
-        ? const Color(0xFF5F91D8)
-        : const Color(0xFF5F91D8);
-    final timeColor = Theme.of(context).brightness == Brightness.dark
+        ? (isDark ? const Color(0xFF2F6FD8) : const Color(0xFF3B78E7))
+        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
+    final textColor = isMine 
+        ? Colors.white 
+        : (isDark ? Colors.white : Colors.black87);
+    final timeColor = isDark
         ? const Color(0xFFA8AFBB)
         : const Color(0xFF808797);
 
@@ -43,8 +47,8 @@ class MessageBubble extends StatelessWidget {
                 ),
                 child: Text(
                   text,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: textColor,
                     fontSize: AppFonts.s16,
                     height: 1.5,
                   ),
@@ -70,7 +74,7 @@ class MessageBubble extends StatelessWidget {
               ),
               child: Text(
                 text,
-                style: const TextStyle(color: Colors.white, fontSize: AppFonts.s16),
+                style: TextStyle(color: textColor, fontSize: AppFonts.s16),
               ),
             ),
         ],

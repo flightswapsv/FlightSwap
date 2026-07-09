@@ -30,12 +30,20 @@ class FlightRemoteDataSource {
     return _readPaged(response.data, browse: true);
   }
 
-  Future<PagedResult> crewFlights({int page = 1}) async {
+  Future<PagedResult> savedFlights({int page = 1}) async {
     final response = await _client.get(
-      ApiEndpoints.swapHistory,
+      ApiEndpoints.favorites,
       queryParameters: {'page': page},
     );
     return _readPaged(response.data, browse: false);
+  }
+
+  Future<void> addFavorite(int tripId) async {
+    await _client.post(ApiEndpoints.favorite(tripId));
+  }
+
+  Future<void> removeFavorite(int tripId) async {
+    await _client.delete(ApiEndpoints.favorite(tripId));
   }
 
   Future<void> publishFlight(PublishTripRequest request) async {
@@ -111,6 +119,22 @@ class FlightRemoteDataSource {
     return ResponseParser.message(
       response.data,
       fallback: 'swapRequestWasSent',
+    );
+  }
+
+  Future<String> confirmSwap(int swapId) async {
+    final response = await _client.post(ApiEndpoints.confirmSwap(swapId));
+    return ResponseParser.message(
+      response.data,
+      fallback: 'swapConfirmed',
+    );
+  }
+
+  Future<String> rejectSwap(int swapId) async {
+    final response = await _client.post(ApiEndpoints.rejectSwap(swapId));
+    return ResponseParser.message(
+      response.data,
+      fallback: 'swapRejected',
     );
   }
 

@@ -55,7 +55,7 @@ class ResponseParser {
       'messages',
       'conversations',
       'reports',
-      'history',
+      'favorite',
       'swaps',
       'results',
       'result',

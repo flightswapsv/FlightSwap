@@ -5,8 +5,9 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/flight_model.dart';
+import 'dart:math';
 
-class FlightCard extends StatelessWidget {
+class FlightCard extends StatefulWidget {
   const FlightCard({
     super.key,
     required this.flight,
@@ -14,162 +15,462 @@ class FlightCard extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.isFavoriteScreen = false,
   });
   final FlightModel flight;
   final bool isDark;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool isFavoriteScreen;
+
+  @override
+  State<FlightCard> createState() => _FlightCardState();
+}
+
+class _FlightCardState extends State<FlightCard> {
+  bool _isExpanded = false;
+
+  void _toggleExpand() {
+    setState(() {
+      _isExpanded = !_isExpanded;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
-    final flightNumberColor = const Color(0xFF8A8F9E);
-    final mutedColor = isDark ? Colors.white60 : const Color(0xFF8A8F9E);
+    final bool isMine = widget.onEdit != null && !widget.isFavoriteScreen;
+    
+    // Dark space theme based on the screenshots
+    final bgColor = const Color(0xFF020914).withValues(alpha: 0.85); // Very dark, semi-transparent
+    final textColor = Colors.white;
+    final subtitleColor = Colors.white70;
+    final highlightCyan = const Color(0xFF00C4FF); // Bright Cyan
+    final highlightOrange = const Color(0xFFFF8A1F); // Orange
+
     final localeCode = Localizations.localeOf(context).languageCode;
+    final depDate = formatFlightDate(widget.flight.departureDate ?? widget.flight.date, localeCode);
+    final arrDate = formatFlightDate(widget.flight.arrivalDate ?? widget.flight.date, localeCode);
 
-    final depDate = formatFlightDate(flight.departureDate ?? flight.date, localeCode);
-    final arrDate = formatFlightDate(flight.arrivalDate ?? flight.date, localeCode);
+    // Mock matching percentage for "My swap" grouping simulation
+    final int matchingPercentage = isMine ? _getMockMatchingPercentage(widget.flight.effectiveTripId) : 0;
+    
+    // Border color based on matching percentage (mocked logic)
+    Color borderColor = const Color(0xFF2F6FD8).withValues(alpha: 0.6); // Default border
+    if (isMine) {
+      if (matchingPercentage >= 80) borderColor = const Color(0xFF00FF00); // Green
+      else if (matchingPercentage >= 50) borderColor = const Color(0xFFFFD700); // Yellow
+      else borderColor = const Color(0xFFFF3B30); // Red
+    }
 
-    final child = Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF040404) : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 1.4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The Matching Header (only for My Swap, mock implementation for UI)
+        if (isMine) ...[
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      flight.flightNumber.isEmpty ? '--' : flight.flightNumber,
-                      style: TextStyle(
-                        color: flightNumberColor,
-                        fontWeight: FontWeight.w800,
-                        fontSize: AppFonts.s16,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (flight.displayReportTime.isNotEmpty) ...[
-                      Text(
-                        context.tr('reportTimeLabel'),
-                        style: TextStyle(color: mutedColor, fontSize: AppFonts.s12),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        flight.displayReportTime,
-                        style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: AppFonts.s12,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    if (flight.displayLegs.isNotEmpty) ...[
-                      _Badge(label: flight.displayLegs),
-                      const SizedBox(width: 6),
-                    ],
-                    if (flight.displayFlyType.isNotEmpty)
-                      _Badge(label: flight.displayFlyType),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _AirportBlock(code: flight.departureCode, date: depDate, isDark: isDark),
-                    Text(
-                      context.tr('forLabel'),
-                      style: const TextStyle(
-                        color: Color(0xFFFF8A1F),
-                        fontWeight: FontWeight.w800,
-                        fontSize: AppFonts.s18,
-                      ),
-                    ),
-                    _AirportBlock(code: flight.arrivalCode, date: arrDate, isDark: isDark),
-                  ],
-                ),
-                if (flight.offerLoList.isNotEmpty || flight.askLoList.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Center(
-                          child: _LoSummary(
-                            values: flight.offerLoList.isNotEmpty
-                                ? flight.offerLoList
-                                : [context.tr('none')],
-                            valueColor: const Color(0xFFFACC15),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: _LoSummary(
-                            values: flight.arrivalCode == 'OFF'
-                                ? [context.tr('none')]
-                                : flight.askLoList.isNotEmpty
-                                    ? flight.askLoList
-                                    : [context.tr('none')],
-                            valueColor: flight.arrivalCode == 'OFF'
-                                ? const Color(0xFFFF8A1F)
-                                : Colors.redAccent,
-                          ),
-                        ),
-                      ),
-                    ],
+                Text(
+                  'Matching : +$matchingPercentage%',
+                  style: TextStyle(
+                    color: borderColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: AppFonts.s13,
                   ),
-                ],
-                if (onEdit != null || onDelete != null) ...[
-                  const Divider(color: AppColors.primary, thickness: 1.0, height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (onEdit != null) ...[
-                        TextButton.icon(
-                          onPressed: onEdit,
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: Text(context.tr('edit')),
-                          style: TextButton.styleFrom(
-                            foregroundColor: textColor,
-                            textStyle: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      if (onDelete != null) ...[
-                        TextButton.icon(
-                          onPressed: onDelete,
-                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                          label: Text(
-                            context.tr('delete'),
-                            style: const TextStyle(color: Colors.redAccent),
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
-                            textStyle: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ],
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    height: 1,
+                    color: borderColor.withValues(alpha: 0.5),
                   ),
-                ],
+                ),
               ],
             ),
           ),
         ],
+
+        // The actual card
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: 1.0),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(14.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top Row: Card ID / Report Time
+                    if (widget.flight.displayReportTime.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Text(
+                            'Report Time: ',
+                            style: TextStyle(
+                              color: highlightCyan,
+                              fontWeight: FontWeight.w500,
+                              fontSize: AppFonts.s11,
+                            ),
+                          ),
+                          Text(
+                            widget.flight.displayReportTime,
+                            style: TextStyle(
+                              color: highlightCyan,
+                              fontWeight: FontWeight.bold,
+                              fontSize: AppFonts.s11,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ] else ...[
+                       Text(
+                        'Card id: ${widget.flight.effectiveTripId}',
+                        style: TextStyle(
+                          color: highlightCyan,
+                          fontWeight: FontWeight.w500,
+                          fontSize: AppFonts.s11,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
+                    // Main Routes / Swap Information
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: _AirportBlock(
+                            code: widget.flight.departureCode,
+                            date: depDate,
+                            color: highlightCyan,
+                            dateColor: highlightOrange,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Center(
+                            child: Text(
+                              context.tr('forLabel').toUpperCase(),
+                              style: TextStyle(
+                                color: highlightOrange,
+                                fontWeight: FontWeight.w800,
+                                fontSize: AppFonts.s16,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: _AirportBlock(
+                            code: widget.flight.arrivalCode,
+                            date: arrDate,
+                            color: highlightCyan,
+                            dateColor: highlightOrange,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // Layover & Leg details
+                    if (widget.flight.offerLoList.isNotEmpty || widget.flight.askLoList.isNotEmpty || widget.flight.displayLegs.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (widget.flight.offerLoList.isNotEmpty)
+                                  _LoSummary(values: widget.flight.offerLoList, valueColor: subtitleColor),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (widget.flight.displayLegs.isNotEmpty)
+                                  RichText(
+                                    text: TextSpan(
+                                      style: TextStyle(
+                                        color: subtitleColor,
+                                        fontSize: AppFonts.s11,
+                                      ),
+                                      children: [
+                                        const TextSpan(text: 'Day : '),
+                                        TextSpan(
+                                          text: widget.flight.displayLegs,
+                                          style: TextStyle(color: highlightOrange),
+                                        ),
+                                        const TextSpan(text: ' +'),
+                                      ],
+                                    ),
+                                  ),
+                                if (widget.flight.askLoList.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  _LoSummary(values: widget.flight.askLoList, valueColor: subtitleColor),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Expanded Details Section
+              if (_isExpanded && widget.flight.details != null && widget.flight.details!.isNotEmpty) ...[
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Text(
+                    widget.flight.details!,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: AppFonts.s13,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+
+              // Bottom Action Row
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                child: Row(
+                  children: [
+                    // Expand Arrow
+                    IconButton(
+                      onPressed: _toggleExpand,
+                      icon: Icon(
+                        _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                        color: subtitleColor,
+                      ),
+                      splashRadius: 24,
+                    ),
+                    const Spacer(),
+                    
+                    // Share Button (Outline)
+                    _IconButton(
+                      icon: Icons.reply,
+                      color: Colors.white,
+                      flipIcon: true,
+                      onTap: () {
+                        // Share
+                      },
+                    ),
+                    const SizedBox(width: 8),
+
+                    // Bookmark Button (Outline)
+                    _IconButton(
+                      icon: widget.isFavoriteScreen ? Icons.bookmark : Icons.bookmark_border,
+                      color: widget.isFavoriteScreen ? const Color(0xFF2F6FD8) : Colors.white,
+                      onTap: () {
+                        // Toggle Favorite
+                      },
+                    ),
+                    const SizedBox(width: 8),
+
+                    // Image Button
+                    if (widget.flight.imagePath != null && widget.flight.imagePath!.isNotEmpty)
+                      ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.image_outlined, size: 16, color: Colors.white),
+                        label: const Text(
+                          'Image',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: highlightOrange,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                          minimumSize: const Size(60, 32),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.image_not_supported, size: 16, color: Colors.white),
+                        label: const Text(
+                          'Image',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.grey.shade600,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                          minimumSize: const Size(60, 32),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+
+                    // Contact or Edit Button
+                    ElevatedButton.icon(
+                      onPressed: isMine ? widget.onEdit : () {},
+                      icon: Icon(isMine ? Icons.edit : Icons.chat_bubble_outline, size: 16, color: Colors.white),
+                      label: Text(
+                        isMine ? context.tr('edit') : (context.tr('contact') == 'contact' ? 'Contact' : context.tr('contact')),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2F6FD8),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                        minimumSize: const Size(60, 32),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  int _getMockMatchingPercentage(int id) {
+    // Generate a pseudo-random matching percentage based on ID for visual consistency
+    final random = Random(id);
+    return random.nextInt(5) * 20 + 20; // 20, 40, 60, 80, 100
+  }
+}
+
+class _IconButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  final bool flipIcon;
+
+  const _IconButton({required this.icon, required this.color, required this.onTap, this.flipIcon = false});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget iconWidget = Icon(icon, size: 18, color: color);
+    
+    if (flipIcon) {
+      iconWidget = Transform.scale(
+        scaleX: -1,
+        child: iconWidget,
+      );
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white, width: 1.2),
+        ),
+        alignment: Alignment.center,
+        child: iconWidget,
       ),
     );
+  }
+}
 
-    if (onTap == null) return child;
-    return GestureDetector(onTap: onTap, child: child);
+class _AirportBlock extends StatelessWidget {
+  const _AirportBlock({
+    required this.code,
+    required this.date,
+    required this.color,
+    required this.dateColor,
+  });
+  final String code;
+  final String date;
+  final Color color;
+  final Color dateColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isSpecial = code == 'OFF' || code == 'MANY' || code == 'RESERVE';
+    
+    String displayCode = code;
+    if (code.toUpperCase() == 'OFF') displayCode = 'Dayoff';
+    if (code.toUpperCase() == 'RESERVE') displayCode = 'Reserve';
+    if (code.toUpperCase() == 'STANDBY') displayCode = 'Standby';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          displayCode,
+          style: TextStyle(
+            color: color,
+            fontSize: isSpecial ? AppFonts.s22 : AppFonts.s26,
+            fontWeight: FontWeight.w900,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        if (date.isNotEmpty && date != '--')
+          Text(
+            date,
+            style: TextStyle(
+              color: dateColor,
+              fontWeight: FontWeight.w800,
+              fontSize: AppFonts.s14,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LoSummary extends StatelessWidget {
+  const _LoSummary({required this.values, required this.valueColor});
+
+  final List<String> values;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = values.join(', ');
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(
+          color: valueColor,
+          fontSize: AppFonts.s11,
+        ),
+        children: [
+          const TextSpan(text: 'Layover '),
+          TextSpan(
+            text: text,
+            style: const TextStyle(color: Color(0xFFFF8A1F)),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -179,7 +480,7 @@ String formatFlightDate(String raw, String localeCode) {
   if (parsed == null) {
     return normalized.isNotEmpty ? normalized.toUpperCase() : '--';
   }
-  return DateFormat('d.MMM', localeCode).format(parsed).toUpperCase();
+  return DateFormat('d.MMM', localeCode).format(parsed);
 }
 
 DateTime? _tryParseFlightDate(String raw) {
@@ -200,134 +501,4 @@ DateTime? _tryParseFlightDate(String raw) {
     } catch (_) {}
   }
   return null;
-}
-
-class _AirportBlock extends StatelessWidget {
-  const _AirportBlock({required this.code, required this.date, required this.isDark});
-  final String code;
-  final String date;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
-    const offColor = Color(0xFFFF8A1F);
-    return Row(
-      children: [
-        Text(
-          code,
-          style: TextStyle(
-            color: code == 'OFF' ? offColor : color,
-            fontSize: AppFonts.s24,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(date, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-      ],
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: const Color(0xFF3B2D00),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFACC15)),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Color(0xFFFACC15),
-          fontSize: AppFonts.s11,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _LoSummary extends StatelessWidget {
-  const _LoSummary({required this.values, required this.valueColor});
-
-  final List<String> values;
-  final Color valueColor;
-
-  static const _domColor = Color(0xFFFACC15);
-  static const _interColor = Colors.redAccent;
-  static const _noneColor = Color(0xFFFF8A1F);
-
-  Color _colorForChunk(String chunk) {
-    final lower = chunk.toLowerCase();
-    if (lower == 'none' || chunk == 'لا يوجد') return _noneColor;
-    if (lower.contains('inter') || lower.contains('دولي')) return _interColor;
-    if (lower.contains('dom') || lower.contains('محلي')) return _domColor;
-    return valueColor;
-  }
-
-  String _displayText(String chunk) {
-    var s = chunk.trim();
-    final lower = s.toLowerCase();
-    for (final kw in const ['dom', 'inter', 'محلي', 'دولي']) {
-      final idx = kw == 'محلي' || kw == 'دولي' ? s.indexOf(kw) : lower.indexOf(kw);
-      if (idx == -1) continue;
-      final tail = s.substring(idx + kw.length).trim();
-      if (tail.isEmpty) {
-        s = s.substring(0, idx).trim();
-        break;
-      }
-    }
-    return s;
-  }
-
-  Widget _buildChunk(String chunk) {
-    final trimmed = chunk.trim();
-    if (trimmed.isEmpty) return const SizedBox.shrink();
-    final display = _displayText(trimmed);
-    if (display.isEmpty) return const SizedBox.shrink();
-    return Text(
-      display,
-      style: TextStyle(
-        color: _colorForChunk(trimmed),
-        fontSize: AppFonts.s12,
-        fontWeight: FontWeight.w500,
-      ),
-    );
-  }
-
-  Widget _buildValue(String value) {
-    final chunks = value.split(',');
-    if (chunks.length > 1) {
-      return Wrap(spacing: 6, runSpacing: 2, children: chunks.map(_buildChunk).toList());
-    }
-    return _buildChunk(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 4,
-      runSpacing: 2,
-      children: [
-        Text(
-          context.tr('lo'),
-          style: const TextStyle(
-            color: Color(0xFF2F6FD8),
-            fontSize: AppFonts.s12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        ...values.map(_buildValue),
-      ],
-    );
-  }
 }

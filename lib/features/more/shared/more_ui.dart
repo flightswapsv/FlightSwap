@@ -6,14 +6,13 @@ class MoreUi {
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color bg(BuildContext context) =>
-      isDark(context) ? AppColors.darkBackground : const Color(0xFFF3F3F3);
+  static Color bg(BuildContext context) => const Color(0xFF07101E);
 
   static Color card(BuildContext context) =>
-      isDark(context) ? Colors.black : const Color(0xFFF3F3F3);
+      isDark(context) ? const Color(0xFF0F172A).withValues(alpha: 0.4) : const Color(0xFFF3F3F3);
 
   static Color divider(BuildContext context) =>
-      isDark(context) ? const Color(0xFF1F1F1F) : const Color(0xFFDCDCDC);
+      isDark(context) ? const Color(0xFF334155) : const Color(0xFFDCDCDC);
 
   static Color text(BuildContext context) =>
       isDark(context) ? Colors.white : AppColors.primary;

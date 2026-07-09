@@ -15,6 +15,8 @@ import '../../../chat/data/repositories/chat_repository.dart';
 import '../../data/models/flight_model.dart';
 import '../../data/models/trip_details_model.dart';
 import '../../data/repositories/flight_repository.dart';
+import '../../cubit/flight_cubit.dart';
+import '../../cubit/flight_state.dart';
 import 'flight_dialogs.dart';
 
 Future<void> showTripDetailsDialog(
@@ -65,6 +67,7 @@ class _FlightTripDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final none = context.tr('none');
     final maxDialogHeight = (MediaQuery.sizeOf(context).height * 0.72).clamp(320.0, 560.0).toDouble();
 
@@ -409,6 +412,33 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
                   ),
                   child: const Icon(Icons.close, color: Colors.white, size: 24),
                 ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: BlocBuilder<FlightCubit, FlightState>(
+                builder: (context, state) {
+                  final isFavorite = state.savedFlights.any((f) => f.effectiveTripId == widget.tripId);
+                  return GestureDetector(
+                    onTap: () {
+                      context.read<FlightCubit>().toggleFavorite(widget.tripId, isFavorite);
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isFavorite ? Icons.bookmark : Icons.bookmark_border,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  );
+                }
               ),
             ),
           ],

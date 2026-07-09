@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
-import 'flight_composer.dart';
 import 'flight_dialogs.dart';
 
 class FlightFilterSection extends StatelessWidget {
@@ -661,6 +660,104 @@ class _CustomSliderThumb extends SliderComponentShape {
     textPainter.paint(
       canvas,
       center - Offset(textPainter.width / 2, textPainter.height / 2),
+    );
+  }
+}
+
+class FieldChip extends StatelessWidget {
+  const FieldChip({
+    super.key,
+    this.width = 96,
+    required this.label,
+    this.onTap,
+    this.withChevron = false,
+    this.trailingPlus = false,
+    this.leading,
+    this.isRequired = false,
+  });
+  final double width;
+  final String label;
+  final VoidCallback? onTap;
+  final bool withChevron;
+  final bool trailingPlus;
+  final IconData? leading;
+  final bool isRequired;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = isDark
+        ? (label == 'OFF' ? const Color(0xFFFF8A1F) : Colors.white)
+        : AppColors.primary;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: width,
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: isDark ? Colors.white : AppColors.primary),
+        ),
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              Icon(leading, size: 18, color: isDark ? Colors.white : AppColors.primary),
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: label,
+                  children: isRequired
+                      ? const [
+                          TextSpan(
+                            text: ' *',
+                            style: TextStyle(
+                              color: Color(0xFFFF3B45),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ]
+                      : null,
+                ),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: labelColor, fontSize: AppFonts.s13),
+              ),
+            ),
+            if (trailingPlus)
+              Icon(Icons.add, size: 18, color: isDark ? Colors.white : AppColors.primary),
+            if (withChevron)
+              Icon(Icons.keyboard_arrow_down, size: 18, color: isDark ? Colors.white : AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ActionPill extends StatelessWidget {
+  const ActionPill(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 108,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: AppFonts.s15,
+        ),
+      ),
     );
   }
 }

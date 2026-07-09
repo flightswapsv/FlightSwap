@@ -111,11 +111,13 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     final localeCode = Localizations.localeOf(context).languageCode;
     final titleColor = isDark ? Colors.white : AppColors.primary;
     final dividerColor = isDark
-        ? const Color(0xFF2C2C2C)
+        ? const Color(0xFF334155)
         : const Color(0xFFD8D8D8);
-    final searchBg = isDark ? const Color(0xFF161C2A) : const Color(0xFFD9DDE5);
+    final searchBg = isDark 
+        ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
+        : const Color(0xFFD9DDE5);
     final hintColor = isDark
-        ? const Color(0xFFAEB5C1)
+        ? const Color(0xFF64748B)
         : const Color(0xFF7F8798);
     final query = _searchController.text.trim().toLowerCase();
 
@@ -126,7 +128,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.chat),
       body: SafeArea(
         child: AdaptiveBody(
@@ -135,73 +137,62 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Column(
             children: [
-              Text(
-                context.tr('chat'),
-                style: TextStyle(
-                  fontSize: AppFonts.s18,
-                  fontWeight: FontWeight.w500,
-                  color: titleColor,
+              const SizedBox(height: 12),
+              Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1.2),
                 ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 34,
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF394152),
-                  ),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: searchBg,
-                    hintText: 'Search',
-                    hintStyle: TextStyle(
-                      color: hintColor,
-                      fontSize: AppFonts.s15,
-                      fontWeight: FontWeight.w500,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 16),
+                    Icon(Icons.search, color: Colors.white.withValues(alpha: 0.7), size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          hintText: 'Search',
+                          hintStyle: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 15,
+                          ),
+                          border: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.only(bottom: 12),
+                        ),
+                      ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 36,
-                      maxWidth: 36,
-                      minHeight: 34,
-                      maxHeight: 34,
-                    ),
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.only(left: 4, right: 2),
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.search,
-                              color: Colors.white,
-                              size: 16,
+                    if (query.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.all(4),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'Clear',
+                            style: TextStyle(
+                              color: Color(0xFF2F6FD8),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
-                  ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),

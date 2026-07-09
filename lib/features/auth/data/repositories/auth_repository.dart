@@ -125,4 +125,90 @@ class AuthRepository {
     await HydratedBloc.storage.delete('session_token');
     await HydratedBloc.storage.delete('session_user');
   }
+
+  // Password Reset
+  Future<Map<String, dynamic>> forgotPassword(String email) {
+    return _remote.forgotPassword(email);
+  }
+
+  Future<Map<String, dynamic>> validateResetToken(String email, String token) {
+    return _remote.validateResetToken(email, token);
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String token,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _remote.resetPassword(
+      email: email,
+      token: token,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+  }
+
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) {
+    return _remote.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      newPasswordConfirmation: newPasswordConfirmation,
+    );
+  }
+
+  // Biometric
+  Future<Map<String, dynamic>> setupBiometricCode({
+    required String code,
+    required String codeConfirmation,
+  }) {
+    return _remote.setupBiometricCode(
+      code: code,
+      codeConfirmation: codeConfirmation,
+    );
+  }
+
+  Future<UserModel> loginWithBiometricCode({
+    required String email,
+    required String code,
+  }) async {
+    final json = await _remote.loginWithBiometricCode(email: email, code: code);
+    final user = UserModel.fromJson(json);
+    await persistSession(user);
+    return user;
+  }
+
+  Future<Map<String, dynamic>> setupFaceId({
+    required String publicKey,
+    required String deviceId,
+  }) {
+    return _remote.setupFaceId(publicKey: publicKey, deviceId: deviceId);
+  }
+
+  Future<UserModel> loginWithFaceId({
+    required String email,
+    required String deviceId,
+    required String signature,
+  }) async {
+    final json = await _remote.loginWithFaceId(
+      email: email,
+      deviceId: deviceId,
+      signature: signature,
+    );
+    final user = UserModel.fromJson(json);
+    await persistSession(user);
+    return user;
+  }
+
+  Future<Map<String, dynamic>> getBiometricStatus() {
+    return _remote.getBiometricStatus();
+  }
+
+  Future<Map<String, dynamic>> disableBiometric() {
+    return _remote.disableBiometric();
+  }
 }

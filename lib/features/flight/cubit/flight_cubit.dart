@@ -18,7 +18,8 @@ class FlightCubit extends Cubit<FlightState> {
     final showFullLoading = !isRefresh && 
         state.myFlights.isEmpty && 
         state.browseFlights.isEmpty && 
-        state.crewFlights.isEmpty;
+        state.rosterFlights.isEmpty &&
+        state.savedFlights.isEmpty;
 
     emit(
       state.copyWith(
@@ -41,6 +42,12 @@ class FlightCubit extends Cubit<FlightState> {
       }
     }
 
+    Future<FlightPage> safeLoadRoster() async {
+      // Mock roster flights list or load empty.
+      // In a real app, this would load roster flights from repository.
+      return (items: const <FlightModel>[], currentPage: 1, lastPage: 1);
+    }
+
     Future<List<String>> safeLoadAirports() async {
       try {
         return await _repository.getAirports();
@@ -53,17 +60,18 @@ class FlightCubit extends Cubit<FlightState> {
     final results = await Future.wait([
       safeLoad(_repository.getMyFlights),
       safeLoad(_repository.browseFlights),
-      safeLoad(_repository.crewFlights),
+      safeLoad(_repository.savedFlights),
+      safeLoadRoster(),
       safeLoadAirports(),
     ]);
 
     final my = results[0] as FlightPage;
     final browse = results[1] as FlightPage;
     final crew = results[2] as FlightPage;
-    final airports = results[3] as List<String>;
-
+    final roster = results[3] as FlightPage;
+    final airports = results[4] as List<String>;
     final allFailed =
-        my.items.isEmpty && browse.items.isEmpty && crew.items.isEmpty;
+        my.items.isEmpty && browse.items.isEmpty && crew.items.isEmpty && roster.items.isEmpty;
 
     emit(
       state.copyWith(
@@ -74,9 +82,12 @@ class FlightCubit extends Cubit<FlightState> {
         browseFlights: browse.items,
         browsePage: browse.currentPage,
         browseLastPage: browse.lastPage,
-        crewFlights: crew.items,
-        crewPage: crew.currentPage,
-        crewLastPage: crew.lastPage,
+        savedFlights: crew.items,
+        savedPage: crew.currentPage,
+        savedLastPage: crew.lastPage,
+        rosterFlights: roster.items,
+        rosterPage: roster.currentPage,
+        rosterLastPage: roster.lastPage,
         airports: airports,
         error: allFailed ? firstError : null,
       ),
@@ -113,14 +124,22 @@ class FlightCubit extends Cubit<FlightState> {
               browseLastPage: page.lastPage,
             ),
           );
-        case FlightTab.crew:
-          page = await _repository.crewFlights(page: nextPage);
+        case FlightTab.roster:
+          // Mock loading more roster
           emit(
             state.copyWith(
               loadingMore: false,
-              crewFlights: [...state.crewFlights, ...page.items],
-              crewPage: page.currentPage,
-              crewLastPage: page.lastPage,
+              rosterPage: nextPage,
+            ),
+          );
+        case FlightTab.saved:
+          page = await _repository.savedFlights(page: nextPage);
+          emit(
+            state.copyWith(
+              loadingMore: false,
+              savedFlights: [...state.savedFlights, ...page.items],
+              savedPage: page.currentPage,
+              savedLastPage: page.lastPage,
             ),
           );
       }
@@ -238,6 +257,39 @@ class FlightCubit extends Cubit<FlightState> {
     );
   }
 
+  Future<String> confirmSwap(int swapId) async {
+    try {
+      final message = await _repository.confirmSwap(swapId);
+      await initialize(isRefresh: true);
+      return message;
+    } catch (e) {
+      throw errorMessageFrom(e);
+    }
+  }
+
+  Future<String> rejectSwap(int swapId) async {
+    try {
+      final message = await _repository.rejectSwap(swapId);
+      await initialize(isRefresh: true);
+      return message;
+    } catch (e) {
+      throw errorMessageFrom(e);
+    }
+  }
+
   void clearMessages() =>
       emit(state.copyWith(error: null, successMessage: null));
+
+  Future<void> toggleFavorite(int tripId, bool isFavorite) async {
+    try {
+      if (isFavorite) {
+        await _repository.removeFavorite(tripId);
+      } else {
+        await _repository.addFavorite(tripId);
+      }
+      await initialize(isRefresh: true);
+    } catch (e) {
+      emit(state.copyWith(error: errorMessageFrom(e)));
+    }
+  }
 }

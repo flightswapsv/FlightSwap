@@ -248,14 +248,16 @@ class _ChatScreenState extends State<ChatScreen> {
     final localeCode = Localizations.localeOf(context).languageCode;
     final titleColor = isDark ? Colors.white : AppColors.primary;
     final lineColor = isDark
-        ? const Color(0xFF303030)
+        ? const Color(0xFF334155)
         : const Color(0xFFD2D2D2);
-    final inputBg = isDark ? const Color(0xFFD6DAE2) : const Color(0xFFC8CDD7);
-    final inputTextColor = const Color(0xFF404550);
+    final inputBg = isDark 
+        ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
+        : const Color(0xFFC8CDD7);
+    final inputTextColor = isDark ? Colors.white : const Color(0xFF404550);
     final conversation = widget.conversation;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

@@ -536,30 +536,32 @@ class _SupportPalette {
       Theme.of(context).brightness == Brightness.dark;
 
   static Color header(BuildContext context) =>
-      _isDark(context) ? const Color(0xFFD7DCE6) : AppColors.primary;
+      _isDark(context) ? Colors.white : AppColors.primary;
 
   static Color divider(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF262B35) : const Color(0xFFD8DCE4);
+      _isDark(context) ? const Color(0xFF334155) : const Color(0xFFDCDCDC);
 
   static Color datePill(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF3B74D7) : const Color(0xFF4A84E2);
+      _isDark(context) ? const Color(0xFF58A9B7) : const Color(0xFF4A84E2);
 
   static Color bubble(BuildContext context, {required bool isMine}) {
     if (_isDark(context)) {
-      return isMine ? const Color(0xFF315FAD) : const Color(0xFF2F67B8);
+      return isMine ? const Color(0xFF58A9B7) : const Color(0xFF0F172A).withValues(alpha: 0.6);
     }
     return isMine ? const Color(0xFF6291DC) : const Color(0xFF6C99E8);
   }
 
   static Color time(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF9AA3B8) : const Color(0xFF8E97A6);
+      _isDark(context) ? Colors.grey : const Color(0xFF8E97A6);
 
   static Color inputBackground(BuildContext context) =>
-      _isDark(context) ? const Color(0xFFD0D5DF) : const Color(0xFFC7CDD8);
+      _isDark(context) ? const Color(0xFF0F172A).withValues(alpha: 0.6) : const Color(0xFFC7CDD8);
 
-  static Color inputText(BuildContext context) => const Color(0xFF3E4654);
+  static Color inputText(BuildContext context) => 
+      _isDark(context) ? Colors.white : const Color(0xFF3E4654);
 
-  static Color inputHint(BuildContext context) => const Color(0xFF586172);
+  static Color inputHint(BuildContext context) => 
+      _isDark(context) ? Colors.white54 : const Color(0xFF586172);
 
-  static Color sendButton(BuildContext context) => AppColors.primary;
+  static Color sendButton(BuildContext context) => const Color(0xFF58A9B7);
 }

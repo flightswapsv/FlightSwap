@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_fonts.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../cubit/flight_state.dart';
 
 class FlightTabs extends StatelessWidget {
@@ -13,30 +12,35 @@ class FlightTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? const Color(0xFF555555) : const Color(0xFFD9DCE3);
     return Container(
-      height: 42,
+      height: 44,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: baseColor,
-        borderRadius: BorderRadius.circular(9),
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1.2),
       ),
       child: Row(
         children: [
           _TabButton(
-            label: context.tr('myTrips'),
+            label: context.tr('roster'),
+            selected: currentTab == FlightTab.roster,
+            onTap: () => onChanged(FlightTab.roster),
+          ),
+          _TabButton(
+            label: context.tr('myTrips'), // "My swap"
             selected: currentTab == FlightTab.mine,
             onTap: () => onChanged(FlightTab.mine),
           ),
           _TabButton(
-            label: context.tr('browse'),
+            label: context.tr('browse'), // "Brows"
             selected: currentTab == FlightTab.browse,
             onTap: () => onChanged(FlightTab.browse),
           ),
           _TabButton(
-            label: context.tr('crew'),
-            selected: currentTab == FlightTab.crew,
-            onTap: () => onChanged(FlightTab.crew),
+            label: context.tr('saved'), // "Saved"
+            selected: currentTab == FlightTab.saved,
+            onTap: () => onChanged(FlightTab.saved),
           ),
         ],
       ),
@@ -56,22 +60,28 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedColor = Colors.white;
+    final unselectedColor = Colors.transparent;
+    final selectedTextColor = const Color(0xFF2F6FD8);
+    final unselectedTextColor = Colors.white;
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: selected ? selectedColor : unselectedColor,
+            borderRadius: BorderRadius.circular(18),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : isDark ? Colors.white : AppColors.primary,
-              fontWeight: FontWeight.w700,
-              fontSize: AppFonts.s15,
+              color: selected ? selectedTextColor : unselectedTextColor,
+              fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+              fontSize: AppFonts.s13,
             ),
           ),
         ),

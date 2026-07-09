@@ -4,7 +4,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 
-class ComposerSection extends StatelessWidget {
+class ComposerSection extends StatefulWidget {
   const ComposerSection({
     super.key,
     required this.isDark,
@@ -67,220 +67,338 @@ class ComposerSection extends StatelessWidget {
   final VoidCallback? onSubmit;
 
   @override
+  State<ComposerSection> createState() => _ComposerSectionState();
+}
+
+class _ComposerSectionState extends State<ComposerSection> {
+  bool _offerExpanded = false;
+  bool _askExpanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    final divider = isDark ? Colors.white24 : Colors.black26;
-    return Column(
-      children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            FieldChip(
-              width: 156,
-              label: flightNumberController.text.isEmpty
-                  ? context.tr('flightNumber')
-                  : flightNumberController.text,
-              onTap: onPickFlightNumber,
-              trailingPlus: flightNumberController.text.isEmpty,
-            ),
-            FieldChip(
-              width: 66,
-              label: legs.isEmpty ? context.tr('legs') : legs,
-              onTap: onPickLegs,
-            ),
-            FieldChip(
-              width: 92,
-              label: flyType.isEmpty ? context.tr('flyType') : flyType,
-              onTap: onPickFlyType,
-              withChevron: true,
-            ),
-            FieldChip(
-              width: 138,
-              label: reportTime.isEmpty
-                  ? context.tr('reportTime')
-                  : context.tr('reportTimeValue', {'time': reportTime}),
-              onTap: onPickReportTime,
-              withChevron: true,
-              isRequired: reportTime.isEmpty,
-            ),
-            FieldChip(
-              width: 104,
-              label: imageLabel.isEmpty ? context.tr('image') : imageLabel,
-              onTap: onPickImage,
-              trailingPlus: imageLabel.isEmpty,
-            ),
-            FieldChip(
-              width: 92,
-              label: context.tr('details'),
-              onTap: onPickDetails,
-              trailingPlus: detailsController.text.isEmpty,
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Divider(color: divider),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            ActionPill(context.tr('offer')),
-            ActionPill(context.tr('ask')),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            FieldChip(
-              width: 108,
-              label: offerAirport.isEmpty ? context.tr('destination') : offerAirport,
-              onTap: onPickOfferAirport,
-              withChevron: true,
-              isRequired: offerAirport.isEmpty,
-            ),
-            Text(
-              context.tr('forLabel'),
-              style: const TextStyle(
-                color: Color(0xFFFF8A1F),
-                fontWeight: FontWeight.w700,
-                fontSize: AppFonts.s28 / 2,
-              ),
-            ),
-            FieldChip(
-              width: 108,
-              label: askAirport.isEmpty ? context.tr('destination') : askAirport,
-              onTap: onPickAskAirport,
-              withChevron: true,
-              isRequired: askAirport.isEmpty,
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            FieldChip(
-              width: 100,
-              label: offerDate.isEmpty ? context.tr('date') : offerDate,
-              onTap: onPickOfferDate,
-              leading: Icons.calendar_month_outlined,
-              isRequired: offerDate.isEmpty,
-            ),
-            FieldChip(
-              width: 100,
-              label: askDate.isEmpty ? context.tr('date') : askDate,
-              onTap: onPickAskDate,
-              leading: Icons.calendar_month_outlined,
-              isRequired: askDate.isEmpty,
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            FieldChip(
-              width: 76,
-              label: offerLo.isEmpty
-                  ? context.tr('lo')
-                  : '${context.tr('lo')} ${offerLo.length}',
-              onTap: onPickOfferLo,
-              trailingPlus: offerLo.isEmpty,
-              withChevron: offerLo.isNotEmpty,
-            ),
-            FieldChip(
-              width: 76,
-              label: askLo.isEmpty
-                  ? context.tr('lo')
-                  : '${context.tr('lo')} ${askLo.length}',
-              onTap: onPickAskLo,
-              trailingPlus: askLo.isEmpty,
-              withChevron: askLo.isNotEmpty,
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            FilledButton(
-              onPressed: onSubmit,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: const StadiumBorder(),
-              ),
-              child: Text(
-                isEditing ? context.tr('edit') : context.tr('publish'),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF050B18).withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF1D3557), width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Row: OFFER | FOR | ASK
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _HeaderTab(label: context.tr('offer')),
+              Text(
+                context.tr('forLabel').toUpperCase(),
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: AppFonts.s14,
+                  color: Color(0xFFFF8A1F), // Orange/yellow
+                  fontWeight: FontWeight.w900,
+                  fontSize: AppFonts.s18,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: onCancel,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFF3B45),
-                shape: const StadiumBorder(),
-              ),
-              child: Text(
-                context.tr('cancel'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: AppFonts.s14,
+              _HeaderTab(label: context.tr('ask')),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Two Columns Layout
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // OFFER COLUMN
+              Expanded(
+                child: Column(
+                  children: [
+                    _DropdownField(
+                      label: widget.offerAirport.isEmpty
+                          ? context.tr('destination')
+                          : widget.offerAirport,
+                      onTap: widget.onPickOfferAirport,
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: widget.flightNumberController.text.isEmpty
+                          ? 'Route'
+                          : widget.flightNumberController.text,
+                      isRequired: true,
+                      onTap: widget.onPickFlightNumber,
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: widget.offerDate.isEmpty
+                          ? context.tr('date')
+                          : widget.offerDate,
+                      icon: Icons.calendar_today_outlined,
+                      onTap: widget.onPickOfferDate,
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: widget.offerLo.isEmpty
+                          ? 'Layover'
+                          : 'Layover (${widget.offerLo.length})',
+                      onTap: widget.onPickOfferLo,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Expand/Collapse options button
+                    _ExpandButton(
+                      expanded: _offerExpanded,
+                      onTap: () {
+                        setState(() {
+                          _offerExpanded = !_offerExpanded;
+                        });
+                      },
+                    ),
+
+                    if (_offerExpanded) ...[
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: widget.reportTime.isEmpty
+                            ? 'Report time'
+                            : widget.reportTime,
+                        onTap: widget.onPickReportTime,
+                      ),
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: widget.flyType.isEmpty
+                            ? 'Flight type'
+                            : widget.flyType,
+                        onTap: widget.onPickFlyType,
+                      ),
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: widget.legs.isEmpty
+                            ? 'Legs'
+                            : widget.legs,
+                        onTap: widget.onPickLegs,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+
+              const SizedBox(width: 14),
+
+              // ASK COLUMN
+              Expanded(
+                child: Column(
+                  children: [
+                    _DropdownField(
+                      label: widget.askAirport.isEmpty
+                          ? context.tr('destination')
+                          : widget.askAirport,
+                      onTap: widget.onPickAskAirport,
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: 'Route',
+                      isRequired: true,
+                      onTap: () {
+                        // Ask Route selection
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: 'Wanted trips',
+                      onTap: widget.onPickAskLo,
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: 'Excluded trips',
+                      onTap: () {
+                        // Excluded trips selection
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    _DropdownField(
+                      label: widget.askLo.isEmpty
+                          ? 'Layover'
+                          : 'Layover (${widget.askLo.length})',
+                      onTap: widget.onPickAskLo,
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Expand/Collapse options button
+                    _ExpandButton(
+                      expanded: _askExpanded,
+                      onTap: () {
+                        setState(() {
+                          _askExpanded = !_askExpanded;
+                        });
+                      },
+                    ),
+
+                    if (_askExpanded) ...[
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: widget.askDate.isEmpty
+                            ? context.tr('date')
+                            : widget.askDate,
+                        icon: Icons.calendar_today_outlined,
+                        onTap: widget.onPickAskDate,
+                      ),
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: 'Report time',
+                        onTap: widget.onPickReportTime,
+                      ),
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: 'Flight type',
+                        onTap: widget.onPickFlyType,
+                      ),
+                      const SizedBox(height: 10),
+                      _DropdownField(
+                        label: 'Legs',
+                        onTap: widget.onPickLegs,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Bottom Action Buttons: Image +, Detail +, Willing to fly +
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: _OutlineActionChip(
+                  label: widget.imageLabel.isEmpty ? 'Image +' : widget.imageLabel,
+                  onTap: widget.onPickImage,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _OutlineActionChip(
+                  label: widget.detailsController.text.isEmpty ? 'Detail +' : 'Detail (added)',
+                  onTap: widget.onPickDetails,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _OutlineActionChip(
+                  label: 'Willing to fly +',
+                  onTap: () {
+                    // Willing to fly selection
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Submit & Cancel buttons
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: widget.onSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2F6FD8), // Blue
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    widget.isEditing ? context.tr('edit') : context.tr('publish'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: widget.onCancel,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF3B30), // Red
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    context.tr('cancel'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class FieldChip extends StatelessWidget {
-  const FieldChip({
-    super.key,
-    this.width = 96,
-    required this.label,
-    this.onTap,
-    this.withChevron = false,
-    this.trailingPlus = false,
-    this.leading,
-    this.isRequired = false,
-  });
-  final double width;
+class _HeaderTab extends StatelessWidget {
+  const _HeaderTab({required this.label});
   final String label;
-  final VoidCallback? onTap;
-  final bool withChevron;
-  final bool trailingPlus;
-  final IconData? leading;
-  final bool isRequired;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor = isDark
-        ? (label == 'OFF' ? const Color(0xFFFF8A1F) : Colors.white)
-        : AppColors.primary;
-    return GestureDetector(
+    return Container(
+      width: 110,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFF2F6FD8),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w900,
+          fontSize: 14,
+        ),
+      ),
+    );
+  }
+}
+
+class _DropdownField extends StatelessWidget {
+  const _DropdownField({
+    required this.label,
+    required this.onTap,
+    this.isRequired = false,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool isRequired;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        width: width,
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isDark ? Colors.white : AppColors.primary),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF334155), width: 1.2),
+          color: const Color(0xFF0F172A).withValues(alpha: 0.4),
         ),
         child: Row(
           children: [
-            if (leading != null) ...[
-              Icon(leading, size: 18, color: isDark ? Colors.white : AppColors.primary),
-              const SizedBox(width: 4),
-            ],
             Expanded(
               child: Text.rich(
                 TextSpan(
@@ -290,21 +408,26 @@ class FieldChip extends StatelessWidget {
                           TextSpan(
                             text: ' *',
                             style: TextStyle(
-                              color: Color(0xFFFF3B45),
-                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFFF3B30),
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ]
                       : null,
                 ),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: labelColor, fontSize: AppFonts.s13),
               ),
             ),
-            if (trailingPlus)
-              Icon(Icons.add, size: 18, color: isDark ? Colors.white : AppColors.primary),
-            if (withChevron)
-              Icon(Icons.keyboard_arrow_down, size: 18, color: isDark ? Colors.white : AppColors.primary),
+            Icon(
+              icon ?? Icons.keyboard_arrow_down,
+              color: Colors.white70,
+              size: 20,
+            ),
           ],
         ),
       ),
@@ -312,27 +435,87 @@ class FieldChip extends StatelessWidget {
   }
 }
 
-class ActionPill extends StatelessWidget {
-  const ActionPill(this.label, {super.key});
-  final String label;
+class _ExpandButton extends StatelessWidget {
+  const _ExpandButton({
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final bool expanded;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 108,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(9),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF2F6FD8), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              expanded ? Icons.remove : Icons.add,
+              color: const Color(0xFF2F6FD8),
+              size: 16,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              expanded ? 'Less option' : 'More option',
+              style: const TextStyle(
+                color: Color(0xFF2F6FD8),
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OutlineActionChip extends StatelessWidget {
+  const _OutlineActionChip({
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white70,
+        side: const BorderSide(color: Color(0xFF334155), width: 1.2),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: AppFonts.s15,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
         ),
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

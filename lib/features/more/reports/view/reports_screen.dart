@@ -174,8 +174,9 @@ class _ReportCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
       decoration: BoxDecoration(
+        color: MoreUi.isDark(context) ? const Color(0xFF0F172A).withValues(alpha: 0.6) : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2F6FD8)),
+        border: Border.all(color: MoreUi.isDark(context) ? const Color(0xFF334155) : const Color(0xFF2F6FD8)),
       ),
       child: Column(
         children: [
@@ -283,7 +284,7 @@ class _BubbleBox extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: MoreUi.isDark(context)
-            ? const Color(0xFF173B77)
+            ? const Color(0xFF58A9B7).withValues(alpha: 0.3)
             : const Color(0xFF6E9BE5),
         borderRadius: BorderRadius.circular(10),
       ),

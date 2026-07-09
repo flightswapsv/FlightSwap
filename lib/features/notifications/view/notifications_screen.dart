@@ -5,5 +5,5 @@ class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
   @override
   Widget build(BuildContext context) =>
-      Scaffold(body: Center(child: Text(context.tr('notifications'))));
+      Scaffold(backgroundColor: Colors.transparent, body: Center(child: Text(context.tr('notifications'))));
 }

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../localization/app_localizations.dart';
 import '../router/route_names.dart';
-import '../theme/app_theme.dart';
 import 'adaptive_layout.dart';
 
-enum AppNavItem { profile, flight, chat, history, more }
+enum AppNavItem { profile, flight, chat, favorite, more }
 
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({super.key, required this.currentItem});
@@ -22,7 +20,7 @@ class AppBottomNavBar extends StatelessWidget {
         return 1;
       case AppNavItem.chat:
         return 2;
-      case AppNavItem.history:
+      case AppNavItem.favorite:
         return 3;
       case AppNavItem.more:
         return 4;
@@ -48,8 +46,8 @@ class AppBottomNavBar extends StatelessWidget {
       case AppNavItem.chat:
         context.go(RouteNames.chatConversation);
         break;
-      case AppNavItem.history:
-        context.go(RouteNames.history);
+      case AppNavItem.favorite:
+        context.go(RouteNames.favorite);
         break;
       case AppNavItem.more:
         context.go(RouteNames.more);
@@ -61,85 +59,63 @@ class AppBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isLargeScreen(context)) return const SizedBox.shrink();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final barBg = isDark ? const Color(0xFF111111) : Colors.white;
-    final pillBg = AppColors.primary;
-    final pillText = Colors.white;
-    final activeIcon = Colors.white;
-    final inactiveIcon = isDark ? Colors.white : AppColors.primary;
-
     return SafeArea(
       top: false,
-      bottom: false,
       child: Container(
         color: Colors.transparent,
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 15),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Container(
-          height: 62,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+          clipBehavior: Clip.hardEdge,
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           decoration: BoxDecoration(
-            color: barBg,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
+            color: const Color(0xFF1E6BAA).withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFF00C4FF).withValues(alpha: 0.3), width: 1.0),
+            boxShadow: [
               BoxShadow(
-                blurRadius: 12,
-                offset: Offset(0, 6),
-                color: Color(0x22000000),
+                blurRadius: 8,
+                color: Colors.black.withValues(alpha: 0.3),
               ),
             ],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _PillOrIcon(
-                icon: Icons.person,
-                label: context.tr('profile'),
+              _NavBarItem(
+                icon: Icons.person_outline,
+                selectedIcon: Icons.person,
+                label: context.tr('profile') == 'profile' ? 'Profile' : context.tr('profile'),
                 selected: currentItem == AppNavItem.profile,
-                pillBg: pillBg,
-                pillText: pillText,
-                activeIcon: activeIcon,
-                inactiveIcon: inactiveIcon,
                 onTap: () => _onTap(context, AppNavItem.profile),
               ),
-              _PillOrIcon(
-                icon: Icons.flight,
-                label: context.tr('flight'),
+              _NavBarItem(
+                icon: Icons.flight_outlined,
+                selectedIcon: Icons.flight,
+                label: context.tr('flight') == 'flight' ? 'Flight' : context.tr('flight'),
                 selected: currentItem == AppNavItem.flight,
-                pillBg: pillBg,
-                pillText: pillText,
-                activeIcon: activeIcon,
-                inactiveIcon: inactiveIcon,
                 onTap: () => _onTap(context, AppNavItem.flight),
               ),
-              _PillOrIcon(
-                icon: Icons.chat_bubble,
-                label: context.tr('chat'),
+              _NavBarItem(
+                icon: Icons.chat_bubble_outline,
+                selectedIcon: Icons.chat_bubble,
+                label: context.tr('chat') == 'chat' ? 'Chat' : context.tr('chat'),
                 selected: currentItem == AppNavItem.chat,
-                pillBg: pillBg,
-                pillText: pillText,
-                activeIcon: activeIcon,
-                inactiveIcon: inactiveIcon,
                 onTap: () => _onTap(context, AppNavItem.chat),
               ),
-              _PillOrIcon(
-                icon: Icons.swap_horiz,
-                label: context.tr('history'),
-                selected: currentItem == AppNavItem.history,
-                pillBg: pillBg,
-                pillText: pillText,
-                activeIcon: activeIcon,
-                inactiveIcon: inactiveIcon,
-                onTap: () => _onTap(context, AppNavItem.history),
+              _NavBarItem(
+                icon: Icons.people_outline,
+                selectedIcon: Icons.people,
+                label: context.tr('crew') == 'crew' ? 'Crew' : context.tr('crew'),
+                selected: currentItem == AppNavItem.favorite,
+                onTap: () => _onTap(context, AppNavItem.favorite),
               ),
-              _PillOrIcon(
+              _NavBarItem(
                 icon: Icons.menu,
-                label: context.tr('more'),
+                selectedIcon: Icons.menu_open,
+                label: context.tr('more') == 'more' ? 'More' : context.tr('more'),
                 selected: currentItem == AppNavItem.more,
-                pillBg: pillBg,
-                pillText: pillText,
-                activeIcon: activeIcon,
-                inactiveIcon: inactiveIcon,
                 onTap: () => _onTap(context, AppNavItem.more),
               ),
             ],
@@ -150,77 +126,60 @@ class AppBottomNavBar extends StatelessWidget {
   }
 }
 
-class _PillOrIcon extends StatelessWidget {
-  const _PillOrIcon({
+class _NavBarItem extends StatelessWidget {
+  const _NavBarItem({
     required this.icon,
+    required this.selectedIcon,
     required this.label,
     required this.selected,
-    required this.pillBg,
-    required this.pillText,
-    required this.activeIcon,
-    required this.inactiveIcon,
     required this.onTap,
   });
 
   final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final bool selected;
-  final Color pillBg;
-  final Color pillText;
-  final Color activeIcon;
-  final Color inactiveIcon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      transitionBuilder: (child, animation) {
-        return FadeTransition(
-          opacity: animation,
-          child: SizeTransition(
-            sizeFactor: animation,
-            axis: Axis.horizontal,
-            child: child,
-          ),
-        );
-      },
-      child: selected
-          ? InkWell(
-              key: ValueKey('${label}_pill'),
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: pillBg,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, color: activeIcon, size: 24),
-                    const SizedBox(width: 8),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: pillText,
-                        fontWeight: FontWeight.w800,
-                        fontSize: AppFonts.s14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : IconButton(
-              key: ValueKey('${label}_icon'),
-              onPressed: onTap,
-              icon: Icon(icon, color: inactiveIcon, size: 26),
-              splashRadius: 22,
+    final activeBgColor = const Color(0xFF3B78E7); 
+    final activeIconColor = Colors.white;
+    final inactiveColor = Colors.white;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: selected ? 48 : 40,
+        height: selected ? 48 : 40,
+        decoration: BoxDecoration(
+          color: selected ? activeBgColor : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              selected ? selectedIcon : icon,
+              color: selected ? activeIconColor : inactiveColor,
+              size: selected ? 20 : 18, 
             ),
+            const SizedBox(height: 1),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? activeIconColor : inactiveColor,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 8,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

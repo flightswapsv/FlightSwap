@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../data/models/flight_model.dart';
 
-enum FlightTab { mine, browse, crew }
+enum FlightTab { roster, mine, browse, saved }
 
 class FlightState extends Equatable {
   const FlightState({
@@ -13,7 +13,8 @@ class FlightState extends Equatable {
     this.showComposer = false,
     this.myFlights = const [],
     this.browseFlights = const [],
-    this.crewFlights = const [],
+    this.rosterFlights = const [],
+    this.savedFlights = const [],
     this.airports = const [],
     this.query = '',
     this.filterFlyTypes = const [],
@@ -27,8 +28,10 @@ class FlightState extends Equatable {
     this.myLastPage = 1,
     this.browsePage = 1,
     this.browseLastPage = 1,
-    this.crewPage = 1,
-    this.crewLastPage = 1,
+    this.rosterPage = 1,
+    this.rosterLastPage = 1,
+    this.savedPage = 1,
+    this.savedLastPage = 1,
     this.error,
     this.successMessage,
   });
@@ -40,7 +43,8 @@ class FlightState extends Equatable {
   final bool showComposer;
   final List<FlightModel> myFlights;
   final List<FlightModel> browseFlights;
-  final List<FlightModel> crewFlights;
+  final List<FlightModel> rosterFlights;
+  final List<FlightModel> savedFlights;
   final List<String> airports;
   final String query;
   final List<String> filterFlyTypes;
@@ -53,8 +57,10 @@ class FlightState extends Equatable {
   final int myLastPage;
   final int browsePage;
   final int browseLastPage;
-  final int crewPage;
-  final int crewLastPage;
+  final int rosterPage;
+  final int rosterLastPage;
+  final int savedPage;
+  final int savedLastPage;
   final String? error;
   final String? successMessage;
 
@@ -62,21 +68,24 @@ class FlightState extends Equatable {
     return switch (currentTab) {
       FlightTab.mine => myPage < myLastPage,
       FlightTab.browse => browsePage < browseLastPage,
-      FlightTab.crew => crewPage < crewLastPage,
+      FlightTab.roster => rosterPage < rosterLastPage,
+      FlightTab.saved => savedPage < savedLastPage,
     };
   }
 
   int get currentPage => switch (currentTab) {
     FlightTab.mine => myPage,
     FlightTab.browse => browsePage,
-    FlightTab.crew => crewPage,
+    FlightTab.roster => rosterPage,
+    FlightTab.saved => savedPage,
   };
 
   List<FlightModel> get visibleFlights {
     final source = switch (currentTab) {
       FlightTab.mine => myFlights,
       FlightTab.browse => browseFlights,
-      FlightTab.crew => crewFlights,
+      FlightTab.roster => rosterFlights,
+      FlightTab.saved => savedFlights,
     };
     if (query.trim().isEmpty &&
         filterFlyTypes.isEmpty &&
@@ -144,7 +153,8 @@ class FlightState extends Equatable {
     bool? showComposer,
     List<FlightModel>? myFlights,
     List<FlightModel>? browseFlights,
-    List<FlightModel>? crewFlights,
+    List<FlightModel>? rosterFlights,
+    List<FlightModel>? savedFlights,
     List<String>? airports,
     String? query,
     List<String>? filterFlyTypes,
@@ -157,8 +167,10 @@ class FlightState extends Equatable {
     int? myLastPage,
     int? browsePage,
     int? browseLastPage,
-    int? crewPage,
-    int? crewLastPage,
+    int? rosterPage,
+    int? rosterLastPage,
+    int? savedPage,
+    int? savedLastPage,
     Object? error = _sentinel,
     Object? successMessage = _sentinel,
   }) {
@@ -170,7 +182,8 @@ class FlightState extends Equatable {
       showComposer: showComposer ?? this.showComposer,
       myFlights: myFlights ?? this.myFlights,
       browseFlights: browseFlights ?? this.browseFlights,
-      crewFlights: crewFlights ?? this.crewFlights,
+      rosterFlights: rosterFlights ?? this.rosterFlights,
+      savedFlights: savedFlights ?? this.savedFlights,
       airports: airports ?? this.airports,
       query: query ?? this.query,
       filterFlyTypes: filterFlyTypes ?? this.filterFlyTypes,
@@ -183,8 +196,10 @@ class FlightState extends Equatable {
       myLastPage: myLastPage ?? this.myLastPage,
       browsePage: browsePage ?? this.browsePage,
       browseLastPage: browseLastPage ?? this.browseLastPage,
-      crewPage: crewPage ?? this.crewPage,
-      crewLastPage: crewLastPage ?? this.crewLastPage,
+      rosterPage: rosterPage ?? this.rosterPage,
+      rosterLastPage: rosterLastPage ?? this.rosterLastPage,
+      savedPage: savedPage ?? this.savedPage,
+      savedLastPage: savedLastPage ?? this.savedLastPage,
       error: error == _sentinel ? this.error : error as String?,
       successMessage: successMessage == _sentinel
           ? this.successMessage
@@ -201,7 +216,8 @@ class FlightState extends Equatable {
     showComposer,
     myFlights,
     browseFlights,
-    crewFlights,
+    rosterFlights,
+    savedFlights,
     airports,
     query,
     filterFlyTypes,
@@ -214,8 +230,10 @@ class FlightState extends Equatable {
     myLastPage,
     browsePage,
     browseLastPage,
-    crewPage,
-    crewLastPage,
+    rosterPage,
+    rosterLastPage,
+    savedPage,
+    savedLastPage,
     error,
     successMessage,
   ];

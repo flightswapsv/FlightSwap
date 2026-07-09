@@ -38,7 +38,7 @@ class CustomTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       style: TextStyle(
-        color: isDark ? AppColors.darkText : AppColors.lightText,
+        color: isDark ? Colors.white : AppColors.lightText,
         fontSize: AppFonts.s15,
       ),
       onFieldSubmitted: (_) => onSubmitted?.call(),
@@ -47,15 +47,24 @@ class CustomTextField extends StatelessWidget {
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: isDark ? AppColors.darkBackground : Colors.white,
+        fillColor: isDark 
+            ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
+            : Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 16,
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? Colors.white : AppColors.primary,
+            color: isDark ? const Color(0xFF334155) : AppColors.lightFieldBorder,
+            width: 1.2,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF2F6FD8) : AppColors.primary,
             width: 1.2,
           ),
         ),

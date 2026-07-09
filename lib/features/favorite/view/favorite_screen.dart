@@ -14,35 +14,36 @@ import '../../flight/data/repositories/flight_repository.dart';
 import '../../flight/view/widgets/flight_dialogs.dart' show showFlightDateDialog;
 import '../../flight/view/widgets/trip_details_dialog.dart'
     show showTripDetailsDialogFromFlight;
-import '../cubit/history_cubit.dart';
-import '../cubit/history_state.dart';
-import '../data/repositories/history_repository.dart';
+import '../../flight/view/widgets/flight_card.dart';
+import '../cubit/favorite_cubit.dart';
+import '../cubit/favorite_state.dart';
+import '../data/repositories/favorite_repository.dart';
 
-class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key});
+class FavoriteScreen extends StatelessWidget {
+  const FavoriteScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => HistoryCubit(
-        HistoryRepository(context.read<AuthRepository>()),
+      create: (_) => FavoriteCubit(
+        FavoriteRepository(context.read<AuthRepository>()),
         FlightRepository(context.read<AuthRepository>()),
       )
         ..initialize()
-        ..fetchHistory(),
-      child: const _HistoryView(),
+        ..fetchFavorite(),
+      child: const _FavoriteView(),
     );
   }
 }
 
-class _HistoryView extends StatefulWidget {
-  const _HistoryView();
+class _FavoriteView extends StatefulWidget {
+  const _FavoriteView();
 
   @override
-  State<_HistoryView> createState() => _HistoryViewState();
+  State<_FavoriteView> createState() => _FavoriteViewState();
 }
 
-class _HistoryViewState extends State<_HistoryView> {
+class _FavoriteViewState extends State<_FavoriteView> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
@@ -70,43 +71,40 @@ class _HistoryViewState extends State<_HistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = true;
     final titleColor = isDark ? Colors.white : AppColors.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
+      extendBodyBehindAppBar: true,
+      extendBody: true,
+      backgroundColor: const Color(0xFF07101E),
       bottomNavigationBar: const AppBottomNavBar(
-        currentItem: AppNavItem.history,
+        currentItem: AppNavItem.favorite,
       ),
       body: SafeArea(
-        child: AdaptiveBody(
-          maxWidth: 860,
-          child: Column(
+          child: AdaptiveBody(
+            maxWidth: 860,
+            child: Column(
           children: [
             const SizedBox(height: 10),
-            Text(
-              context.tr('history'),
-              style: TextStyle(
-                color: titleColor,
-                fontSize: AppFonts.s18,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _HistorySearchField(
+              child: _FavoriteSearchField(
+                isDark: isDark,
                 controller: _searchController,
                 onFilterTap: () => setState(() => _showFilter = !_showFilter),
+                onSearch: () {
+                  // Search action
+                },
               ),
             ),
             const SizedBox(height: 16),
             if (_showFilter) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _HistoryFilterSection(
+                child: _FavoriteFilterSection(
                   isDark: isDark,
-                  airports: context.read<HistoryCubit>().state.airports,
+                  airports: context.read<FavoriteCubit>().state.airports,
                   filterFlyTypes: _filterFlyTypes,
                   filterLegs: _filterLegs,
                   filterOfferAirport: _filterOfferAirport,
@@ -136,7 +134,7 @@ class _HistoryViewState extends State<_HistoryView> {
             ],
             const SizedBox(height: 18),
             Expanded(
-              child: BlocBuilder<HistoryCubit, HistoryState>(
+              child: BlocBuilder<FavoriteCubit, FavoriteState>(
                 builder: (context, state) {
                   if (state.loading && state.trips.isEmpty) {
                     return const Center(child: CircularProgressIndicator());
@@ -192,7 +190,7 @@ class _HistoryViewState extends State<_HistoryView> {
 
                   return RefreshIndicator(
                     onRefresh: () =>
-                        context.read<HistoryCubit>().fetchHistory(),
+                        context.read<FavoriteCubit>().fetchFavorite(),
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       itemCount: trips.length,
@@ -201,13 +199,15 @@ class _HistoryViewState extends State<_HistoryView> {
                       itemBuilder: (context, index) {
                         final trip = trips[index];
                         return GestureDetector(
-                          behavior: HitTestBehavior.opaque,
                           onTap: () => showTripDetailsDialogFromFlight(
                             context,
                             trip,
                             showMessageButton: false,
                           ),
-                          child: _HistoryCard(trip: trip, isDark: isDark),
+                          child: _FavoriteCard(
+                            trip: trip,
+                            isDark: isDark,
+                          ),
                         );
                       },
                     ),
@@ -223,100 +223,90 @@ class _HistoryViewState extends State<_HistoryView> {
   }
 }
 
-class _HistorySearchField extends StatelessWidget {
-  const _HistorySearchField({required this.controller, this.onFilterTap});
-
+class _FavoriteSearchField extends StatelessWidget {
+  const _FavoriteSearchField({
+    required this.isDark,
+    required this.controller,
+    this.onSearch,
+    required this.onFilterTap,
+  });
+  final bool isDark;
   final TextEditingController controller;
-  final VoidCallback? onFilterTap;
+  final VoidCallback? onSearch;
+  final VoidCallback onFilterTap;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 31,
-      child: TextField(
-        controller: controller,
-        style: TextStyle(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white
-              : const Color(0xFF434343),
-        ),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF1B2030)
-              : const Color(0xFFE8EBF1),
-          hintText: context.tr('flightNumber'),
-          hintStyle: const TextStyle(color: Color(0xFF8C8F99), fontSize: AppFonts.s15),
-          contentPadding: const EdgeInsets.symmetric(vertical: 0),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: 36,
-            maxWidth: 36,
-            minHeight: 31,
-            maxHeight: 31,
-          ),
-          suffixIconConstraints: const BoxConstraints(
-            minWidth: 36,
-            maxWidth: 36,
-            minHeight: 31,
-            maxHeight: 31,
-          ),
-          prefixIcon: const Padding(
-            padding: EdgeInsets.only(left: 4, right: 2),
-            child: Align(
-              alignment: Alignment.center,
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xFF3B78E7),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.search, color: Colors.white, size: 16),
-                ),
-              ),
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: onFilterTap,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Center(
+              child: Icon(Icons.tune, color: Color(0xFF3B78E7), size: 24),
             ),
           ),
-          suffixIcon: GestureDetector(
-            onTap: onFilterTap,
-            child: const Padding(
-              padding: EdgeInsets.only(right: 4, left: 2),
-              child: Align(
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Color(0xFF3B78E7),
-                      shape: BoxShape.circle,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.6) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF3B78E7).withValues(alpha: 0.5)),
+            ),
+            padding: const EdgeInsets.only(left: 12, right: 4),
+            child: Row(
+              children: [
+                const Icon(Icons.search, color: Color(0xFF8C8F99), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    style: TextStyle(color: isDark ? Colors.white : AppColors.primary, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'Flight number or Card code',
+                      hintStyle: const TextStyle(color: Color(0xFF8C8F99), fontSize: 14),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    child: Icon(Icons.tune, color: Colors.white, size: 16),
                   ),
                 ),
-              ),
+                ElevatedButton(
+                  onPressed: onSearch ?? () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    minimumSize: const Size(64, 34),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  child: Text(
+                    context.tr('search') == 'search' ? 'Search' : context.tr('search'),
+                    style: const TextStyle(color: Color(0xFF2F6FD8), fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
+                ),
+              ],
             ),
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: const BorderSide(color: Color(0xFF9AA7BE)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
-            borderSide: const BorderSide(color: Color(0xFF3B78E7)),
-          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.trip, required this.isDark});
+class _FavoriteCard extends StatelessWidget {
+  const _FavoriteCard({required this.trip, required this.isDark});
 
   final FlightModel trip;
   final bool isDark;
@@ -334,120 +324,216 @@ class _HistoryCard extends StatelessWidget {
 
     final depCode = _normalizeCode(trip.departure, fallback: '---');
     final arrCode = _normalizeCode(trip.arrival, fallback: 'OFF');
-    final depDate = _historyFormatDate(trip.departureDate ?? trip.date, localeCode);
-    final arrDate = _historyFormatDate(trip.arrivalDate ?? trip.date, localeCode);
+    final depDate = _favoriteFormatDate(trip.departureDate ?? trip.date, localeCode);
+    final arrDate = _favoriteFormatDate(trip.arrivalDate ?? trip.date, localeCode);
 
     final reportTime = trip.reportTime?.trim() ?? '';
     final legsLabel = trip.legs != null ? '${trip.legs} legs' : '';
     final flyTypeLabel = trip.flyType?.trim() ?? '';
 
-    final offerLoList = trip.offerLoList;
-    final askLoList = trip.askLoList;
-    final showLo = offerLoList.isNotEmpty || askLoList.isNotEmpty || arrCode == 'OFF';
+    bool leftIsMany = depCode.contains('-') || depCode == 'MANY';
+    bool rightIsMany = arrCode.contains('-') || arrCode == 'MANY';
 
-    final flightNumberColor = const Color(0xFF8A8F9E);
-    final mutedColor = isDark ? Colors.white60 : const Color(0xFF8A8F9E);
-    final textColor = isDark ? const Color(0xFF00C4FF) : AppColors.primary;
+    Widget buildFlightInfo() {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            trip.flightNumber.isEmpty ? '--' : trip.flightNumber.toUpperCase(),
+            style: const TextStyle(color: Color(0xFF00C4FF), fontWeight: FontWeight.w800, fontSize: AppFonts.s15),
+          ),
+          const SizedBox(width: 6),
+          if (reportTime.isNotEmpty) ...[
+            Text(context.tr('reportTimeLabel'), style: TextStyle(color: isDark ? const Color(0xFF8C8F99) : AppColors.primary, fontSize: AppFonts.s10)),
+            const SizedBox(width: 4),
+            Text(reportTime, style: const TextStyle(color: Color(0xFF00C4FF), fontWeight: FontWeight.w800, fontSize: AppFonts.s11)),
+            const SizedBox(width: 6),
+          ],
+          if (legsLabel.isNotEmpty) ...[
+            _FavoriteBadge(label: legsLabel),
+            const SizedBox(width: 4),
+          ],
+          if (flyTypeLabel.isNotEmpty) ...[
+            _FavoriteBadge(label: flyTypeLabel),
+          ],
+        ],
+      );
+    }
+
+    Widget buildRoute(String code, Color color) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(code, style: TextStyle(color: color, fontSize: AppFonts.s15, fontWeight: FontWeight.w900)),
+          const SizedBox(width: 6),
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+            alignment: Alignment.center,
+            child: const Icon(Icons.add, color: Colors.white, size: 10),
+          ),
+        ],
+      );
+    }
+
+    Widget buildLeftHeader() {
+      if (leftIsMany && depCode.contains('-')) {
+        return buildRoute(depCode, const Color(0xFF00C4FF));
+      }
+      if (!leftIsMany) {
+        return buildFlightInfo();
+      }
+      return const SizedBox.shrink();
+    }
+
+    Widget buildRightHeader() {
+      if (rightIsMany && arrCode.contains('-')) {
+        return buildRoute(arrCode, const Color(0xFFFF8A1F));
+      }
+      if (leftIsMany && trip.flightNumber.isNotEmpty && trip.flightNumber.trim() != '--' && trip.flightNumber.trim() != 'MANY') {
+        return buildFlightInfo();
+      }
+      return const SizedBox.shrink();
+    }
+
+    Widget buildHeader() {
+      final left = buildLeftHeader();
+      final right = buildRightHeader();
+      final hasLeft = left is! SizedBox;
+      final hasRight = right is! SizedBox;
+      if (!hasLeft && !hasRight) return const SizedBox.shrink();
+
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            if (hasLeft) left,
+            if (hasLeft && hasRight) ...[
+              const SizedBox(width: 12),
+              const Text('|', style: TextStyle(color: Color(0xFFFF8A1F), fontSize: 16, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 12),
+            ],
+            if (hasRight) right,
+          ],
+        ),
+      );
+    }
+
+    Widget buildLeftBody() {
+      if (leftIsMany) {
+        return const Text('Many', style: TextStyle(color: Color(0xFFFF8A1F), fontSize: AppFonts.s24, fontWeight: FontWeight.w900));
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(depCode, style: const TextStyle(color: Color(0xFF00C4FF), fontSize: AppFonts.s26, fontWeight: FontWeight.w900)),
+          if (depDate != '--') ...[
+            const SizedBox(width: 4),
+            Text(depDate, style: const TextStyle(color: Color(0xFF00C4FF), fontSize: AppFonts.s12, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: Color(0xFF00C4FF))),
+          ],
+        ],
+      );
+    }
+
+    Widget buildRightBody() {
+      if (rightIsMany) {
+        return const Text('Many', style: TextStyle(color: Color(0xFFFF8A1F), fontSize: AppFonts.s24, fontWeight: FontWeight.w900));
+      }
+      if (arrCode == 'OFF' || arrCode == 'DAY OFF') {
+        return const Text('Day off', style: TextStyle(color: Color(0xFFFF8A1F), fontSize: AppFonts.s24, fontWeight: FontWeight.w900));
+      }
+      if (arrCode == 'RESERVE') {
+        return const Text('Reserve', style: TextStyle(color: Color(0xFFFF8A1F), fontSize: AppFonts.s24, fontWeight: FontWeight.w900));
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(arrCode, style: const TextStyle(color: Color(0xFF00C4FF), fontSize: AppFonts.s26, fontWeight: FontWeight.w900)),
+          if (arrDate != '--') ...[
+            const SizedBox(width: 4),
+            Text(arrDate, style: const TextStyle(color: Color(0xFF00C4FF), fontSize: AppFonts.s12, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: Color(0xFF00C4FF))),
+          ],
+        ],
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF040404) : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 1.4),
+        color: isDark ? const Color(0xFF050B18).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF2F6FD8).withValues(alpha: 0.6), width: 1.0),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            Row(
-              children: [
-                Text(
-                  trip.flightNumber.isEmpty ? '--' : trip.flightNumber,
-                  style: TextStyle(
-                    color: flightNumberColor,
-                    fontWeight: FontWeight.w800,
-                    fontSize: AppFonts.s16,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (reportTime.isNotEmpty) ...[
-                  Text(
-                    context.tr('reportTimeLabel'),
-                    style: TextStyle(color: mutedColor, fontSize: AppFonts.s12),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    reportTime,
-                    style: TextStyle(
-                      color: textColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: AppFonts.s12,
-                    ),
-                  ),
-                ],
-                const Spacer(),
-                if (legsLabel.isNotEmpty) ...[
-                  _HistoryBadge(label: legsLabel),
-                  const SizedBox(width: 6),
-                ],
-                if (flyTypeLabel.isNotEmpty)
-                  _HistoryBadge(label: flyTypeLabel),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-
+            buildHeader(),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _HistoryAirportBlock(code: depCode, date: depDate, isDark: isDark),
+                Expanded(child: Center(child: buildLeftBody())),
                 Text(
-                  context.tr('forLabel'),
-                  style: const TextStyle(
-                    color: Color(0xFFFF8A1F),
-                    fontWeight: FontWeight.w800,
-                    fontSize: AppFonts.s18,
-                  ),
+                  context.tr('forLabel').isNotEmpty ? context.tr('forLabel') : 'For',
+                  style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: AppFonts.s18),
                 ),
-                _HistoryAirportBlock(code: arrCode, date: arrDate, isDark: isDark),
+                Expanded(child: Center(child: buildRightBody())),
               ],
             ),
-
-
-            if (showLo) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: _HistoryLoSummary(
-                        values: offerLoList.isNotEmpty
-                            ? offerLoList
-                            : [context.tr('none')],
-                        valueColor: const Color(0xFFFACC15),
-                      ),
-                    ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.keyboard_arrow_down, color: Colors.white60, size: 24),
+                const Spacer(),
+                ElevatedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.share, size: 14, color: Colors.white),
+                  label: Text(
+                    context.tr('share') == 'share' ? 'Share' : context.tr('share'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  Expanded(
-                    child: Center(
-                      child: _HistoryLoSummary(
-                        values: arrCode == 'OFF'
-                            ? [context.tr('none')]
-                            : askLoList.isNotEmpty
-                                ? askLoList
-                                : [context.tr('none')],
-                        valueColor: arrCode == 'OFF'
-                            ? const Color(0xFFFF8A1F)
-                            : Colors.redAccent,
-                      ),
-                    ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF8A1F),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    minimumSize: const Size(60, 32),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.chat_bubble_outline, size: 14, color: Colors.white),
+                  label: Text(
+                    context.tr('contact') == 'contact' ? 'Contact' : context.tr('contact'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2F6FD8),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    minimumSize: const Size(60, 32),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 36,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF5350),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.favorite_border, color: Colors.white, size: 18),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -455,15 +541,15 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
-String _historyFormatDate(String raw, String localeCode) {
+String _favoriteFormatDate(String raw, String localeCode) {
   final normalized = raw.trim();
   if (normalized.isEmpty) return '--';
-  final parsed = _historyTryParseDate(normalized);
+  final parsed = _favoriteTryParseDate(normalized);
   if (parsed == null) return normalized.toUpperCase();
   return DateFormat('d.MMM', localeCode).format(parsed).toUpperCase();
 }
 
-DateTime? _historyTryParseDate(String raw) {
+DateTime? _favoriteTryParseDate(String raw) {
   if (raw.isEmpty) return null;
   final direct = DateTime.tryParse(raw);
   if (direct != null) return direct;
@@ -477,8 +563,8 @@ DateTime? _historyTryParseDate(String raw) {
   return null;
 }
 
-class _HistoryAirportBlock extends StatelessWidget {
-  const _HistoryAirportBlock({
+class _FavoriteAirportBlock extends StatelessWidget {
+  const _FavoriteAirportBlock({
     required this.code,
     required this.date,
     required this.isDark,
@@ -510,8 +596,8 @@ class _HistoryAirportBlock extends StatelessWidget {
   }
 }
 
-class _HistoryBadge extends StatelessWidget {
-  const _HistoryBadge({required this.label});
+class _FavoriteBadge extends StatelessWidget {
+  const _FavoriteBadge({required this.label});
   final String label;
 
   @override
@@ -535,8 +621,8 @@ class _HistoryBadge extends StatelessWidget {
   }
 }
 
-class _HistoryLoSummary extends StatelessWidget {
-  const _HistoryLoSummary({required this.values, required this.valueColor});
+class _FavoriteLoSummary extends StatelessWidget {
+  const _FavoriteLoSummary({required this.values, required this.valueColor});
 
   final List<String> values;
   final Color valueColor;
@@ -619,8 +705,8 @@ class _HistoryLoSummary extends StatelessWidget {
   }
 }
 
-class _HistoryFilterSection extends StatelessWidget {
-  const _HistoryFilterSection({
+class _FavoriteFilterSection extends StatelessWidget {
+  const _FavoriteFilterSection({
     required this.isDark,
     required this.airports,
     required this.filterFlyTypes,
@@ -843,7 +929,7 @@ class _FieldChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = true;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1025,7 +1111,7 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = true;
     final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
     final panelColor = Colors.transparent;
     final optionsPanel = isDark
@@ -1275,7 +1361,7 @@ class _MultiSelectDialogContentState extends State<_MultiSelectDialogContent> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = true;
     final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
     final optionsPanel = isDark ? const Color(0xFF2B65C9) : AppColors.primary;
     final headerPanel = isDark ? Colors.transparent : const Color(0xFFE9F0FD);
@@ -1474,7 +1560,7 @@ class _LegsSliderDialogContentState extends State<_LegsSliderDialogContent> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = true;
     final primaryOrWhite = isDark ? Colors.white : AppColors.primary;
     final orange = const Color(0xFFFF8A1F);
 

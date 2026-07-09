@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:crew_swap/features/favorite/view/favorite_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,7 +16,7 @@ import '../../features/chat/view/chat_screen.dart';
 import '../../features/chat/view/chat_user_profile_screen.dart';
 import '../../features/chat/view/conversations_screen.dart';
 import '../../features/flight/view/flight_screen.dart';
-import '../../features/history/view/history_screen.dart';
+import '../../features/crew/view/crew_screen.dart';
 import '../../features/more/language/view/language_screen.dart';
 import '../../features/more/reports/view/reports_screen.dart';
 import '../../features/more/reports/view/report_user_screen.dart';
@@ -24,6 +25,10 @@ import '../../features/more/support/view/support_screen.dart';
 import '../../features/more/vacation/view/vacation_screen.dart';
 import '../../features/more/view/more_screen.dart';
 import '../../features/profile/view/profile_screen.dart';
+import '../../features/profile/view/personal_info_screen.dart';
+import '../../features/profile/view/fly_info_screen.dart';
+import '../../features/profile/view/subscription_screen.dart';
+import '../../features/notification/view/notification_screen.dart';
 import '../../features/splash/view/splash_screen.dart';
 import '../widgets/adaptive_layout.dart';
 import 'route_names.dart';
@@ -110,8 +115,8 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: RouteNames.history,
-                builder: (context, state) => const HistoryScreen(),
+                path: RouteNames.favorite,
+                builder: (context, state) => const FavoriteScreen(),
               ),
             ],
           ),
@@ -166,6 +171,22 @@ class AppRouter {
       GoRoute(
         path: RouteNames.moreSupport,
         builder: (context, state) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.profilePersonal,
+        builder: (context, state) => const PersonalInfoScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.profileFlyInfo,
+        builder: (context, state) => const FlyInfoScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.profileSubscription,
+        builder: (context, state) => const SubscriptionScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.notification,
+        builder: (context, state) => const NotificationScreen(),
       ),
     ],
   );

@@ -23,33 +23,26 @@ class ChatListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final nameColor = isDark ? Colors.white : AppColors.primary;
-    final subColor = isDark ? Colors.white : AppColors.primary;
-    final timeColor = isDark ? Colors.white : AppColors.primary;
-
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: Colors.white.withValues(alpha: 0.1),
+              width: 1,
+            ),
+          ),
+        ),
         child: Row(
           children: [
             Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF5AB1C7), Color(0xFF6490D6)],
-                ),
-                border: Border.all(color: AppColors.primary, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x33000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 3),
-                  ),
-                ],
+                color: Color(0xFF3B78E7),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -57,53 +50,57 @@ class ChatListItem extends StatelessWidget {
                     .toUpperCase(),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: AppFonts.s24,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     name,
-                    style: TextStyle(
-                      color: nameColor,
-                      fontSize: AppFonts.s15,
-                      fontWeight: FontWeight.w800,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     message,
                     style: TextStyle(
-                      color: subColor,
-                      fontSize: AppFonts.s14,
-                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
                   time,
-                  style: TextStyle(
-                    color: timeColor,
-                    fontWeight: FontWeight.w800,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 if (unreadCount > 0)
                   Container(
-                    width: 22,
-                    height: 22,
+                    width: 20,
+                    height: 20,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF2BBE53),
+                      color: Color(0xFF2ECA7F),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -111,13 +108,13 @@ class ChatListItem extends StatelessWidget {
                       '$unreadCount',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: AppFonts.s12,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   )
                 else
-                  const SizedBox(width: 22, height: 22),
+                  const SizedBox(width: 20, height: 20),
               ],
             ),
           ],

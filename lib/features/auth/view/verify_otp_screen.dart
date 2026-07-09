@@ -93,10 +93,12 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
         color: isDark ? Colors.white : Colors.black,
       ),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBackground : Colors.white,
+        color: isDark 
+            ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
+            : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? Colors.white : AppColors.primary,
+          color: isDark ? const Color(0xFF334155) : AppColors.lightFieldBorder,
           width: 1.2,
         ),
       ),

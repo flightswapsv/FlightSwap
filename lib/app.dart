@@ -12,6 +12,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/widgets/no_internet_banner.dart';
+import 'core/widgets/starry_background.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/cubit/auth_state.dart';
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
@@ -88,16 +89,18 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               routerConfig: appRouter.router,
-              builder: (context, child) => Stack(
-                children: [
-                  child ?? const SizedBox.shrink(),
-                  const Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: NoInternetBanner(),
-                  ),
-                ],
+              builder: (context, child) => StarryBackground(
+                child: Stack(
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: NoInternetBanner(),
+                    ),
+                  ],
+                ),
               ),
             );
           },

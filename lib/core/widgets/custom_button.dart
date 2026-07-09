@@ -25,13 +25,13 @@ class CustomButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: const Color(0xFF2F6FD8),
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.8),
+          disabledBackgroundColor: const Color(0xFF2F6FD8).withValues(alpha: 0.8),
           elevation: 6,
           shadowColor: Colors.black26,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(24), // Pill shape
           ),
         ),
         child: isLoading
@@ -47,7 +47,7 @@ class CustomButton extends StatelessWidget {
                 text,
                 style: const TextStyle(
                   fontSize: AppFonts.s16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w700, // Bolder text
                 ),
               ),
       ),

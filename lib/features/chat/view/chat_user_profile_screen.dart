@@ -80,7 +80,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.primary;
     final dividerColor = isDark
-        ? const Color(0xFF363636)
+        ? const Color(0xFF334155)
         : const Color(0xFF494949);
     final user = _user ?? widget.conversation?.peer;
     final displayName = user?.fullName.isNotEmpty == true
@@ -88,7 +88,7 @@ class _ChatUserProfileScreenState extends State<ChatUserProfileScreen> {
         : widget.conversation?.displayName ?? context.tr('unknownUser');
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

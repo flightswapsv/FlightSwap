@@ -46,11 +46,13 @@ class AppDropdownField extends StatelessWidget {
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkBackground : Colors.white,
+          color: isDark 
+              ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isDark ? Colors.white : AppColors.primary,
-            width: 1.0,
+            color: isDark ? const Color(0xFF334155) : AppColors.lightFieldBorder,
+            width: 1.2,
           ),
         ),
         child: Row(

@@ -72,17 +72,13 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = isDark ? Colors.white : AppColors.primary;
-    final fieldColor = isDark
-        ? const Color(0xFF1B3C74)
-        : const Color(0xFF5F91D8);
+    final titleColor = Colors.white;
+    final fieldColor = const Color(0xFF0F172A).withValues(alpha: 0.6);
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF3F3F3),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: isDark
-            ? const Color(0xFF111111)
-            : const Color(0xFFF3F3F3),
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           onPressed: () => context.pop(),
@@ -113,8 +109,8 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isDark
-                      ? const Color(0xFF4A5A83)
-                      : const Color(0xFF4D596C),
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFDCDCDC),
                 ),
               ),
               child: TextField(
@@ -125,7 +121,7 @@ class _ReportUserScreenState extends State<ReportUserScreen> {
                 decoration: InputDecoration(
                   hintText: context.tr('writeDetails'),
                   hintStyle: const TextStyle(
-                    color: Color(0xFFD4D9E2),
+                    color: Colors.white54,
                     fontWeight: FontWeight.w600,
                   ),
                   border: InputBorder.none,

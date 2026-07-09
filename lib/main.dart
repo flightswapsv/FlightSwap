@@ -2,10 +2,12 @@ import 'dart:io';
 import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 
@@ -13,7 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
-    if (Platform.isIOS) {
+    if (!kIsWeb && Platform.isIOS) {
       FirebaseMessaging.instance.onTokenRefresh.first.then((token) {
 
         print('🔥 FCM Device Token (iOS): $token');
@@ -43,13 +45,12 @@ Future<void> main() async {
 }
 
 Future<Storage> _buildStorage() async {
-  final storageDirectory = Directory(
-    '${Directory.systemTemp.path}/crew_swap_hydrated_storage',
-  );
-
-  if (!storageDirectory.existsSync()) {
-    storageDirectory.createSync(recursive: true);
+  if (kIsWeb) {
+    return HydratedStorage.build(
+      storageDirectory: HydratedStorageDirectory.web,
+    );
   }
+  final storageDirectory = await getApplicationDocumentsDirectory();
 
   return HydratedStorage.build(
     storageDirectory: HydratedStorageDirectory(storageDirectory.path),

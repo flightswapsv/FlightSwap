@@ -248,13 +248,13 @@ class _VacationScreenState extends State<VacationScreen> {
       raw,
       root['items'],
       root['swaps'],
-      root['history'],
+      root['favorite'],
       root['results'],
       root['rows'],
       root['data'],
       dataMap['items'],
       dataMap['swaps'],
-      dataMap['history'],
+      dataMap['favorite'],
       dataMap['results'],
       dataMap['rows'],
       dataMap['data'],
@@ -706,7 +706,7 @@ class _VacationTabs extends StatelessWidget {
       height: 34,
       decoration: BoxDecoration(
         color: MoreUi.isDark(context)
-            ? const Color(0xFF1B2030)
+            ? const Color(0xFF0F172A).withValues(alpha: 0.4)
             : const Color(0xFFE4E7EE),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -792,7 +792,7 @@ class _SearchField extends StatelessWidget {
         decoration: InputDecoration(
           filled: true,
           fillColor: MoreUi.isDark(context)
-              ? const Color(0xFF1B2030)
+              ? const Color(0xFF0F172A).withValues(alpha: 0.4)
               : const Color(0xFFE8EBF1),
           hintText: context.tr('flightNumber'),
           hintStyle: const TextStyle(color: Color(0xFF8C8F99), fontSize: AppFonts.s15),
@@ -1515,7 +1515,7 @@ class _VacationItem {
     final trip = _readTrip(json);
     final user = _readUser(json, trip);
     final rowId = _toInt(
-      json['id'] ?? json['swap_id'] ?? json['request_id'] ?? json['history_id'],
+      json['id'] ?? json['swap_id'] ?? json['request_id'] ?? json['favorite_id'],
     );
     final publishedTripId = _toInt(
       trip['id'] ??

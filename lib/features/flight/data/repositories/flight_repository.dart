@@ -31,13 +31,21 @@ class FlightRepository {
     );
   }
 
-  Future<FlightPage> crewFlights({int page = 1}) async {
-    final result = await _remote.crewFlights(page: page);
+  Future<FlightPage> savedFlights({int page = 1}) async {
+    final result = await _remote.savedFlights(page: page);
     return (
       items: _parseList(result.items),
       currentPage: result.currentPage,
       lastPage: result.lastPage,
     );
+  }
+
+  Future<void> addFavorite(int tripId) async {
+    await _remote.addFavorite(tripId);
+  }
+
+  Future<void> removeFavorite(int tripId) async {
+    await _remote.removeFavorite(tripId);
   }
 
   List<FlightModel> _parseList(List<dynamic> raw) => raw
@@ -96,5 +104,13 @@ class FlightRepository {
       requesterTripId: requesterTripId,
       message: message,
     );
+  }
+
+  Future<String> confirmSwap(int swapId) async {
+    return _remote.confirmSwap(swapId);
+  }
+
+  Future<String> rejectSwap(int swapId) async {
+    return _remote.rejectSwap(swapId);
   }
 }

@@ -147,6 +147,7 @@ String _dioFriendlyMessage(
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
+    case DioExceptionType.transformTimeout:
       return AppLocalizations.trCurrent('requestTimedOutFriendly');
 
     case DioExceptionType.connectionError:

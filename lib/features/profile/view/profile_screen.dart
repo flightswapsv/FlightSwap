@@ -254,7 +254,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final selected = await showDialog<String>(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (_) => _BaseAirportPickerDialog(
+      builder: (_) => BaseAirportPickerDialog(
         initialValue: _baseController.text.trim(),
         options: options.isEmpty ? _baseAirportOptions : options,
       ),
@@ -278,7 +278,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final selected = await showDialog<RegistrationOption>(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (_) => _OptionsPickerDialog(
+      builder: (_) => OptionsPickerDialog(
         title: context.tr('airline'),
         options: options,
         initialId: widget.user?.airlineId,
@@ -304,7 +304,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final selected = await showDialog<RegistrationOption>(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (_) => _OptionsPickerDialog(
+      builder: (_) => OptionsPickerDialog(
         title: context.tr('position'),
         options: options,
         initialId: widget.user?.positionId,
@@ -330,7 +330,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final selected = await showDialog<RegistrationOption>(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (_) => _OptionsPickerDialog(
+      builder: (_) => OptionsPickerDialog(
         title: context.tr('aircraft'),
         options: options,
         initialId: widget.user?.planeTypeId,
@@ -350,25 +350,12 @@ class _ProfileViewState extends State<_ProfileView> {
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isLoggingOut =
-        context.watch<AuthCubit>().state.status == AuthStatus.loading;
+    final isDark = true; // Force dark mode styling
 
-    final bgColor = isDark ? AppColors.darkBackground : const Color(0xFFF3F3F3);
-    final cardColor = isDark
-        ? const Color(0xFF121212)
-        : const Color(0xFFE9EBF0);
-    final dividerColor = isDark
-        ? const Color(0xFF303030)
-        : const Color(0xFFD8D9E2);
-    final titleColor = isDark ? Colors.white : AppColors.primary;
-    final mainTextColor = isDark ? Colors.white : AppColors.primary;
-    final valueTextColor = isDark ? Colors.white : AppColors.primary;
-    final iconColor = isDark ? Colors.white : AppColors.primary;
-    final passiveEyeColor = const Color(0xFFB6B6B6);
+    final bgColor = const Color(0xFF07101E);
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: const AppBottomNavBar(
         currentItem: AppNavItem.profile,
       ),
@@ -377,222 +364,64 @@ class _ProfileViewState extends State<_ProfileView> {
           maxWidth: 640,
           child: user == null
             ? Center(child: Text(context.tr('noProfileDataAvailable')))
-            : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-                child: Column(
-                  children: [
-                    Text(
-                      context.tr('profile'),
-                      style: TextStyle(
-                        fontSize: AppFonts.s18,
-                        fontWeight: FontWeight.w500,
-                        color: titleColor,
-                      ),
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(34.0, 20.0, 34.0, 20.0),
+                children: [
+                  _HeaderSection(
+                    user: user,
+                    isDark: isDark,
+                    localProfileImagePath: _localProfileImagePath,
+                    imageSaving: _isSaving('profile_image'),
+                    onEditImage: _pickAndUploadProfileImage,
+                  ),
+                  const SizedBox(height: 16),
+                  if (widget.state.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: LinearProgressIndicator(),
                     ),
-                    const SizedBox(height: 14),
-                    _HeaderSection(
-                      user: user,
-                      isDark: isDark,
-                      localProfileImagePath: _localProfileImagePath,
-                      imageSaving: _isSaving('profile_image'),
-                      onEditImage: _pickAndUploadProfileImage,
-                    ),
-                    const SizedBox(height: 16),
-                    if (widget.state.isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 10),
-                        child: LinearProgressIndicator(),
-                      ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          _ProfileSelectableRow(
-                            label: context.tr('baseAirport'),
-                            value: _baseController.text,
-                            icon: Icons.location_on_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isSaving: _isSaving('country_base'),
-                            onTap: _pickBaseAirport,
-                          ),
-                          _ProfileEditableRow(
-                            label: context.tr('employeeId'),
-                            fieldKey: 'employee_id',
-                            controller: _employeeIdController,
-                            icon: Icons.badge_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isEditing: _isEditing('employee_id'),
-                            isSaving: _isSaving('employee_id'),
-                            onEdit: () => _toggleEditing('employee_id'),
-                            onSave: () => _saveField(
-                              'employee_id',
-                              _employeeIdController,
-                            ),
-                          ),
-                          _ProfileSelectableRow(
-                            label: context.tr('company'),
-                            value: _companyController.text,
-                            icon: Icons.airlines_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isSaving: _isSaving('airline_id'),
-                            onTap: _pickAirline,
-                          ),
-                          _ProfileSelectableRow(
-                            label: context.tr('position'),
-                            value: _positionController.text,
-                            icon: Icons.work_outline,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isSaving: _isSaving('position_id'),
-                            onTap: _pickPosition,
-                          ),
-                          _ProfileSelectableRow(
-                            label: context.tr('aircraft'),
-                            value: _planeTypeController.text,
-                            icon: Icons.flight_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isSaving: _isSaving('plane_type_id'),
-                            onTap: _pickPlaneType,
-                          ),
-                          _ProfileEditableRow(
-                            label: context.tr('phone'),
-                            fieldKey: 'phone',
-                            controller: _phoneController,
-                            icon: Icons.phone_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            isEditing: _isEditing('phone'),
-                            isSaving: _isSaving('phone'),
-                            keyboardType: TextInputType.phone,
-                            onEdit: () => _toggleEditing('phone'),
-                            onSave: () => _saveField('phone', _phoneController),
-                          ),
-                          _ProfileRow(
-                            label: context.tr('profileVisibility'),
-                            value: '',
-                            icon: Icons.remove_red_eye_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: dividerColor,
-                            trailing: _isSaving('profile_visible')
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : GestureDetector(
-                                    onTap: _toggleProfileVisibility,
-                                    child: Icon(
-                                      (user.profileVisible ?? false)
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                      color: (user.profileVisible ?? false)
-                                          ? passiveEyeColor
-                                          : iconColor,
-                                      size: 26,
-                                    ),
-                                  ),
-                          ),
-                          _ProfileRow(
-                            label: context.tr('phoneVisibility'),
-                            value: '',
-                            icon: Icons.smartphone_outlined,
-                            iconColor: iconColor,
-                            labelColor: mainTextColor,
-                            valueColor: valueTextColor,
-                            dividerColor: Colors.transparent,
-                            trailing: _isSaving('phone_visible')
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : GestureDetector(
-                                    onTap: _togglePhoneVisibility,
-                                    child: Icon(
-                                      (user.phoneVisible ?? false)
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                      color: (user.phoneVisible ?? false)
-                                          ? passiveEyeColor
-                                          : iconColor,
-                                      size: 26,
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton.icon(
-                        onPressed: isLoggingOut
-                            ? null
-                            : () => context.read<AuthCubit>().logout(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF24841),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                        ),
-                        icon: isLoggingOut
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.logout, size: 22),
-                        label: Text(
-                          isLoggingOut
-                              ? context.tr('loading')
-                              : context.tr('logOut'),
-                          style: const TextStyle(
-                            fontSize: AppFonts.s16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _DeleteAccountButton(
-                      isDeleting: widget.state.isDeleting,
-                      onTap: _showDeleteConfirmation,
-                    ),
-                  ],
-                ),
+                  const SizedBox(height: 24),
+                  _ProfileMenuRow(
+                    label: 'Personal',
+                    icon: Icons.person_outline,
+                    iconColor: Colors.white,
+                    labelColor: Colors.white,
+                    onTap: () => context.push(RouteNames.profilePersonal),
+                  ),
+                  const SizedBox(height: 16),
+                  _ProfileMenuRow(
+                    label: 'Fly information',
+                    icon: Icons.flight_outlined,
+                    iconColor: Colors.white,
+                    labelColor: Colors.white,
+                    onTap: () => context.push(RouteNames.profileFlyInfo),
+                  ),
+                  const SizedBox(height: 16),
+                  _ProfileMenuRow(
+                    label: 'Subscription',
+                    icon: Icons.diamond_outlined,
+                    iconColor: Colors.white,
+                    labelColor: Colors.white,
+                    onTap: () => context.push(RouteNames.profileSubscription),
+                  ),
+                  const SizedBox(height: 16),
+                  _ProfileMenuRow(
+                    label: 'Help',
+                    icon: Icons.help_outline,
+                    iconColor: Colors.white,
+                    labelColor: Colors.white,
+                    onTap: () => context.push(RouteNames.moreSupport),
+                  ),
+                  const SizedBox(height: 16),
+                  _LogoutMenuRow(
+                    label: 'Log out',
+                    icon: Icons.exit_to_app,
+                    onTap: () => context.read<AuthCubit>().logout(),
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
-          ),
+        ),
       ),
     );
   }
@@ -625,177 +454,110 @@ class _HeaderSection extends StatelessWidget {
       localProfileImagePath,
       user.profileImageUrl,
     );
-    final status = _normalizeStatus(user.status);
-    final statusLabel = switch (status) {
-      _ProfileStatus.active => context.tr('statusActive'),
-      _ProfileStatus.blocked => context.tr('statusBlocked'),
-      _ProfileStatus.inactive => context.tr('statusInactive'),
-    };
-    final statusBackground = switch (status) {
-      _ProfileStatus.active => const Color(
-        0xFFD8F2E3,
-      ).withValues(alpha: isDark ? 0.20 : 1),
-      _ProfileStatus.blocked => const Color(
-        0xFFF8D4D4,
-      ).withValues(alpha: isDark ? 0.20 : 1),
-      _ProfileStatus.inactive => const Color(
-        0xFFF6D7D7,
-      ).withValues(alpha: isDark ? 0.18 : 1),
-    };
-    final statusColor = switch (status) {
-      _ProfileStatus.active => const Color(0xFF2D9E59),
-      _ProfileStatus.blocked => const Color(0xFFB46D6D),
-      _ProfileStatus.inactive => const Color(0xFFB46D6D),
-    };
-    final statusIcon = switch (status) {
-      _ProfileStatus.active => Icons.check_circle_outline,
-      _ProfileStatus.blocked => Icons.block_outlined,
-      _ProfileStatus.inactive => Icons.sentiment_dissatisfied_outlined,
-    };
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
       children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF4E86D0), Color(0xFF58A9B7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                border: Border.all(color: AppColors.primary, width: 4),
-              ),
-              alignment: Alignment.center,
-              child: ClipOval(
-                child: avatarProvider == null
-                    ? Text(
-                        _initial(displayName),
-                        style: const TextStyle(
-                          fontSize: AppFonts.s50,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFECECEC),
-                        ),
-                      )
-                    : Image(
-                        image: avatarProvider,
-                        width: 96,
-                        height: 96,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Text(
-                          _initial(displayName),
-                          style: const TextStyle(
-                            fontSize: AppFonts.s50,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFECECEC),
-                          ),
-                        ),
-                      ),
+        GestureDetector(
+          onTap: imageSaving ? null : onEditImage,
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
+                width: 1.5,
               ),
             ),
-            Positioned(
-              right: -2,
-              bottom: -2,
-              child: GestureDetector(
-                onTap: imageSaving ? null : onEditImage,
-                child: Container(
-                  width: 31,
-                  height: 31,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isDark ? AppColors.darkBackground : Colors.white,
-                      width: 2,
-                    ),
-                  ),
-                  child: imageSaving
-                      ? const Center(
-                          child: SizedBox(
-                            width: 15,
-                            height: 15,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+            child: ClipOval(
+              child: imageSaving
+                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                  : avatarProvider == null
+                      ? Container(
+                          color: const Color(0xFFD9D9D9),
+                          alignment: Alignment.center,
+                          child: Text(
+                            _initial(displayName),
+                            style: const TextStyle(
+                              fontSize: 60,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFECECEC),
                             ),
                           ),
                         )
-                      : const Icon(
-                          Icons.edit_outlined,
-                          color: Colors.white,
-                          size: 17,
+                      : Image(
+                          image: avatarProvider,
+                          width: 140,
+                          height: 140,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            color: const Color(0xFFD9D9D9),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _initial(displayName),
+                              style: const TextStyle(
+                                fontSize: 60,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFECECEC),
+                              ),
+                            ),
+                          ),
                         ),
-                ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          displayName,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+        Text(
+          roleLabel,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w500,
+            color: textColor.withValues(alpha: 0.85),
+          ),
+        ),
+        const SizedBox(height: 32),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: _InfoCard(
+                icon: Icons.diamond_outlined,
+                iconBackgroundColor: const Color(0xFF2B6ED4),
+                text: 'Basic',
+                isDark: isDark,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _InfoCard(
+                icon: Icons.swap_horiz,
+                iconBackgroundColor: const Color(0xFF5DC729),
+                text: 'Swaps : 0',
+                isDark: isDark,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _InfoCard(
+                icon: Icons.location_on_outlined,
+                iconBackgroundColor: const Color(0xFFD49E2B),
+                text: 'Base : ${user.countryBase ?? ''}',
+                isDark: isDark,
               ),
             ),
           ],
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppFonts.s16,
-                    fontWeight: FontWeight.w800,
-                    color: textColor,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        roleLabel,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: AppFonts.s15,
-                          fontWeight: FontWeight.w500,
-                          color: textColor,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusBackground,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(statusIcon, color: statusColor, size: 15),
-                          const SizedBox(width: 4),
-                          Text(
-                            statusLabel,
-                            style: TextStyle(
-                              fontSize: AppFonts.s12,
-                              fontWeight: FontWeight.w700,
-                              color: statusColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );
@@ -804,26 +566,6 @@ class _HeaderSection extends StatelessWidget {
   static String _initial(String name) {
     if (name.trim().isEmpty) return 'Y';
     return name.trim().substring(0, 1).toUpperCase();
-  }
-
-  static _ProfileStatus _normalizeStatus(String? status) {
-    final normalized = (status ?? '').trim().toLowerCase();
-    if (normalized.contains('block') || normalized.contains('ban')) {
-      return _ProfileStatus.blocked;
-    }
-    if (normalized.contains('inactive') ||
-        normalized.contains('not active') ||
-        normalized == '0') {
-      return _ProfileStatus.inactive;
-    }
-    if (normalized.isEmpty ||
-        normalized.contains('active') ||
-        normalized == '1' ||
-        normalized.contains('approved') ||
-        normalized.contains('enabled')) {
-      return _ProfileStatus.active;
-    }
-    return _ProfileStatus.active;
   }
 
   static ImageProvider<Object>? _resolveAvatarProvider(
@@ -838,7 +580,7 @@ class _HeaderSection extends StatelessWidget {
     final remote = remotePath?.trim() ?? '';
     if (remote.isEmpty) return null;
 
-    if (_looksLikeLocalPath(remote)) {
+    if (remote.startsWith('/data/') || remote.startsWith('/var/') || remote.startsWith('/private/') || remote.startsWith('/Users/')) {
       return FileImage(File(remote));
     }
 
@@ -851,12 +593,69 @@ class _HeaderSection extends StatelessWidget {
         : '${AppConstants.baseUrl}/$remote';
     return NetworkImage(normalized);
   }
+}
 
-  static bool _looksLikeLocalPath(String value) {
-    return value.startsWith('/data/') ||
-        value.startsWith('/var/') ||
-        value.startsWith('/private/') ||
-        value.startsWith('/Users/');
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.iconBackgroundColor,
+    required this.text,
+    required this.isDark,
+  });
+  
+  final IconData icon;
+  final Color iconBackgroundColor;
+  final String text;
+  final bool isDark;
+  
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 110,
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.15),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconBackgroundColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: iconBackgroundColor.withValues(alpha: 0.4),
+                  blurRadius: 16,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: Colors.white, size: 24),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1031,8 +830,8 @@ class _DeleteAccountDialog extends StatelessWidget {
 
 enum _ProfileStatus { active, inactive, blocked }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({
+class ProfileRow extends StatelessWidget {
+  const ProfileRow({
     required this.label,
     required this.value,
     required this.icon,
@@ -1095,8 +894,8 @@ class _ProfileRow extends StatelessWidget {
   }
 }
 
-class _ProfileEditableRow extends StatelessWidget {
-  const _ProfileEditableRow({
+class ProfileEditableRow extends StatelessWidget {
+  const ProfileEditableRow({
     required this.label,
     required this.fieldKey,
     required this.controller,
@@ -1214,8 +1013,8 @@ class _ProfileEditableRow extends StatelessWidget {
   }
 }
 
-class _ProfileSelectableRow extends StatelessWidget {
-  const _ProfileSelectableRow({
+class ProfileSelectableRow extends StatelessWidget {
+  const ProfileSelectableRow({
     required this.label,
     required this.value,
     required this.icon,
@@ -1299,8 +1098,8 @@ class _ProfileSelectableRow extends StatelessWidget {
   }
 }
 
-class _BaseAirportPickerDialog extends StatefulWidget {
-  const _BaseAirportPickerDialog({
+class BaseAirportPickerDialog extends StatefulWidget {
+  const BaseAirportPickerDialog({
     required this.initialValue,
     required this.options,
   });
@@ -1309,11 +1108,11 @@ class _BaseAirportPickerDialog extends StatefulWidget {
   final List<String> options;
 
   @override
-  State<_BaseAirportPickerDialog> createState() =>
-      _BaseAirportPickerDialogState();
+  State<BaseAirportPickerDialog> createState() =>
+      BaseAirportPickerDialogState();
 }
 
-class _BaseAirportPickerDialogState extends State<_BaseAirportPickerDialog> {
+class BaseAirportPickerDialogState extends State<BaseAirportPickerDialog> {
   late final TextEditingController _searchController;
 
   @override
@@ -1533,8 +1332,8 @@ class _ProfilePopupOverlay extends StatelessWidget {
   }
 }
 
-class _OptionsPickerDialog extends StatefulWidget {
-  const _OptionsPickerDialog({
+class OptionsPickerDialog extends StatefulWidget {
+  const OptionsPickerDialog({
     required this.title,
     required this.options,
     this.initialId,
@@ -1545,10 +1344,10 @@ class _OptionsPickerDialog extends StatefulWidget {
   final int? initialId;
 
   @override
-  State<_OptionsPickerDialog> createState() => _OptionsPickerDialogState();
+  State<OptionsPickerDialog> createState() => OptionsPickerDialogState();
 }
 
-class _OptionsPickerDialogState extends State<_OptionsPickerDialog> {
+class OptionsPickerDialogState extends State<OptionsPickerDialog> {
   late final TextEditingController _searchController;
 
   @override
@@ -1715,6 +1514,104 @@ class _OptionsPickerDialogState extends State<_OptionsPickerDialog> {
                   ),
                   child: const Icon(Icons.close, color: Colors.white, size: 24),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileMenuRow extends StatelessWidget {
+  const _ProfileMenuRow({
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+    required this.labelColor,
+    required this.onTap,
+    this.showArrow = true,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+  final Color labelColor;
+  final VoidCallback onTap;
+  final bool showArrow;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 60,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.15),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: labelColor,
+                ),
+              ),
+            ),
+            if (showArrow)
+              Icon(Icons.arrow_forward_ios, color: iconColor.withValues(alpha: 0.5), size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LogoutMenuRow extends StatelessWidget {
+  const _LogoutMenuRow({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFF383C),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 22),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
               ),
             ),
           ],
