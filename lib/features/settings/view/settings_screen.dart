@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../auth/data/repositories/auth_repository.dart';
 import '../data/repositories/settings_repository.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -15,13 +16,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isLoading = false;
-  
-  // Notification settings
-  bool _swapRequests = true;
-  bool _messages = true;
-  bool _systemUpdates = false;
 
-  // Privacy settings
+  
+  bool _friendsNotification = true;
+  bool _notFriendNotification = false;
+  bool _matchingNotification = true;
+
+  
   bool _hideEmployeeId = false;
   bool _showOnlineStatus = true;
 
@@ -36,11 +37,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveNotificationSettings() async {
     setState(() => _isLoading = true);
     try {
-      final repo = context.read<SettingsRepository>();
+      final repo = SettingsRepository(context.read<AuthRepository>());
       await repo.updateNotificationSettings({
-        'swap_requests': _swapRequests,
-        'messages': _messages,
-        'system_updates': _systemUpdates,
+        'friends_notification': _friendsNotification,
+        'not_friend_notification': _notFriendNotification,
+        'matching_notification': _matchingNotification,
       });
       _showSuccess(context.tr('settingsSaved') == 'settingsSaved' ? 'Settings Saved' : context.tr('settingsSaved'));
     } catch (e) {
@@ -53,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _savePrivacySettings() async {
     setState(() => _isLoading = true);
     try {
-      final repo = context.read<SettingsRepository>();
+      final repo = SettingsRepository(context.read<AuthRepository>());
       await repo.updatePrivacySettings({
         'hide_employee_id': _hideEmployeeId,
         'show_online_status': _showOnlineStatus,
@@ -88,26 +89,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   SwitchListTile(
-                    title: const Text('Swap Requests', style: TextStyle(color: Colors.white70)),
-                    value: _swapRequests,
+                    title: const Text('Friends notifications', style: TextStyle(color: Colors.white70)),
+                    value: _friendsNotification,
                     onChanged: (val) {
-                      setState(() => _swapRequests = val);
+                      setState(() => _friendsNotification = val);
                       _saveNotificationSettings();
                     },
                   ),
                   SwitchListTile(
-                    title: const Text('Messages', style: TextStyle(color: Colors.white70)),
-                    value: _messages,
+                    title: const Text('Non-friends notifications', style: TextStyle(color: Colors.white70)),
+                    value: _notFriendNotification,
                     onChanged: (val) {
-                      setState(() => _messages = val);
+                      setState(() => _notFriendNotification = val);
                       _saveNotificationSettings();
                     },
                   ),
                   SwitchListTile(
-                    title: const Text('System Updates', style: TextStyle(color: Colors.white70)),
-                    value: _systemUpdates,
+                    title: const Text('Matching notifications', style: TextStyle(color: Colors.white70)),
+                    value: _matchingNotification,
                     onChanged: (val) {
-                      setState(() => _systemUpdates = val);
+                      setState(() => _matchingNotification = val);
                       _saveNotificationSettings();
                     },
                   ),

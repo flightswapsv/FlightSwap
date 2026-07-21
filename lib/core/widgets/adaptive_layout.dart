@@ -97,9 +97,9 @@ class AdaptiveShell extends StatelessWidget {
             label: Text(context.tr('chat')),
           ),
           NavigationRailDestination(
-            icon: const Icon(Icons.favorite_border),
-            selectedIcon: const Icon(Icons.favorite),
-            label: Text(context.tr('favorite')),
+            icon: const Icon(Icons.group_outlined),
+            selectedIcon: const Icon(Icons.group),
+            label: Text(context.tr('crew')),
           ),
           NavigationRailDestination(
             icon: const Icon(Icons.menu_outlined),

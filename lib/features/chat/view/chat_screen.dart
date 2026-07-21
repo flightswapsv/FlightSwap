@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +20,7 @@ import '../data/models/message_model.dart';
 import '../data/repositories/chat_repository.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../widgets/message_bubble.dart';
+import '../../../core/widgets/figma_background.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, this.conversation});
@@ -256,12 +257,13 @@ class _ChatScreenState extends State<ChatScreen> {
     final inputTextColor = isDark ? Colors.white : const Color(0xFF404550);
     final conversation = widget.conversation;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
+    return FigmaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
               padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
               child: Row(
                 children: [
@@ -464,6 +466,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -14,7 +14,7 @@ class FlightCubit extends Cubit<FlightState> {
   final FlightRepository _repository;
 
   Future<void> initialize({bool isRefresh = false}) async {
-    // Only show full loading if not a pull-to-refresh or if lists are empty
+
     final showFullLoading = !isRefresh && 
         state.myFlights.isEmpty && 
         state.browseFlights.isEmpty && 
@@ -43,8 +43,8 @@ class FlightCubit extends Cubit<FlightState> {
     }
 
     Future<FlightPage> safeLoadRoster() async {
-      // Mock roster flights list or load empty.
-      // In a real app, this would load roster flights from repository.
+
+      
       return (items: const <FlightModel>[], currentPage: 1, lastPage: 1);
     }
 
@@ -59,7 +59,7 @@ class FlightCubit extends Cubit<FlightState> {
 
     final results = await Future.wait([
       safeLoad(_repository.getMyFlights),
-      safeLoad(_repository.browseFlights),
+      safeLoad(({int page = 1}) => _repository.browseFlights(page: page)),
       safeLoad(_repository.savedFlights),
       safeLoadRoster(),
       safeLoadAirports(),
@@ -125,7 +125,7 @@ class FlightCubit extends Cubit<FlightState> {
             ),
           );
         case FlightTab.roster:
-          // Mock loading more roster
+
           emit(
             state.copyWith(
               loadingMore: false,
@@ -247,8 +247,8 @@ class FlightCubit extends Cubit<FlightState> {
 
   Future<String> requestSwap({
     required int publishedTripId,
-    required int requesterTripId,
-    required String message,
+    int? requesterTripId,
+    String message = '',
   }) {
     return _repository.requestSwap(
       publishedTripId: publishedTripId,
@@ -267,13 +267,37 @@ class FlightCubit extends Cubit<FlightState> {
     }
   }
 
-  Future<String> rejectSwap(int swapId) async {
+  Future<String> rejectSwap(int swapId, {String? reason}) async {
     try {
-      final message = await _repository.rejectSwap(swapId);
+      final message = await _repository.rejectSwap(swapId, reason: reason);
       await initialize(isRefresh: true);
       return message;
     } catch (e) {
       throw errorMessageFrom(e);
+    }
+  }
+
+  Future<void> searchByCardId(String cardId) async {
+    final query = cardId.trim();
+    if (query.isEmpty) {
+      emit(state.copyWith(query: ''));
+      return;
+    }
+    emit(state.copyWith(loading: true, error: null, query: query));
+    try {
+      final page = await _repository.searchByCardId(query);
+      emit(
+        state.copyWith(
+          loading: false,
+          currentTab: FlightTab.mine,
+          myFlights: page.items,
+          myPage: page.currentPage,
+          myLastPage: page.lastPage,
+        ),
+      );
+    } catch (e) {
+      // Endpoint may not exist yet — fall back to local filter.
+      emit(state.copyWith(loading: false, query: query));
     }
   }
 

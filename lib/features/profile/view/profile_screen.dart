@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -14,6 +14,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/figma_background.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../../auth/data/models/registration_options_model.dart';
@@ -350,7 +351,7 @@ class _ProfileViewState extends State<_ProfileView> {
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
-    final isDark = true; // Force dark mode styling
+    final isDark = true; 
 
     final bgColor = const Color(0xFF07101E);
 
@@ -359,68 +360,70 @@ class _ProfileViewState extends State<_ProfileView> {
       bottomNavigationBar: const AppBottomNavBar(
         currentItem: AppNavItem.profile,
       ),
-      body: SafeArea(
-        child: AdaptiveBody(
-          maxWidth: 640,
-          child: user == null
-            ? Center(child: Text(context.tr('noProfileDataAvailable')))
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(34.0, 20.0, 34.0, 20.0),
-                children: [
-                  _HeaderSection(
-                    user: user,
-                    isDark: isDark,
-                    localProfileImagePath: _localProfileImagePath,
-                    imageSaving: _isSaving('profile_image'),
-                    onEditImage: _pickAndUploadProfileImage,
-                  ),
-                  const SizedBox(height: 16),
-                  if (widget.state.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: LinearProgressIndicator(),
+      body: FigmaBackground(
+        child: SafeArea(
+          child: AdaptiveBody(
+            maxWidth: 640,
+            child: user == null
+              ? Center(child: Text(context.tr('noProfileDataAvailable'), style: const TextStyle(color: Colors.white)))
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(34.0, 20.0, 34.0, 20.0),
+                  children: [
+                    _HeaderSection(
+                      user: user,
+                      isDark: isDark,
+                      localProfileImagePath: _localProfileImagePath,
+                      imageSaving: _isSaving('profile_image'),
+                      onEditImage: _pickAndUploadProfileImage,
                     ),
-                  const SizedBox(height: 24),
-                  _ProfileMenuRow(
-                    label: 'Personal',
-                    icon: Icons.person_outline,
-                    iconColor: Colors.white,
-                    labelColor: Colors.white,
-                    onTap: () => context.push(RouteNames.profilePersonal),
-                  ),
-                  const SizedBox(height: 16),
-                  _ProfileMenuRow(
-                    label: 'Fly information',
-                    icon: Icons.flight_outlined,
-                    iconColor: Colors.white,
-                    labelColor: Colors.white,
-                    onTap: () => context.push(RouteNames.profileFlyInfo),
-                  ),
-                  const SizedBox(height: 16),
-                  _ProfileMenuRow(
-                    label: 'Subscription',
-                    icon: Icons.diamond_outlined,
-                    iconColor: Colors.white,
-                    labelColor: Colors.white,
-                    onTap: () => context.push(RouteNames.profileSubscription),
-                  ),
-                  const SizedBox(height: 16),
-                  _ProfileMenuRow(
-                    label: 'Help',
-                    icon: Icons.help_outline,
-                    iconColor: Colors.white,
-                    labelColor: Colors.white,
-                    onTap: () => context.push(RouteNames.moreSupport),
-                  ),
-                  const SizedBox(height: 16),
-                  _LogoutMenuRow(
-                    label: 'Log out',
-                    icon: Icons.exit_to_app,
-                    onTap: () => context.read<AuthCubit>().logout(),
-                  ),
-                  const SizedBox(height: 32),
-                ],
-              ),
+                    const SizedBox(height: 16),
+                    if (widget.state.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: LinearProgressIndicator(),
+                      ),
+                    const SizedBox(height: 24),
+                    _ProfileMenuRow(
+                      label: 'Personal',
+                      icon: Icons.person_outline,
+                      iconColor: Colors.white,
+                      labelColor: Colors.white,
+                      onTap: () => context.push(RouteNames.profilePersonal),
+                    ),
+                    const SizedBox(height: 16),
+                    _ProfileMenuRow(
+                      label: 'Fly information',
+                      icon: Icons.flight_outlined,
+                      iconColor: Colors.white,
+                      labelColor: Colors.white,
+                      onTap: () => context.push(RouteNames.profileFlyInfo),
+                    ),
+                    const SizedBox(height: 16),
+                    _ProfileMenuRow(
+                      label: 'Subscription',
+                      icon: Icons.favorite_border, 
+                      iconColor: Colors.white,
+                      labelColor: Colors.white,
+                      onTap: () => context.push(RouteNames.profileSubscription),
+                    ),
+                    const SizedBox(height: 16),
+                    _ProfileMenuRow(
+                      label: 'Support', 
+                      icon: Icons.help_outline, 
+                      iconColor: Colors.white,
+                      labelColor: Colors.white,
+                      onTap: () => context.push(RouteNames.moreSupport),
+                    ),
+                    const SizedBox(height: 16),
+                    _LogoutMenuRow(
+                      label: 'Log out',
+                      icon: Icons.exit_to_app,
+                      onTap: () => context.read<AuthCubit>().logout(),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+          ),
         ),
       ),
     );
@@ -602,22 +605,22 @@ class _InfoCard extends StatelessWidget {
     required this.text,
     required this.isDark,
   });
-  
+
   final IconData icon;
   final Color iconBackgroundColor;
   final String text;
   final bool isDark;
-  
+
   @override
   Widget build(BuildContext context) {
     return Container(
       height: 110,
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.15),
+          color: Colors.white.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -1544,15 +1547,15 @@ class _ProfileMenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         height: 60,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.white.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.15),
+            color: Colors.white.withValues(alpha: 0.2),
             width: 1,
           ),
         ),
@@ -1594,12 +1597,12 @@ class _LogoutMenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(30),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        height: 52,
+        height: 60,
         decoration: BoxDecoration(
           color: const Color(0xFFFF383C),
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

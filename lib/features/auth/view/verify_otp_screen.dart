@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,6 +14,7 @@ import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
+import '../widgets/auth_header.dart';
 
 class VerifyOtpScreen extends StatefulWidget {
   const VerifyOtpScreen({super.key, required this.target});
@@ -87,29 +88,28 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     final defaultPinTheme = PinTheme(
       width: 56,
       height: 56,
-      textStyle: TextStyle(
+      textStyle: const TextStyle(
         fontSize: AppFonts.s22,
         fontWeight: FontWeight.w600,
-        color: isDark ? Colors.white : Colors.black,
+        color: Colors.white,
       ),
       decoration: BoxDecoration(
-        color: isDark 
-            ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
-            : Colors.white,
+        color: const Color(0xFF1E283E).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : AppColors.lightFieldBorder,
-          width: 1.2,
+          color: Colors.white.withValues(alpha: 0.15),
+          width: 1,
         ),
       ),
     );
 
     final focusedPinTheme = defaultPinTheme.copyDecorationWith(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: AppColors.primary, width: 1.8),
+      border: Border.all(color: const Color(0xFF3B78E7), width: 1),
     );
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: BlocListener<AuthCubit, AuthState>(
           listener: (context, state) {
@@ -138,99 +138,91 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
           child: AdaptiveBody(
             maxWidth: 480,
             child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 6),
-
-                Row(
-                  children: [
-                    InkWell(
-                      onTap: isLoading
-                          ? null
-                          : () => context.go(RouteNames.login),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.arrow_back_ios_new,
-                            size: 18,
-                            color: isDark ? Colors.white : AppColors.primary,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InkWell(
+                    onTap: isLoading
+                        ? null
+                        : () => context.go(RouteNames.login),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          context.tr('signIn'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            context.tr('signIn'),
-                            style: TextStyle(
-                              fontSize: AppFonts.s16,
-                              color: isDark ? Colors.white : AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-
-                const SizedBox(height: 44),
-
-                Image.asset('assets/images/logo.png', width: 80, height: 80),
-
-                const SizedBox(height: 38),
-
-                Text(
-                  context.tr('weSentVerificationCode'),
-                  style: TextStyle(
-                    fontSize: AppFonts.s18,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : AppColors.primary,
                   ),
                 ),
 
-                const SizedBox(height: 10),
-
-                Text(
-                  context.tr('enterSecurityCodeSentTo'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: AppFonts.s14,
-                    color: isDark ? Colors.white : AppColors.primary,
+                const SizedBox(height: 40),
+                const Center(child: AuthHeader(compact: true)),
+                const SizedBox(height: 24),
+                const Center(
+                  child: Text(
+                    'We just sent an SMS',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
 
-                Text(
-                  widget.target,
-                  style: TextStyle(
-                    fontSize: AppFonts.s16,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : AppColors.primary,
+                Center(
+                  child: Text(
+                    'Enter the security code we sent to\n${widget.target}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Colors.white70,
+                      height: 1.5,
+                    ),
                   ),
                 ),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 48),
 
                 if (hideOtpEntry) ...[
                   Text(
                     authState.message ??
                         context.tr('registrationCompletedPendingActivation'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: AppFonts.s15,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : AppColors.primary,
+                      color: Colors.white,
                     ),
                   ),
                 ] else ...[
-                  Pinput(
-                    controller: otpController,
-                    length: 6,
-                    autofocus: true,
-                    enabled: !isLoading,
-                    keyboardType: TextInputType.number,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    defaultPinTheme: defaultPinTheme,
-                    focusedPinTheme: focusedPinTheme,
-                    onCompleted: (_) => onVerify(),
+                  Center(
+                    child: Pinput(
+                      controller: otpController,
+                      length: 6,
+                      autofocus: true,
+                      enabled: !isLoading,
+                      keyboardType: TextInputType.number,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      defaultPinTheme: defaultPinTheme,
+                      focusedPinTheme: focusedPinTheme,
+                      onCompleted: (_) => onVerify(),
+                    ),
                   ),
 
                   const SizedBox(height: 40),
@@ -241,37 +233,38 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                     onPressed: onVerify,
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 42),
 
-                  Text(
-                    context.tr('didntReceiveCode'),
-                    style: TextStyle(
-                      fontSize: AppFonts.s14,
-                      color: isDark ? Colors.white : AppColors.primary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  GestureDetector(
-                    onTap: (seconds == 0 && !isLoading)
-                        ? () {
-                            context.read<AuthCubit>().resendOtp();
-                          }
-                        : null,
-                    child: Text(
-                      seconds == 0
-                          ? context.tr('resend')
-                          : context.tr(
-                              'resendWithTime',
-                              {'time': timerText},
-                            ),
-                      style: TextStyle(
-                        fontSize: AppFonts.s14,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : AppColors.primary,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Didn\'t receive code? ',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
                       ),
-                    ),
+                      GestureDetector(
+                        onTap: (seconds == 0 && !isLoading)
+                            ? () {
+                                context.read<AuthCubit>().resendOtp();
+                              }
+                            : null,
+                        child: Text(
+                          seconds == 0
+                              ? 'Resend'
+                              : 'Resend - $timerText',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Colors.white,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],

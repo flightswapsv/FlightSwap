@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/route_names.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -14,6 +12,7 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/datasources/auth_remote_data_source.dart';
+import '../widgets/auth_header.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool obscurePassword = true;
   bool _openingRegister = false;
+  bool _rememberMe = false;
 
   @override
   void dispose() {
@@ -69,9 +69,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: BlocConsumer<AuthCubit, AuthState>(
           listener: (context, state) {
@@ -94,25 +93,16 @@ class _LoginScreenState extends State<LoginScreen> {
               child: AdaptiveBody(
                 maxWidth: 480,
                 child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset(
-                      'assets/images/logo.png',
-                      width: 80,
-                      height: 80,
-                    ),
-                    const SizedBox(height: 28),
-                    Text(
-                      context.tr('appName'),
-                      style: TextStyle(
-                        fontSize: AppFonts.s34,
-                        fontWeight: FontWeight.w400,
-                        color: isDark ? AppColors.darkText : AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 42),
+                    const SizedBox(height: 40),
+                    if (state.status == AuthStatus.error &&
+                        (state.message ?? '').isNotEmpty)
+                      AuthErrorBanner(message: state.message!),
+                    const AuthHeader(),
+                    const SizedBox(height: 56),
                     CustomTextField(
                       controller: emailController,
                       hintText: context.tr('email'),
@@ -147,63 +137,135 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     CustomButton(
-                      text: context.tr('signIn'),
+                      text: context.tr('signIn'), 
                       isLoading: isAuthLoading,
                       onPressed: isBusy ? null : _submit,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            setState(() => _rememberMe = !_rememberMe);
+                          },
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  value: _rememberMe,
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setState(() => _rememberMe = value);
+                                    }
+                                  },
+                                  side: const BorderSide(color: Colors.white, width: 1.5),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Remember',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFE3E3E3),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: isBusy ? null : () => context.push(RouteNames.forgotPassword),
+                          child: const Text(
+                            'Forget password ?',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 42),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          '${context.tr('dontHaveAccount')} ',
+                        const Text(
+                          "Don't have an Account? ",
                           style: TextStyle(
-                            fontSize: AppFonts.s14,
-                            color: isDark
-                                ? AppColors.darkText
-                                : AppColors.primary,
+                            fontSize: 14,
+                            color: Colors.white70,
                           ),
                         ),
                         GestureDetector(
                           onTap: isBusy ? null : _openRegister,
-                          child: Text(
-                            context.tr('createAccount'),
+                          child: const Text(
+                            'Create Account',
                             style: TextStyle(
-                              fontSize: AppFonts.s14,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
                               decoration: TextDecoration.underline,
-                              decorationColor: isDark ? AppColors.darkText : AppColors.primary,
-                              color: isDark
-                                  ? AppColors.darkText
-                                  : AppColors.primary,
+                              decorationColor: Colors.white,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          "Need help? ",
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            context.push(RouteNames.moreSupport);
+                          },
+                          child: const Text(
+                            'Support',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.underline,
+                              decorationColor: Colors.white,
+                              color: Colors.white,
                             ),
                           ),
                         ),
                       ],
                     ),
                     if (_openingRegister) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           ),
                           const SizedBox(width: 10),
                           Text(
                             context.tr('preparingRegistration'),
-                            style: TextStyle(
-                              fontSize: AppFonts.s13,
-                              color: isDark
-                                  ? AppColors.darkText
-                                  : AppColors.primary,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.white,
                             ),
                           ),
                         ],
                       ),
                     ],
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),

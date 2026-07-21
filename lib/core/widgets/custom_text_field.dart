@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -29,43 +29,51 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
       enabled: enabled,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
-      style: TextStyle(
-        color: isDark ? Colors.white : AppColors.lightText,
+      style: const TextStyle(
+        color: Colors.white,
         fontSize: AppFonts.s15,
       ),
       onFieldSubmitted: (_) => onSubmitted?.call(),
       decoration: InputDecoration(
         hintText: hintText,
+        hintStyle: TextStyle(
+          color: Colors.white.withValues(alpha: 0.5),
+        ),
         prefixIcon: prefixIcon,
+        prefixIconColor: Colors.white.withValues(alpha: 0.5),
         suffixIcon: suffixIcon,
+        suffixIconColor: Colors.white.withValues(alpha: 0.5),
         filled: true,
-        fillColor: isDark 
-            ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
-            : Colors.white,
+        fillColor: AppColors.fieldFill.withValues(alpha: 0.6),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 16,
+          vertical: 18,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? const Color(0xFF334155) : AppColors.lightFieldBorder,
-            width: 1.2,
+            color: Colors.white.withValues(alpha: 0.15),
+            width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: AppColors.primary,
+            width: 1,
+          ),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: isDark ? const Color(0xFF2F6FD8) : AppColors.primary,
-            width: 1.2,
+            color: Colors.white.withValues(alpha: 0.05),
+            width: 1,
           ),
         ),
       ),

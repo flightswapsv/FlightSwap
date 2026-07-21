@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +16,7 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../data/datasources/auth_remote_data_source.dart';
 import '../data/models/registration_options_model.dart';
+import '../widgets/auth_header.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.initialOptions});
@@ -42,7 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   List<RegistrationOption> _airportOptions = const [];
 
   RegistrationOption? _selectedAirline;
-  RegistrationOption? _selectedPlaneType;
+  List<RegistrationOption> _selectedPlaneTypes = [];
   RegistrationOption? _selectedPosition;
   String? _selectedBase;
 
@@ -129,10 +130,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _airportOptions = merged.airports;
     _selectedAirline = _preserveSelection(_selectedAirline, _airlineOptions);
     _selectedPosition = _preserveSelection(_selectedPosition, _positionOptions);
-    _selectedPlaneType = _preserveSelection(
-      _selectedPlaneType,
-      _planeTypeOptions,
-    );
+    _selectedPlaneTypes = _selectedPlaneTypes
+        .map((p) => _preserveSelection(p, _planeTypeOptions))
+        .whereType<RegistrationOption>()
+        .toList();
   }
 
   RegistrationOption? _preserveSelection(
@@ -164,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = _emailController.text.trim();
     final country = _selectedBase ?? '';
     final airlineId = _selectedAirline?.id;
-    final planeTypeId = _selectedPlaneType?.id;
+    final planeTypeIds = _selectedPlaneTypes.map((p) => p.id).toList();
     final positionId = _selectedPosition?.id;
     final password = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
@@ -190,7 +191,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (airlineId == null || planeTypeId == null || positionId == null) {
+    if (airlineId == null || planeTypeIds.isEmpty || positionId == null) {
       _showError(context.tr('pleaseSelectAirlinePlaneTypeAndPosition'));
       return;
     }
@@ -214,7 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'password': password,
       'password_confirmation': confirmPassword,
       'airline_id': airlineId,
-      'plane_type_id': planeTypeId,
+      'plane_type_ids': planeTypeIds,
       'position_id': positionId,
     });
   }
@@ -229,7 +230,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final showInitialLoader =
         _loadingOptions &&
         _airlineOptions.isEmpty &&
@@ -239,17 +239,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (showInitialLoader) {
       return Scaffold(
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CircularProgressIndicator(),
+                const CircularProgressIndicator(color: Colors.white),
                 const SizedBox(height: 16),
                 Text(
                   context.tr('loadingRegistrationOptions'),
-                  style: TextStyle(
-                    color: isDark ? AppColors.darkText : AppColors.primary,
+                  style: const TextStyle(
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -260,6 +261,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: BlocConsumer<AuthCubit, AuthState>(
           listener: (context, state) {
@@ -294,7 +296,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             return AdaptiveBody(
               maxWidth: 560,
               child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -305,46 +307,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.arrow_back_ios_new,
-                          size: 18,
-                          color: isDark
-                              ? AppColors.darkText
-                              : AppColors.primary,
+                          size: 16,
+                          color: Colors.white,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           context.tr('signIn'),
-                          style: TextStyle(
-                            fontSize: AppFonts.s16,
-                            color: isDark
-                                ? AppColors.darkText
-                                : AppColors.primary,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  Center(
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 80,
-                      height: 80,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: Text(
-                      context.tr('signUp'),
-                      style: TextStyle(
-                        fontSize: AppFonts.s34,
-                        fontWeight: FontWeight.w400,
-                        color: isDark ? AppColors.darkText : AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 40),
+                  const Center(child: AuthHeader(compact: true)),
+                  const SizedBox(height: 40),
 
                   CustomTextField(
                     controller: _employeeIdController,
@@ -366,7 +347,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _phoneController,
-                    hintText: context.tr('phoneNumber'),
+                    hintText: 'Phone number (+966 5- --- ----)',
                     enabled: !isLoading,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
@@ -421,7 +402,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       final selected = _findOption(_airlineOptions, value);
                       setState(() {
                         _selectedAirline = selected;
-                        _selectedPlaneType = null;
+                        _selectedPlaneTypes.clear();
                       });
                       if (selected != null) {
                         _loadRegistrationOptions(airlineId: selected.id);
@@ -430,20 +411,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  AppDropdownField(
+                  AppMultiDropdownField(
                     hintText: context.tr('planeType'),
                     items: _planeTypeOptions.map((item) => item.label).toList(),
-                    value: _selectedPlaneType?.label,
+                    values: _selectedPlaneTypes.map((e) => e.label).toList(),
                     enabled:
                         !isLoading &&
                         !_refreshingPlaneTypes &&
                         _planeTypeOptions.isNotEmpty,
-                    onChanged: (value) {
+                    onChanged: (values) {
                       setState(() {
-                        _selectedPlaneType = _findOption(
-                          _planeTypeOptions,
-                          value,
-                        );
+                        _selectedPlaneTypes = values
+                            .map((v) => _findOption(_planeTypeOptions, v))
+                            .whereType<RegistrationOption>()
+                            .toList();
                       });
                     },
                   ),
@@ -507,8 +488,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          value: false, 
+                          onChanged: (value) {},
+                          side: const BorderSide(color: Colors.white, width: 1.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'I accept the ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {}, 
+                        child: const Text(
+                          'Privacy policy',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Colors.white,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 32),
 
                   CustomButton(
                     text: context.tr('register'),

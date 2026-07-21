@@ -1,6 +1,6 @@
-# crew_swap
+# flight_swap
 
-A new Crew Swap project
+A new Flutter project.
 
 ## Getting Started
 

@@ -6,25 +6,21 @@ class MoreUi {
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color bg(BuildContext context) => const Color(0xFF07101E);
+  static Color bg(BuildContext context) => Colors.transparent;
 
-  static Color card(BuildContext context) =>
-      isDark(context) ? const Color(0xFF0F172A).withValues(alpha: 0.4) : const Color(0xFFF3F3F3);
+  static Color card(BuildContext context) => Colors.white.withValues(alpha: 0.2);
 
-  static Color divider(BuildContext context) =>
-      isDark(context) ? const Color(0xFF334155) : const Color(0xFFDCDCDC);
+  static Color border(BuildContext context) => Colors.white.withValues(alpha: 0.2);
 
-  static Color text(BuildContext context) =>
-      isDark(context) ? Colors.white : AppColors.primary;
+  static Color divider(BuildContext context) => Colors.white.withValues(alpha: 0.2);
 
-  static Color secondaryText(BuildContext context) =>
-      isDark(context) ? Colors.white70 : AppColors.primary;
+  static Color text(BuildContext context) => Colors.white;
 
-  static Color muted(BuildContext context) =>
-      isDark(context) ? const Color(0xFFB7B7B7) : const Color(0xFF8E97A6);
+  static Color secondaryText(BuildContext context) => Colors.white.withValues(alpha: 0.85);
 
-  static Color bubble(BuildContext context) =>
-      isDark(context) ? const Color(0xFF173B77) : const Color(0xFF6E9BE5);
+  static Color muted(BuildContext context) => Colors.white.withValues(alpha: 0.6);
+
+  static Color bubble(BuildContext context) => Colors.white.withValues(alpha: 0.2);
 
   static PreferredSizeWidget simpleAppBar(
     BuildContext context, {
@@ -42,8 +38,8 @@ class MoreUi {
       ),
       title: Text(
         title,
-        style: TextStyle(
-          color: isDark(context) ? Colors.white : AppColors.primary,
+        style: const TextStyle(
+          color: Colors.white,
           fontWeight: FontWeight.w500,
         ),
       ),

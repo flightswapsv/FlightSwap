@@ -28,17 +28,17 @@ class FlightTabs extends StatelessWidget {
             onTap: () => onChanged(FlightTab.roster),
           ),
           _TabButton(
-            label: context.tr('myTrips'), // "My swap"
+            label: 'My swap', 
             selected: currentTab == FlightTab.mine,
             onTap: () => onChanged(FlightTab.mine),
           ),
           _TabButton(
-            label: context.tr('browse'), // "Brows"
+            label: 'Brows',
             selected: currentTab == FlightTab.browse,
             onTap: () => onChanged(FlightTab.browse),
           ),
           _TabButton(
-            label: context.tr('saved'), // "Saved"
+            label: context.tr('saved'), 
             selected: currentTab == FlightTab.saved,
             onTap: () => onChanged(FlightTab.saved),
           ),

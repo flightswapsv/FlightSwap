@@ -1,16 +1,16 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
-import '../../shared/more_ui.dart';
-
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/figma_background.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../settings/data/repositories/settings_repository.dart';
 
+/// More → Notification — matches video design (3 toggles).
 class MoreSettingsScreen extends StatefulWidget {
   const MoreSettingsScreen({super.key});
 
@@ -19,186 +19,163 @@ class MoreSettingsScreen extends StatefulWidget {
 }
 
 class _MoreSettingsScreenState extends State<MoreSettingsScreen> {
-  bool _isLoading = false;
-  
-  // Notification settings
-  bool _swapRequests = true;
-  bool _messages = true;
-  bool _systemUpdates = false;
+  bool _friendsNotification = true;
+  bool _notFriendNotification = true;
+  bool _matchingNotification = true;
+  bool _saving = false;
 
-  // Privacy settings
-  bool _hideEmployeeId = false;
-  bool _showOnlineStatus = true;
-
-  void _showError(String message) {
-    showAppErrorSnackBar(context, message);
-  }
-
-  void _showSuccess(String message) {
-    showAppSuccessSnackBar(context, message);
-  }
-
-  Future<void> _saveNotificationSettings() async {
-    setState(() => _isLoading = true);
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     try {
-      final repo = context.read<SettingsRepository>();
+      final repo = SettingsRepository(context.read<AuthRepository>());
       await repo.updateNotificationSettings({
-        'swap_requests': _swapRequests,
-        'messages': _messages,
-        'system_updates': _systemUpdates,
+        'friends_notification': _friendsNotification,
+        'not_friend_notification': _notFriendNotification,
+        'matching_notification': _matchingNotification,
       });
-      _showSuccess(context.tr('settingsSaved') == 'settingsSaved' ? 'Settings Saved' : context.tr('settingsSaved'));
     } catch (e) {
-      _showError(e.toString());
+      if (!mounted) return;
+      showAppErrorSnackBar(context, e.toString());
     } finally {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _savePrivacySettings() async {
-    setState(() => _isLoading = true);
-    try {
-      final repo = context.read<SettingsRepository>();
-      await repo.updatePrivacySettings({
-        'hide_employee_id': _hideEmployeeId,
-        'show_online_status': _showOnlineStatus,
-      });
-      _showSuccess('Privacy Settings Saved');
-    } catch (e) {
-      _showError(e.toString());
-    } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final mode = context.watch<ThemeCubit>().state;
-    return Scaffold(
-      backgroundColor: MoreUi.bg(context),
-      appBar: MoreUi.simpleAppBar(context, title: context.tr('settings')),
-      bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
-      body: AdaptiveBody(
-        maxWidth: 540,
-        child: _isLoading 
-            ? const Center(child: CircularProgressIndicator()) 
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                children: [
-                  const Text('Theme', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                  _SettingTile(
-                    title: context.tr('darkMode'),
-                    selected: mode == ThemeMode.dark,
-                    onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.dark),
+    return FigmaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        bottomNavigationBar:
+            const AppBottomNavBar(currentItem: AppNavItem.more),
+        body: SafeArea(
+          child: AdaptiveBody(
+            maxWidth: 540,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: () => context.pop(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.arrow_back_ios_new,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Back',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  _SettingTile(
-                    title: context.tr('lightMode'),
-                    selected: mode == ThemeMode.light,
-                    onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.light),
+                ),
+                const SizedBox(height: 20),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    children: [
+                      _NotificationToggleCard(
+                        label: 'Friends notification',
+                        value: _friendsNotification,
+                        onChanged: (v) {
+                          setState(() => _friendsNotification = v);
+                          _save();
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      _NotificationToggleCard(
+                        label: 'not friend notification',
+                        value: _notFriendNotification,
+                        onChanged: (v) {
+                          setState(() => _notFriendNotification = v);
+                          _save();
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      _NotificationToggleCard(
+                        label: 'Matching notification',
+                        value: _matchingNotification,
+                        onChanged: (v) {
+                          setState(() => _matchingNotification = v);
+                          _save();
+                        },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 24),
-                  const Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                  SwitchListTile(
-                    title: const Text('Swap Requests', style: TextStyle(color: Colors.white70)),
-                    value: _swapRequests,
-                    onChanged: (val) {
-                      setState(() => _swapRequests = val);
-                      _saveNotificationSettings();
-                    },
-                  ),
-                  SwitchListTile(
-                    title: const Text('Messages', style: TextStyle(color: Colors.white70)),
-                    value: _messages,
-                    onChanged: (val) {
-                      setState(() => _messages = val);
-                      _saveNotificationSettings();
-                    },
-                  ),
-                  SwitchListTile(
-                    title: const Text('System Updates', style: TextStyle(color: Colors.white70)),
-                    value: _systemUpdates,
-                    onChanged: (val) {
-                      setState(() => _systemUpdates = val);
-                      _saveNotificationSettings();
-                    },
-                  ),
-                  const Divider(color: Colors.white24, height: 32),
-                  const Text('Privacy', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                  SwitchListTile(
-                    title: const Text('Hide Employee ID', style: TextStyle(color: Colors.white70)),
-                    value: _hideEmployeeId,
-                    onChanged: (val) {
-                      setState(() => _hideEmployeeId = val);
-                      _savePrivacySettings();
-                    },
-                  ),
-                  SwitchListTile(
-                    title: const Text('Show Online Status', style: TextStyle(color: Colors.white70)),
-                    value: _showOnlineStatus,
-                    onChanged: (val) {
-                      setState(() => _showOnlineStatus = val);
-                      _savePrivacySettings();
-                    },
-                  ),
-                ],
-              ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _SettingTile extends StatelessWidget {
-  const _SettingTile({
-    required this.title,
-    required this.selected,
-    required this.onTap,
+class _NotificationToggleCard extends StatelessWidget {
+  const _NotificationToggleCard({
+    required this.label,
+    required this.value,
+    required this.onChanged,
   });
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 44,
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: MoreUi.divider(context))),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: MoreUi.text(context),
-                  fontSize: AppFonts.s15,
-                  fontWeight: FontWeight.w700,
-                ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            GestureDetector(
-              onTap: onTap,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDark ? Colors.white : const Color(0xFF2F6FD8),
-                    width: 2,
-                  ),
-                  color: selected
-                      ? (isDark ? Colors.white : const Color(0xFF2F6FD8))
-                      : Colors.transparent,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+          CupertinoSwitch(
+            value: value,
+            activeTrackColor: const Color(0xFF3B78E7),
+            inactiveTrackColor: Colors.white.withValues(alpha: 0.35),
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

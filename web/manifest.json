@@ -1,6 +1,6 @@
 {
-    "name": "crew_swap",
-    "short_name": "crew_swap",
+    "name": "flight_swap",
+    "short_name": "flight_swap",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

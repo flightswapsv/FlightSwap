@@ -1,16 +1,16 @@
 import 'dart:async';
-import 'package:crew_swap/features/favorite/view/favorite_screen.dart';
+import 'package:flight_swap/features/favorite/view/favorite_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/cubit/auth_cubit.dart';
-
 import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/auth/data/models/registration_options_model.dart';
 import '../../features/auth/data/models/user_model.dart';
 import '../../features/auth/view/login_screen.dart';
 import '../../features/auth/view/register_screen.dart';
 import '../../features/auth/view/verify_otp_screen.dart';
+import '../../features/auth/view/forgot_password_screen.dart';
 import '../../features/chat/data/models/conversation_model.dart';
 import '../../features/chat/view/chat_screen.dart';
 import '../../features/chat/view/chat_user_profile_screen.dart';
@@ -28,7 +28,9 @@ import '../../features/profile/view/profile_screen.dart';
 import '../../features/profile/view/personal_info_screen.dart';
 import '../../features/profile/view/fly_info_screen.dart';
 import '../../features/profile/view/subscription_screen.dart';
+import '../../features/profile/view/matching_notification_screen.dart';
 import '../../features/notification/view/notification_screen.dart';
+import '../../features/flight/view/matching_results_screen.dart';
 import '../../features/splash/view/splash_screen.dart';
 import '../widgets/adaptive_layout.dart';
 import 'route_names.dart';
@@ -49,9 +51,14 @@ class AppRouter {
         RouteNames.login,
         RouteNames.register,
         RouteNames.verifyOtp,
+        RouteNames.forgotPassword,
       };
       final isAuthRoute = authRoutes.contains(state.matchedLocation);
-      if (!loggedIn && !isAuthRoute) return RouteNames.login;
+
+      
+      final isPublicRoute = state.matchedLocation == RouteNames.moreSupport;
+
+      if (!loggedIn && !isAuthRoute && !isPublicRoute) return RouteNames.login;
       if (loggedIn && isAuthRoute) return RouteNames.flight;
       return null;
     },
@@ -84,6 +91,10 @@ class AppRouter {
           return VerifyOtpScreen(target: target);
         },
       ),
+      GoRoute(
+        path: RouteNames.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AdaptiveShell(navigationShell: navigationShell),
@@ -115,8 +126,8 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: RouteNames.favorite,
-                builder: (context, state) => const FavoriteScreen(),
+                path: RouteNames.crew,
+                builder: (context, state) => const CrewScreen(),
               ),
             ],
           ),
@@ -129,6 +140,10 @@ class AppRouter {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: RouteNames.favorite,
+        builder: (context, state) => const FavoriteScreen(),
       ),
       GoRoute(
         path: RouteNames.chat,
@@ -170,7 +185,9 @@ class AppRouter {
       ),
       GoRoute(
         path: RouteNames.moreSupport,
-        builder: (context, state) => const SupportScreen(),
+        builder: (context, state) => SupportScreen(
+          backButtonText: state.extra as String?,
+        ),
       ),
       GoRoute(
         path: RouteNames.profilePersonal,
@@ -185,8 +202,16 @@ class AppRouter {
         builder: (context, state) => const SubscriptionScreen(),
       ),
       GoRoute(
+        path: RouteNames.profileMatchingNotification,
+        builder: (context, state) => const MatchingNotificationScreen(),
+      ),
+      GoRoute(
         path: RouteNames.notification,
         builder: (context, state) => const NotificationScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.matchingResults,
+        builder: (context, state) => const MatchingResultsScreen(),
       ),
     ],
   );

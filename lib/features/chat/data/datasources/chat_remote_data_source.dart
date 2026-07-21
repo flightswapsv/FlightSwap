@@ -39,13 +39,19 @@ class ChatRemoteDataSource {
     int? conversationId,
     int? recipientId,
     required String message,
+    String messageType = 'text',
+    int? tripId,
   }) async {
     final payload = <String, dynamic>{
       if (conversationId != null && conversationId > 0)
         'conversation_id': conversationId,
-      if (recipientId != null && recipientId > 0) 'recipient_id': recipientId,
+      if (recipientId != null && recipientId > 0) ...{
+        'receiver_id': recipientId,
+        'recipient_id': recipientId,
+      },
       'message': message,
-      'message_type': 'text',
+      'message_type': messageType,
+      if (tripId != null && tripId > 0) 'trip_id': tripId,
     };
 
     final response = await _postWithFallback(
@@ -66,6 +72,26 @@ class ChatRemoteDataSource {
       if (!_shouldFallback(error)) rethrow;
       await _client.post(ApiEndpoints.markMessagesRead(conversationId));
     }
+  }
+
+  Future<int> getUnreadCount() async {
+    try {
+      final response = await _client.get(ApiEndpoints.chatUnreadCount);
+      final data = ResponseParser.asMap(response.data);
+      final nested = data['data'];
+      if (nested is Map) {
+        final count = nested['unread_count'] ?? nested['count'] ?? nested['total'];
+        return _toInt(count);
+      }
+      return _toInt(data['unread_count'] ?? data['count'] ?? 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  int _toInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
   Future<Map<String, dynamic>> getUser(int userId) async {

@@ -29,7 +29,7 @@ class AuthRemoteDataSource {
     required String password,
   }) async {
     final response = await _client.post(
-      ApiEndpoints.login,
+      ApiEndpoints.simpleLogin,
       data: {'email': email, 'password': password},
     );
 
@@ -37,7 +37,7 @@ class AuthRemoteDataSource {
   }
 
   Future<Map<String, dynamic>> register(Map<String, dynamic> payload) async {
-    final response = await _client.post(ApiEndpoints.register, data: payload);
+    final response = await _client.post(ApiEndpoints.simpleRegister, data: payload);
 
     return ResponseParser.asMap(response.data);
   }
@@ -74,7 +74,7 @@ class AuthRemoteDataSource {
     await client.post(ApiEndpoints.logout);
   }
 
-  // Password Reset
+  
   Future<Map<String, dynamic>> forgotPassword(String email) async {
     final response = await _client.post(
       ApiEndpoints.passwordForgot,
@@ -125,7 +125,7 @@ class AuthRemoteDataSource {
     return ResponseParser.asMap(response.data);
   }
 
-  // Biometric
+  
   Future<Map<String, dynamic>> setupBiometricCode({
     required String code,
     required String codeConfirmation,

@@ -1,3 +1,4 @@
+import 'package:flight_swap/core/router/route_names.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +6,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/custom_button.dart';
+import '../../../core/widgets/custom_text_field.dart';
 import '../data/repositories/auth_repository.dart';
+import '../widgets/auth_header.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -19,8 +23,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _tokenController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  
-  int _step = 1; // 1: Email, 2: Token, 3: Reset Password
+
+  int _step = 1; 
   bool _isLoading = false;
 
   @override
@@ -49,7 +53,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       final repo = context.read<AuthRepository>();
       await repo.forgotPassword(email);
       setState(() => _step = 2);
-      _showSuccess(context.tr('otpSentSuccess')); // fallback string
+      _showSuccess(context.tr('otpSentSuccess')); 
     } catch (e) {
       _showError(e.toString());
     } finally {
@@ -106,92 +110,146 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(context.tr('forgotPassword')),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_step == 1) ...[
-                const Text(
-                  'Enter your email address to receive a password reset token.',
-                  style: TextStyle(color: Colors.white70, fontSize: 16),
-                ),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: context.tr('email'),
-                    border: const OutlineInputBorder(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: InkWell(
+                  onTap: () => context.pop(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.white),
+                      const SizedBox(width: 4),
+                      const Text(
+                        'Sign in',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 40),
+              const Center(child: AuthHeader()),
+              const SizedBox(height: 56),
+              if (_step == 1) ...[
+                CustomTextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.phone,
+                  hintText: 'Phone number (+966 5- --- ----)',
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
                 const SizedBox(height: 24),
-                ElevatedButton(
+                CustomButton(
                   onPressed: _isLoading ? null : _submitEmail,
-                  child: _isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('Send Token'),
+                  isLoading: _isLoading,
+                  text: 'Send code',
+                ),
+                const SizedBox(height: 42),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      "Don't have an Account? ",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => context.go(RouteNames.register),
+                      child: const Text(
+                        'Create Account',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                          decorationColor: Colors.white,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      "Need help? ",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        context.push(RouteNames.moreSupport);
+                      },
+                      child: const Text(
+                        'Support',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                          decorationColor: Colors.white,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ] else if (_step == 2) ...[
                 Text(
                   'Enter the token sent to ${_emailController.text}.',
                   style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 24),
-                TextField(
+                const SizedBox(height: 32),
+                CustomTextField(
                   controller: _tokenController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Reset Token',
-                    border: OutlineInputBorder(),
-                  ),
+                  hintText: 'Reset Token',
+                  prefixIcon: const Icon(Icons.key),
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton(
+                CustomButton(
                   onPressed: _isLoading ? null : _submitToken,
-                  child: _isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('Verify Token'),
+                  isLoading: _isLoading,
+                  text: 'Verify Token',
                 ),
               ] else if (_step == 3) ...[
                 const Text(
                   'Enter your new password.',
                   style: TextStyle(color: Colors.white70, fontSize: 16),
+                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 24),
-                TextField(
+                const SizedBox(height: 32),
+                CustomTextField(
                   controller: _passwordController,
                   obscureText: true,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: context.tr('password'),
-                    border: const OutlineInputBorder(),
-                  ),
+                  hintText: context.tr('password'),
+                  prefixIcon: const Icon(Icons.lock_outline),
                 ),
                 const SizedBox(height: 16),
-                TextField(
+                CustomTextField(
                   controller: _confirmPasswordController,
                   obscureText: true,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: context.tr('confirmPassword') == 'confirmPassword' ? 'Confirm Password' : context.tr('confirmPassword'),
-                    border: const OutlineInputBorder(),
-                  ),
+                  hintText: context.tr('confirmPassword') == 'confirmPassword' ? 'Confirm Password' : context.tr('confirmPassword'),
+                  prefixIcon: const Icon(Icons.lock_outline),
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton(
+                CustomButton(
                   onPressed: _isLoading ? null : _submitReset,
-                  child: _isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('Reset Password'),
+                  isLoading: _isLoading,
+                  text: 'Reset Password',
                 ),
               ],
             ],

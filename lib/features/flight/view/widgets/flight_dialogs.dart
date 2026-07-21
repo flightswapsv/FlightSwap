@@ -8,7 +8,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 
-// ─── Shared popup overlay helpers ────────────────────────────────────────────
+
 
 Color flightPopupScrimColor(bool isDark) {
   return isDark
@@ -32,7 +32,7 @@ class FlightPopupOverlay extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: null, // تعطيل الإغلاق عند الضغط على الخلفية
+            onTap: null, 
             child: BackdropFilter(
               filter: flightPopupBlur(),
               child: Container(color: flightPopupScrimColor(isDark)),
@@ -45,7 +45,7 @@ class FlightPopupOverlay extends StatelessWidget {
   }
 }
 
-// ─── Airport options builders ─────────────────────────────────────────────────
+
 
 List<String> buildOfferAirportOptions(List<String> base) {
   const fixed = ['JED', 'RUH', 'RT', 'RR', 'OFF', 'ANY'];
@@ -59,7 +59,7 @@ List<String> buildAskAirportOptions(List<String> base) {
   return [...fixed, ...remaining];
 }
 
-// ─── Public dialog functions ──────────────────────────────────────────────────
+
 
 Future<String?> showFlyTypeDialog(
   BuildContext context, {
@@ -91,13 +91,13 @@ Future<String?> showLegsDialog(
       return FlightPopupOverlay(
         child: Dialog(
           backgroundColor: Colors.transparent,
-          // تقليل المسافة الرأسية قليلاً عند فتح الكيبورد لرفعه دون ضغطه
+
           insetPadding: EdgeInsets.symmetric(horizontal: 18, vertical: keyboardOpen ? 120 : 220),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0x10000000) : Colors.transparent,
+              color: isDark ? const Color(0xFF0F172A) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: isDark ? Colors.white : AppColors.primary, width: 1.2),
             ),
@@ -302,7 +302,7 @@ Future<String?> showDetailsDialog(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0x10000000) : Colors.transparent,
+              color: isDark ? const Color(0xFF0F172A) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: primaryOrWhite, width: 1.2),
             ),
@@ -416,7 +416,7 @@ Future<String?> showFlightNumberDialog(
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0x10000000) : Colors.transparent,
+              color: isDark ? const Color(0xFF0F172A) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: primaryOrWhite, width: 1.2),
             ),
@@ -706,7 +706,7 @@ Future<List<String>?> showLoDialog(
   );
 }
 
-// ─── Private helpers ──────────────────────────────────────────────────────────
+
 
 String _resolveInitialAirportOption(List<String> options, String initial) {
   final text = initial.trim().toUpperCase();
@@ -727,7 +727,7 @@ int _parseTimePart(String raw, {required int max, required int fallback}) {
   return parsed;
 }
 
-// ─── Fly-type picker ──────────────────────────────────────────────────────────
+
 
 class _FlyTypePickerDialog extends StatefulWidget {
   const _FlyTypePickerDialog({required this.initial});
@@ -748,7 +748,7 @@ class _FlyTypePickerDialogState extends State<_FlyTypePickerDialog> {
         .map((e) => e.trim().toUpperCase())
         .where((e) => ['TVL', 'CO'].contains(e))
         .toSet();
-    
+
     if (_selectedTypes.isEmpty) {
       _selectedTypes.add('TVL');
     }
@@ -908,7 +908,7 @@ class _FlyTypePickerDialogState extends State<_FlyTypePickerDialog> {
   }
 }
 
-// ─── Airport picker ───────────────────────────────────────────────────────────
+
 
 class _AirportPickerDialog extends StatefulWidget {
   const _AirportPickerDialog({
@@ -1128,7 +1128,7 @@ class _AirportPickerDialogState extends State<_AirportPickerDialog> {
   }
 }
 
-// ─── Time picker ─────────────────────────────────────────────────────────────
+
 
 class _ReportTimeValue {
   const _ReportTimeValue({required this.hour, required this.minute});
@@ -1441,7 +1441,7 @@ class _StepperButton extends StatelessWidget {
   }
 }
 
-// ─── Date picker ─────────────────────────────────────────────────────────────
+
 
 class _FlightDatePickerDialog extends StatefulWidget {
   const _FlightDatePickerDialog({
@@ -1680,7 +1680,7 @@ class _DateNavButton extends StatelessWidget {
   }
 }
 
-// ─── LO dialog helpers ────────────────────────────────────────────────────────
+
 
 class _LoRowData {
   _LoRowData({required this.id, required this.hours, required this.minutes, required this.type});

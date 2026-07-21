@@ -5,8 +5,12 @@ import '../../../../../core/network/api_endpoints.dart';
 import '../../../../../core/network/dio_client.dart';
 import '../../../../../core/network/response_parser.dart';
 
-typedef PagedReports
-    = ({List<Map<String, dynamic>> items, int currentPage, int lastPage});
+typedef PagedReports = ({
+  List<Map<String, dynamic>> items,
+  int currentPage,
+  int lastPage,
+  int total,
+});
 
 class ReportsRemoteDataSource {
   ReportsRemoteDataSource(String? Function() tokenProvider)
@@ -48,7 +52,13 @@ class ReportsRemoteDataSource {
     }
 
     final pag = ResponseParser.extractPagination(raw);
-    return (items: items, currentPage: pag.$1, lastPage: pag.$2);
+    final total = ResponseParser.extractTotal(raw, fallback: items.length);
+    return (
+      items: items,
+      currentPage: pag.$1,
+      lastPage: pag.$2,
+      total: total,
+    );
   }
 
   dynamic _normalizeResponse(dynamic value) {

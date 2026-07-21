@@ -1,11 +1,11 @@
-name: crew_swap
-description: "A new Crew Swap project"
+name: flight_swap
+description: "A new Flutter project."
 publish_to: 'none'
 
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.12.2
 
 dependencies:
   flutter:
@@ -43,4 +43,6 @@ flutter:
 
   assets:
     - assets/images/logo.png
+    - assets/images/roster_dummy.png
     - assets/images/splash/
+    - assets/images/ui/

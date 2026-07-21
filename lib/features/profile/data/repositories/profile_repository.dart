@@ -65,8 +65,8 @@ class ProfileRepository {
 
     if (key == 'position_id') {
       final newName = extras['position_name']?.toString();
-      // Always prefer the freshly picked label so the UI updates immediately
-      // when the API response doesn't echo back the full `position` object.
+
+      
       if (newName != null && newName.isNotEmpty) {
         user = user.copyWith(positionName: newName);
       }

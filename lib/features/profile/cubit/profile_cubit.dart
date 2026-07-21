@@ -153,7 +153,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         isDeleting: false,
         successMessage: message.isNotEmpty ? message : null,
       ));
-      // انتظر قليلاً لإظهار الرسالة قبل الانتقال لصفحة تسجيل الدخول
+
       await Future.delayed(const Duration(milliseconds: 1500));
       await _authCubit.logout();
       return true;

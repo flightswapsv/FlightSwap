@@ -102,6 +102,7 @@ class FlightState extends Equatable {
     return source.where((flight) {
       if (normalized.isNotEmpty) {
         final matchesQuery =
+            flight.displayCardId.toLowerCase().contains(normalized) ||
             flight.flightNumber.toLowerCase().contains(normalized) ||
             flight.departure.toLowerCase().contains(normalized) ||
             flight.arrival.toLowerCase().contains(normalized) ||

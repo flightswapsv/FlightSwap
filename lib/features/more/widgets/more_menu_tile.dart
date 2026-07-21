@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
-
-import '../shared/more_ui.dart';
 
 class MoreMenuTile extends StatelessWidget {
   const MoreMenuTile({
@@ -14,61 +11,78 @@ class MoreMenuTile extends StatelessWidget {
 
   final String title;
   final IconData icon;
-  final String? badgeCount;
+  /// Null or 0 → badge hidden.
+  final int? badgeCount;
   final VoidCallback onTap;
+
+  String? get _badgeLabel {
+    final count = badgeCount;
+    if (count == null || count <= 0) return null;
+    if (count > 99) return '99+';
+    return '$count';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final badge = _badgeLabel;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.15),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.white, size: 24),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.28),
+                width: 1,
               ),
-              if (badgeCount != null && badgeCount!.isNotEmpty)
-                Container(
-                  margin: const EdgeInsets.only(right: 12),
-                  padding: const EdgeInsets.all(6),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFF383C),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: Colors.white, size: 24),
+                const SizedBox(width: 14),
+                Expanded(
                   child: Text(
-                    badgeCount!,
+                    title,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              Icon(Icons.arrow_forward_ios, color: Colors.white.withValues(alpha: 0.5), size: 16),
-            ],
+                if (badge != null)
+                  Container(
+                    margin: const EdgeInsets.only(right: 10),
+                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF383C),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Text(
+                      badge,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                Icon(
+                  Icons.chevron_right,
+                  color: Colors.white.withValues(alpha: 0.7),
+                  size: 26,
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,11 +1,13 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../localization/app_localizations.dart';
 import '../router/route_names.dart';
+import '../theme/app_theme.dart';
 import 'adaptive_layout.dart';
 
-enum AppNavItem { profile, flight, chat, favorite, more }
+enum AppNavItem { profile, flight, chat, crew, more }
 
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({super.key, required this.currentItem});
@@ -20,7 +22,7 @@ class AppBottomNavBar extends StatelessWidget {
         return 1;
       case AppNavItem.chat:
         return 2;
-      case AppNavItem.favorite:
+      case AppNavItem.crew:
         return 3;
       case AppNavItem.more:
         return 4;
@@ -46,8 +48,8 @@ class AppBottomNavBar extends StatelessWidget {
       case AppNavItem.chat:
         context.go(RouteNames.chatConversation);
         break;
-      case AppNavItem.favorite:
-        context.go(RouteNames.favorite);
+      case AppNavItem.crew:
+        context.go(RouteNames.crew);
         break;
       case AppNavItem.more:
         context.go(RouteNames.more);
@@ -64,22 +66,19 @@ class AppBottomNavBar extends StatelessWidget {
       child: Container(
         color: Colors.transparent,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Container(
-          clipBehavior: Clip.hardEdge,
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E6BAA).withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFF00C4FF).withValues(alpha: 0.3), width: 1.0),
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 8,
-                color: Colors.black.withValues(alpha: 0.3),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16.0, sigmaY: 16.0),
+            child: Container(
+              height: 68,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(40),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.0),
               ),
-            ],
-          ),
-          child: Row(
+              child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -105,11 +104,11 @@ class AppBottomNavBar extends StatelessWidget {
                 onTap: () => _onTap(context, AppNavItem.chat),
               ),
               _NavBarItem(
-                icon: Icons.people_outline,
-                selectedIcon: Icons.people,
+                icon: Icons.group_outlined,
+                selectedIcon: Icons.group,
                 label: context.tr('crew') == 'crew' ? 'Crew' : context.tr('crew'),
-                selected: currentItem == AppNavItem.favorite,
-                onTap: () => _onTap(context, AppNavItem.favorite),
+                selected: currentItem == AppNavItem.crew,
+                onTap: () => _onTap(context, AppNavItem.crew),
               ),
               _NavBarItem(
                 icon: Icons.menu,
@@ -119,6 +118,8 @@ class AppBottomNavBar extends StatelessWidget {
                 onTap: () => _onTap(context, AppNavItem.more),
               ),
             ],
+          ),
+        ),
           ),
         ),
       ),
@@ -143,17 +144,17 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeBgColor = const Color(0xFF3B78E7); 
+    final activeBgColor = AppColors.primaryDark;
     final activeIconColor = Colors.white;
-    final inactiveColor = Colors.white;
+    final inactiveColor = Colors.white60;
 
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: selected ? 48 : 40,
-        height: selected ? 48 : 40,
+        width: selected ? 54 : 46,
+        height: selected ? 54 : 46,
         decoration: BoxDecoration(
           color: selected ? activeBgColor : Colors.transparent,
           shape: BoxShape.circle,

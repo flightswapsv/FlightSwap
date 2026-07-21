@@ -17,15 +17,19 @@ class FlightRemoteDataSource {
   Future<PagedResult> myFlights({int page = 1}) async {
     final response = await _client.get(
       ApiEndpoints.myTrips,
-      queryParameters: {'page': page},
+      queryParameters: {'page': page, 'per_page': 20},
     );
     return _readPaged(response.data, browse: false);
   }
 
-  Future<PagedResult> browseFlights({int page = 1}) async {
+  Future<PagedResult> browseFlights({int page = 1, bool? isUrgent}) async {
     final response = await _client.get(
       ApiEndpoints.browseTrips,
-      queryParameters: {'page': page},
+      queryParameters: {
+        'page': page,
+        'per_page': 20,
+        if (isUrgent == true) 'is_urgent': true,
+      },
     );
     return _readPaged(response.data, browse: true);
   }
@@ -46,8 +50,16 @@ class FlightRemoteDataSource {
     await _client.delete(ApiEndpoints.favorite(tripId));
   }
 
+  bool _isUploadableLocalFile(String? path) {
+    if (path == null || path.trim().isEmpty) return false;
+    final normalized = path.replaceAll('\\', '/');
+    if (normalized.startsWith('assets/')) return false;
+    return File(path).existsSync();
+  }
+
   Future<void> publishFlight(PublishTripRequest request) async {
-    if (!request.hasImage) {
+    final canUploadImage = _isUploadableLocalFile(request.imagePath);
+    if (!canUploadImage) {
       await _client.post(ApiEndpoints.publishTrip, data: request.toJson());
       return;
     }
@@ -65,18 +77,10 @@ class FlightRemoteDataSource {
   }
 
   Future<void> updateFlight(int id, PublishTripRequest request) async {
-    // التحقق: هل المسار الموجود هو ملف فعلي تم اختياره من الجهاز؟
-    bool isNewLocalFile = false;
-    if (request.hasImage) {
-      final path = request.imagePath!;
-      // إذا كان الملف موجوداً في ذاكرة الجهاز الفعلية
-      if (File(path).existsSync()) {
-        isNewLocalFile = true;
-      }
-    }
+    final isNewLocalFile = _isUploadableLocalFile(request.imagePath);
 
     if (isNewLocalFile) {
-      // حالة 1: المستخدم اختار صورة جديدة -> نرسل الملف باستخدام FormData
+
       final json = request.toJson();
       final formData = FormData.fromMap({
         ...json,
@@ -86,16 +90,17 @@ class FlightRemoteDataSource {
         ),
         '_method': 'PUT',
       });
-      await _client.post('${ApiEndpoints.myTrips}/$id', data: formData);
+      await _client.post(ApiEndpoints.publishTripById(id), data: formData);
     } else {
-      // حالة 2: لم يتم تغيير الصورة (المسار ليس ملفاً محلياً) أو لا توجد صورة
-      // نرسل البيانات النصية فقط. حقل image_path لن يرسل لأنه غير موجود في toJson
-      await _client.put('${ApiEndpoints.myTrips}/$id', data: request.toJson());
+      await _client.put(
+        ApiEndpoints.publishTripById(id),
+        data: request.toJson(),
+      );
     }
   }
 
   Future<void> deleteFlight(int id) async {
-    await _client.delete('${ApiEndpoints.myTrips}/$id');
+    await _client.delete(ApiEndpoints.publishTripById(id));
   }
 
   Future<Map<String, dynamic>> tripDetails(int id) async {
@@ -105,15 +110,15 @@ class FlightRemoteDataSource {
 
   Future<String> requestSwap({
     required int publishedTripId,
-    required int requesterTripId,
-    required String message,
+    int? requesterTripId,
+    String message = '',
   }) async {
     final response = await _client.post(
       ApiEndpoints.requestSwap,
       data: {
         'published_trip_id': publishedTripId,
-        'requester_trip_id': requesterTripId,
-        'message': message.trim(),
+        if (requesterTripId != null) 'requester_trip_id': requesterTripId,
+        if (message.trim().isNotEmpty) 'message': message.trim(),
       },
     );
     return ResponseParser.message(
@@ -130,12 +135,46 @@ class FlightRemoteDataSource {
     );
   }
 
-  Future<String> rejectSwap(int swapId) async {
-    final response = await _client.post(ApiEndpoints.rejectSwap(swapId));
+  Future<String> rejectSwap(int swapId, {String? reason}) async {
+    final response = await _client.post(
+      ApiEndpoints.rejectSwap(swapId),
+      data: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
     return ResponseParser.message(
       response.data,
       fallback: 'swapRejected',
     );
+  }
+
+  Future<PagedResult> swapHistory({int page = 1}) async {
+    final response = await _client.get(
+      ApiEndpoints.swapHistory,
+      queryParameters: {'page': page, 'per_page': 20},
+    );
+    return _readPaged(response.data, browse: false);
+  }
+
+  Future<PagedResult> searchTrips({
+    String? cardId,
+    int page = 1,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.searchTrips,
+      queryParameters: {
+        'page': page,
+        if (cardId != null && cardId.trim().isNotEmpty) 'card_id': cardId.trim(),
+      },
+    );
+    return _readPaged(response.data, browse: true);
+  }
+
+  Future<List<dynamic>> matchingResults(int tripId) async {
+    final response = await _client.get(
+      ApiEndpoints.tripMatchingResults(tripId),
+    );
+    return ResponseParser.dataList(response.data);
   }
 
   PagedResult _readPaged(dynamic data, {required bool browse}) {

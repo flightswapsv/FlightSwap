@@ -2,7 +2,12 @@ import '../../../../auth/data/repositories/auth_repository.dart';
 import '../datasources/reports_remote_data_source.dart';
 import '../models/report_model.dart';
 
-typedef ReportPage = ({List<ReportModel> items, int currentPage, int lastPage});
+typedef ReportPage = ({
+  List<ReportModel> items,
+  int currentPage,
+  int lastPage,
+  int total,
+});
 
 class ReportsRepository {
   ReportsRepository(AuthRepository authRepository)
@@ -28,6 +33,13 @@ class ReportsRepository {
       items: result.items.map(ReportModel.fromJson).toList(),
       currentPage: result.currentPage,
       lastPage: result.lastPage,
+      total: result.total,
     );
+  }
+
+  Future<int> getReportsCount() async {
+    final result = await getMyReports(page: 1);
+    if (result.total > 0) return result.total;
+    return result.items.length;
   }
 }

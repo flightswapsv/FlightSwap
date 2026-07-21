@@ -1,12 +1,15 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/figma_background.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../auth/data/repositories/auth_repository.dart';
@@ -174,7 +177,7 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                 Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 16),
                 SizedBox(width: 4),
                 Text(
-                  'Profile',
+                  'Back',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -186,75 +189,82 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: user == null
-            ? Center(child: Text(context.tr('noProfileDataAvailable'), style: const TextStyle(color: Colors.white)))
-            : SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                child: Column(
-                  children: [
-                    if (widget.state.isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 10),
-                        child: LinearProgressIndicator(),
+      body: FigmaBackground(
+        child: SafeArea(
+          child: user == null
+              ? Center(child: Text(context.tr('noProfileDataAvailable'), style: const TextStyle(color: Colors.white)))
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  child: Column(
+                    children: [
+                      if (widget.state.isLoading)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child: LinearProgressIndicator(),
+                        ),
+                      _buildAvatarHeader(user, showCamera: true),
+                      const SizedBox(height: 32),
+
+                      _FigmaInfoRow(
+                        text: 'Full name : ${user.fullName}',
+                        trailing: _buildEditIcon(),
                       ),
-                    _buildAvatarHeader(user, showCamera: true),
-                    const SizedBox(height: 32),
-                    // Full name row
-                    _FigmaInfoRow(
-                      text: 'Full name : ${user.fullName}',
-                      trailing: _buildEditIcon(),
-                    ),
-                    const SizedBox(height: 16),
-                    // Phone row
-                    _FigmaInfoRow(
-                      text: 'Phone : ${_phoneController.text}',
-                      trailing: _isEditing('phone')
-                          ? _buildSaveIcon(() => _saveField('phone', _phoneController))
-                          : _isSaving('phone')
-                              ? _buildSpinner()
-                              : _buildEditIcon(onTap: () => _toggleEditing('phone')),
-                    ),
-                    const SizedBox(height: 16),
-                    // Email row
-                    _FigmaInfoRow(
-                      text: 'Email : ${user.email ?? ''}',
-                      trailing: _buildEditIcon(),
-                    ),
-                    const SizedBox(height: 16),
-                    // Auto notification row
-                    _FigmaInfoRow(
-                      text: 'Auto notification',
-                      trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white54, size: 16),
-                    ),
-                    const SizedBox(height: 16),
-                    // Phone visibility row
-                    _FigmaToggleRow(
-                      label: 'Phone visibility',
-                      value: user.phoneVisible ?? false,
-                      isSaving: _isSaving('phone_visible'),
-                      onToggle: _togglePhoneVisibility,
-                    ),
-                    const SizedBox(height: 16),
-                    // Profile visibility row
-                    _FigmaToggleRow(
-                      label: 'Profile visibility',
-                      value: user.profileVisible ?? false,
-                      isSaving: _isSaving('profile_visible'),
-                      onToggle: _toggleProfileVisibility,
-                    ),
-                    const SizedBox(height: 16),
-                    // Roster visibility row
-                    _FigmaToggleRow(
-                      label: 'Roster visibility',
-                      value: true,
-                      isSaving: false,
-                      onToggle: () async {},
-                    ),
-                    const SizedBox(height: 32),
-                  ],
+                      const SizedBox(height: 16),
+
+                      _FigmaInfoRow(
+                        text: 'Phone : ${_phoneController.text}',
+                        trailing: _isEditing('phone')
+                            ? _buildSaveIcon(() => _saveField('phone', _phoneController))
+                            : _isSaving('phone')
+                                ? _buildSpinner()
+                                : _buildEditIcon(onTap: () => _toggleEditing('phone')),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _FigmaInfoRow(
+                        text: 'Email : ${user.email ?? ''}',
+                        trailing: _buildEditIcon(),
+                      ),
+                      const SizedBox(height: 16),
+
+                      GestureDetector(
+                        onTap: () {
+                          context.push(RouteNames.profileMatchingNotification);
+                        },
+                        child: const _FigmaInfoRow(
+                          text: 'Matching notification',
+                          trailing: Icon(Icons.arrow_forward_ios, color: Colors.white54, size: 16),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _FigmaToggleRow(
+                        label: 'Phone visibility',
+                        value: user.phoneVisible ?? false,
+                        isSaving: _isSaving('phone_visible'),
+                        onToggle: _togglePhoneVisibility,
+                      ),
+                      const SizedBox(height: 16),
+
+                      _FigmaToggleRow(
+                        label: 'Profile visibility',
+                        value: user.profileVisible ?? false,
+                        isSaving: _isSaving('profile_visible'),
+                        onToggle: _toggleProfileVisibility,
+                      ),
+                      const SizedBox(height: 16),
+
+                      _FigmaToggleRow(
+                        label: 'Roster visibility',
+                        value: true,
+                        isSaving: false,
+                        onToggle: () async {},
+                      ),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -343,8 +353,8 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
   }
 }
 
-/// A single info row matching the Figma design: text on left, trailing widget on right
-/// Inside a rounded semi-transparent card.
+
+
 class _FigmaInfoRow extends StatelessWidget {
   const _FigmaInfoRow({
     required this.text,
@@ -360,7 +370,7 @@ class _FigmaInfoRow extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: const Color(0xFF1E283E).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.15),
@@ -388,7 +398,7 @@ class _FigmaInfoRow extends StatelessWidget {
   }
 }
 
-/// A toggle row matching Figma: label on left, toggle switch + eye icon on right
+
 class _FigmaToggleRow extends StatelessWidget {
   const _FigmaToggleRow({
     required this.label,
@@ -406,9 +416,9 @@ class _FigmaToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: const Color(0xFF1E283E).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.15),
@@ -433,24 +443,13 @@ class _FigmaToggleRow extends StatelessWidget {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
             )
-          else ...[
-            SizedBox(
-              height: 28,
-              child: Switch(
-                value: value,
-                onChanged: (_) => onToggle(),
-                activeColor: AppColors.primary,
-                inactiveThumbColor: Colors.grey.shade400,
-                inactiveTrackColor: Colors.grey.withValues(alpha: 0.3),
-              ),
+          else 
+            CupertinoSwitch(
+              value: value,
+              onChanged: (_) => onToggle(),
+              activeColor: const Color(0xFF3B78E7),
+              trackColor: Colors.grey.withValues(alpha: 0.5),
             ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.visibility_off_outlined,
-              color: Colors.white.withValues(alpha: 0.5),
-              size: 20,
-            ),
-          ],
         ],
       ),
     );

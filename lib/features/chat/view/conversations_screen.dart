@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,7 @@ import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
+import '../../../core/widgets/figma_background.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../data/models/conversation_model.dart';
 import '../data/repositories/chat_repository.dart';
@@ -113,12 +113,6 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     final dividerColor = isDark
         ? const Color(0xFF334155)
         : const Color(0xFFD8D8D8);
-    final searchBg = isDark 
-        ? const Color(0xFF0F172A).withValues(alpha: 0.4) 
-        : const Color(0xFFD9DDE5);
-    final hintColor = isDark
-        ? const Color(0xFF64748B)
-        : const Color(0xFF7F8798);
     final query = _searchController.text.trim().toLowerCase();
 
     final items = _items.where((conversation) {
@@ -127,10 +121,11 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           conversation.lastMessage.toLowerCase().contains(query);
     }).toList();
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.chat),
-      body: SafeArea(
+    return FigmaBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.chat),
+        body: SafeArea(
         child: AdaptiveBody(
           maxWidth: 700,
           child: Padding(
@@ -139,11 +134,11 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
             children: [
               const SizedBox(height: 12),
               Container(
-                height: 52,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1.2),
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFB6BBC2)),
                 ),
                 child: Row(
                   children: [
@@ -283,6 +278,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 # Miscellaneous
+*.claude
 *.class
 *.log
 *.pyc
@@ -11,6 +12,9 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+screenshot
+screenshoot
+scratch
 
 # IntelliJ related
 *.iml

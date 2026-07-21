@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 
 import 'package:flutter/material.dart';
 

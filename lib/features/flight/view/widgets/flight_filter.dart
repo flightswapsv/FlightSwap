@@ -234,7 +234,7 @@ class FlightFilterSection extends StatelessWidget {
   }
 }
 
-// ─── Multi-select dialog ──────────────────────────────────────────────────────
+
 
 Future<List<String>?> _showMultiSelectDialog(
   BuildContext context, {
@@ -445,7 +445,7 @@ class _MultiSelectDialogContentState extends State<_MultiSelectDialogContent> {
   }
 }
 
-// ─── Legs slider dialog ───────────────────────────────────────────────────────
+
 
 Future<int?> _showLegsSliderDialog(
   BuildContext context, {

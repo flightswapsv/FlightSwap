@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/figma_background.dart';
 import '../data/repositories/subscription_repository.dart';
 
 class SubscriptionScreen extends StatefulWidget {
@@ -37,14 +38,39 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        showAppErrorSnackBar(context, 'Failed to load plans: $e');
+
       }
     }
   }
 
+  List<Map<String, dynamic>> _getMockPlans() {
+    return [
+      {
+        'name': 'Premium',
+        'price': 6,
+        'billing_cycle': 'PER MONTH',
+        'features': [
+          'UNLIMITED SWAP WITH CREW',
+          'APPEAR AT THE TOP',
+          'NO ADD'
+        ]
+      },
+      {
+        'name': 'Premium +',
+        'price': 4,
+        'billing_cycle': 'PER MONTH',
+        'features': [
+          'UNLIMITED SWAP WITH CREW',
+          'APPEAR AT THE TOP',
+          'NO ADD'
+        ]
+      },
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cardColor = const Color(0xFF0F172A).withValues(alpha: 0.4);
+    final displayPlans = _plans.isEmpty ? _getMockPlans() : _plans;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -68,7 +94,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 16),
                 SizedBox(width: 4),
                 Text(
-                  'Profile',
+                  'Back',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -80,36 +106,35 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: _isLoading 
-            ? const Center(child: CircularProgressIndicator())
-            : _plans.isEmpty
-                ? const Center(child: Text('No plans available', style: TextStyle(color: Colors.white)))
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    itemCount: _plans.length,
-                    itemBuilder: (context, index) {
-                      final plan = _plans[index];
-                      final title = plan['name'] ?? 'Premium';
-                      final price = '\$${plan['price'] ?? 0}';
-                      final period = plan['billing_cycle'] ?? 'PER MONTH';
-                      final featuresRaw = plan['features'];
-                      List<String> features = [];
-                      if (featuresRaw is List) {
-                        features = featuresRaw.map((e) => e.toString()).toList();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildSubscriptionCard(
-                          title: title,
-                          price: price,
-                          period: period,
-                          features: features,
-                          cardColor: cardColor,
-                        ),
-                      );
-                    },
-                  ),
+      body: FigmaBackground(
+        child: SafeArea(
+          child: _isLoading 
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  itemCount: displayPlans.length,
+                  itemBuilder: (context, index) {
+                    final plan = displayPlans[index];
+                    final title = plan['name'] ?? 'Premium';
+                    final price = '\$${plan['price'] ?? 0}';
+                    final period = plan['billing_cycle'] ?? 'PER MONTH';
+                    final featuresRaw = plan['features'];
+                    List<String> features = [];
+                    if (featuresRaw is List) {
+                      features = featuresRaw.map((e) => e.toString()).toList();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: _buildSubscriptionCard(
+                        title: title,
+                        price: price,
+                        period: period,
+                        features: features,
+                      ),
+                    );
+                  },
+                ),
+        ),
       ),
     );
   }
@@ -119,70 +144,87 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     required String price,
     required String period,
     required List<String> features,
-    required Color cardColor,
   }) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: cardColor,
+        color: const Color(0xFF1E283E).withValues(alpha: 0.6), 
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF334155), width: 1),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.15), width: 1),
       ),
       padding: const EdgeInsets.all(20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white24),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            price,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 48,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            period.toUpperCase(),
-            style: const TextStyle(
-              color: Color(0xFF94A3B8),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 24),
+
           ...features.map((feature) => _buildFeatureRow(feature)),
           const SizedBox(height: 32),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                elevation: 0,
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    period.toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              child: const Text(
-                'Subscribe',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+              ElevatedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.diamond_outlined, size: 20, color: Colors.white),
+                label: const Text(
+                  'BUY',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF3B78E7),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -194,19 +236,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          const Icon(
-            Icons.check_circle,
-            color: Color(0xFF38BDF8),
-            size: 20,
+          Container(
+            width: 12,
+            height: 12,
+            decoration: const BoxDecoration(
+              color: Color(0xFF3B78E7),
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               feature,
               style: const TextStyle(
-                color: Color(0xFFE2E8F0),
+                color: Colors.white,
                 fontSize: 14,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

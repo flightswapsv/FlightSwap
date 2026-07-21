@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
@@ -17,29 +19,30 @@ class NotificationService {
     try {
       const settings = InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
       );
       await _local.initialize(settings: settings);
 
-      final ready = await _ensureFirebaseReady();
+      final ready = await _ensureFirebaseReady()
+          .timeout(const Duration(seconds: 5), onTimeout: () => false);
       if (!ready) return;
 
-      await FirebaseMessaging.instance.requestPermission();
-
+      await FirebaseMessaging.instance
+          .requestPermission()
+          .timeout(const Duration(seconds: 8));
 
       _tokenRefreshSubscription?.cancel();
-      _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
-
-        print('🔥 FCM Token Refreshed: $token');
+      _tokenRefreshSubscription =
+          FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+        debugPrint('🔥 FCM Token Refreshed: $token');
       });
-    } catch (_) {
-
-    }
+    } catch (_) {}
   }
 
   void onTokenRefresh(Function(String token) callback) {
     _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
 
-      print('🔥 FCM Token Refreshed: $token');
+      debugPrint('🔥 FCM Token Refreshed: $token');
       callback(token);
     });
   }
@@ -49,36 +52,42 @@ class NotificationService {
   }
 
   Future<String?> getToken() async {
+    debugPrint('🔥 getToken() called');
 
-    print('🔥 getToken() called');
+    // On iOS, getToken() can hang indefinitely when APNs is misconfigured.
+    // Rely on onTokenRefresh instead and return null immediately.
+    if (!kIsWeb && Platform.isIOS) {
+      debugPrint('🔥 iOS: skipping direct getToken(), relying on onTokenRefresh');
+      return null;
+    }
+
     try {
-      final ready = await _ensureFirebaseReady();
+      final ready = await _ensureFirebaseReady()
+          .timeout(const Duration(seconds: 5), onTimeout: () => false);
 
-      print('🔥 Firebase ready: $ready');
+      debugPrint('🔥 Firebase ready: $ready');
       if (!ready) return null;
 
-
-      String? token = await FirebaseMessaging.instance.getToken();
-
+      String? token = await FirebaseMessaging.instance
+          .getToken()
+          .timeout(const Duration(seconds: 8));
 
       if (token == null) {
-
-        print('🔥 Token is null, retrying after delay...');
+        debugPrint('🔥 Token is null, retrying after delay...');
         await Future.delayed(const Duration(seconds: 2));
-        token = await FirebaseMessaging.instance.getToken();
+        token = await FirebaseMessaging.instance
+            .getToken()
+            .timeout(const Duration(seconds: 8));
       }
 
       if (token != null) {
-
-        print('🔥 FCM Device Token: $token');
+        debugPrint('🔥 FCM Device Token: $token');
       } else {
-
-        print('🔥 FCM Device Token is still null after retry');
+        debugPrint('🔥 FCM Device Token is still null after retry');
       }
       return token;
     } catch (e) {
-
-      print('🔥 FCM getToken error: $e');
+      debugPrint('🔥 FCM getToken error: $e');
       return null;
     }
   }
@@ -106,7 +115,7 @@ class NotificationService {
     if (Firebase.apps.isNotEmpty) return true;
 
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp().timeout(const Duration(seconds: 5));
       return Firebase.apps.isNotEmpty;
     } catch (_) {
       return false;

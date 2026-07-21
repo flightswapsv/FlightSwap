@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -27,10 +27,10 @@ class ChatListItem extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: Colors.white.withValues(alpha: 0.1),
+              color: Color(0xFF353535),
               width: 1,
             ),
           ),
@@ -63,7 +63,7 @@ class ChatListItem extends StatelessWidget {
                   Text(
                     name,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Color(0xFFE6E8ED),
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -71,8 +71,8 @@ class ChatListItem extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     message,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
+                    style: const TextStyle(
+                      color: Color(0xFFE6E8ED),
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
                     ),

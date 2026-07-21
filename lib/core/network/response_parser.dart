@@ -177,6 +177,29 @@ class ResponseParser {
     return (1, 1);
   }
 
+  /// Total items when API provides it (`total` / `total_count` / …).
+  static int extractTotal(dynamic raw, {int fallback = 0}) {
+    final root = asMap(raw);
+    final candidates = [
+      root,
+      asMap(root['data']),
+      asMap(root['meta']),
+      asMap(root['pagination']),
+      asMap(asMap(root['data'])['pagination']),
+      asMap(asMap(root['data'])['meta']),
+    ];
+    for (final candidate in candidates) {
+      final total = toInt(
+        candidate['total'] ??
+            candidate['total_count'] ??
+            candidate['totalCount'] ??
+            candidate['count'],
+      );
+      if (total > 0) return total;
+    }
+    return fallback;
+  }
+
   static dynamic _decodeJsonIfString(dynamic value) {
     if (value is! String) return value;
 

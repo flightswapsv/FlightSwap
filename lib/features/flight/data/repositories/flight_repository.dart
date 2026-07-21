@@ -22,8 +22,8 @@ class FlightRepository {
     );
   }
 
-  Future<FlightPage> browseFlights({int page = 1}) async {
-    final result = await _remote.browseFlights(page: page);
+  Future<FlightPage> browseFlights({int page = 1, bool? isUrgent}) async {
+    final result = await _remote.browseFlights(page: page, isUrgent: isUrgent);
     return (
       items: _parseList(result.items),
       currentPage: result.currentPage,
@@ -56,7 +56,7 @@ class FlightRepository {
     try {
       await _remote.publishFlight(request);
     } catch (e) {
-      // إذا فشل الإرسال وكان هناك قيمتين مختارتين، نحاول إرسال الأولى فقط كـ fallback
+
       if (request.flyType != null && request.flyType!.contains(',')) {
         final firstType = request.flyType!.split(',').first.trim();
         final fallbackRequest = request.copyWith(flyType: firstType);
@@ -71,7 +71,7 @@ class FlightRepository {
     try {
       await _remote.updateFlight(id, request);
     } catch (e) {
-      // إذا فشل التعديل وكان هناك قيمتين مختارتين، نحاول إرسال الأولى فقط كـ fallback
+
       if (request.flyType != null && request.flyType!.contains(',')) {
         final firstType = request.flyType!.split(',').first.trim();
         final fallbackRequest = request.copyWith(flyType: firstType);
@@ -96,8 +96,8 @@ class FlightRepository {
 
   Future<String> requestSwap({
     required int publishedTripId,
-    required int requesterTripId,
-    required String message,
+    int? requesterTripId,
+    String message = '',
   }) {
     return _remote.requestSwap(
       publishedTripId: publishedTripId,
@@ -110,7 +110,30 @@ class FlightRepository {
     return _remote.confirmSwap(swapId);
   }
 
-  Future<String> rejectSwap(int swapId) async {
-    return _remote.rejectSwap(swapId);
+  Future<String> rejectSwap(int swapId, {String? reason}) async {
+    return _remote.rejectSwap(swapId, reason: reason);
+  }
+
+  Future<FlightPage> getSwapHistory({int page = 1}) async {
+    final result = await _remote.swapHistory(page: page);
+    return (
+      items: _parseList(result.items),
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+    );
+  }
+
+  Future<FlightPage> searchByCardId(String cardId, {int page = 1}) async {
+    final result = await _remote.searchTrips(cardId: cardId, page: page);
+    return (
+      items: _parseList(result.items),
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+    );
+  }
+
+  Future<List<FlightModel>> getMatchingResults(int tripId) async {
+    final result = await _remote.matchingResults(tripId);
+    return _parseList(result);
   }
 }

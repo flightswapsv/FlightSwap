@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/adaptive_layout.dart';
 import '../../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/figma_background.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
-import '../../../auth/data/models/user_model.dart';
 import '../../../chat/data/models/conversation_model.dart';
 import '../../../chat/data/models/message_model.dart';
-import '../../../chat/data/repositories/chat_repository.dart';
-import '../../shared/more_ui.dart';
+import '../data/datasources/support_remote_data_source.dart';
+import '../data/repositories/support_repository.dart';
 
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  final String? backButtonText;
+
+  const SupportScreen({
+    super.key,
+    this.backButtonText,
+  });
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -26,19 +30,25 @@ class SupportScreen extends StatefulWidget {
 class _SupportScreenState extends State<SupportScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  late final ChatRepository _repository;
+  late final SupportRepository _repository;
+  late final int _currentUserId;
 
   bool _loading = true;
   bool _sending = false;
   String? _error;
   ConversationModel? _conversation;
-  UserModel? _supportRecipient;
   List<MessageModel> _messages = const [];
 
   @override
   void initState() {
     super.initState();
-    _repository = ChatRepository(context.read<AuthRepository>());
+    final authRepo = context.read<AuthRepository>();
+    _currentUserId = authRepo.currentUser?.id ?? 0;
+    _repository = SupportRepository(
+      SupportRemoteDataSource(
+        tokenProvider: () => authRepo.token,
+      ),
+    );
     _load();
   }
 
@@ -49,46 +59,13 @@ class _SupportScreenState extends State<SupportScreen> {
     });
 
     try {
-      final convPage = await _repository.getConversations();
-      final conversations = convPage.items;
-      final currentConversationId = _conversation?.id;
-      UserModel? supportRecipient = _supportRecipient;
-      ConversationModel? selected = _pickSupportConversation(
-        conversations,
-        preferredConversationId: currentConversationId,
-        preferredPeerId: supportRecipient?.id,
-      );
-
-      if ((selected == null || selected.id <= 0) &&
-          (supportRecipient == null || supportRecipient.id <= 0)) {
-        supportRecipient = await _repository.findSupportRecipient();
-        selected = _pickSupportConversation(
-          conversations,
-          preferredConversationId: currentConversationId,
-          preferredPeerId: supportRecipient?.id,
-        );
-      }
-
-      if (selected == null || selected.id <= 0) {
-        if (!mounted) return;
-        setState(() {
-          _conversation = null;
-          _supportRecipient = supportRecipient;
-          _loading = false;
-        });
-        return;
-      }
-
-      final msgPage = await _repository.getMessages(selected.id);
-      try {
-        await _repository.markConversationRead(selected.id);
-      } catch (_) {}
+      final conversation = await _repository.getConversation();
+      final messages = await _repository.getMessages(conversation.id);
 
       if (!mounted) return;
       setState(() {
-        _conversation = selected;
-        _supportRecipient = selected!.peer ?? supportRecipient;
-        _messages = msgPage.items;
+        _conversation = conversation;
+        _messages = messages;
         _loading = false;
       });
       _scrollToEnd();
@@ -96,7 +73,6 @@ class _SupportScreenState extends State<SupportScreen> {
       if (!mounted) return;
       setState(() {
         _conversation = null;
-        _supportRecipient = null;
         _messages = const [];
         _loading = false;
         _error = errorMessageFrom(
@@ -110,71 +86,34 @@ class _SupportScreenState extends State<SupportScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     final conversation = _conversation;
-    final supportRecipient = _supportRecipient;
+
     if (text.isEmpty || _sending) {
       return;
     }
 
-    if ((conversation == null || conversation.id <= 0) &&
-        (supportRecipient == null || supportRecipient.id <= 0)) {
-      showAppErrorSnackBar(
-        context,
-        context.tr('noSupportConversationAvailable'),
-      );
-      return;
-    }
+    
+    final conversationId = conversation?.id ?? 0;
 
     setState(() => _sending = true);
 
     try {
       final sent = await _repository.sendMessage(
-        conversationId: conversation != null && conversation.id > 0
-            ? conversation.id
-            : null,
-        recipientId: conversation == null || conversation.id <= 0
-            ? supportRecipient?.id
-            : null,
+        conversationId: conversationId,
         message: text,
       );
       if (!mounted) return;
 
-      if (conversation == null || conversation.id <= 0) {
-        final optimistic = sent ??
-            MessageModel(
-              id: DateTime.now().millisecondsSinceEpoch,
-              senderId: _repository.currentUserId,
-              receiverId: supportRecipient?.id ?? 0,
-              message: text,
-              createdAt: DateTime.now(),
-            );
-        setState(() {
-          _messages = [..._messages, optimistic];
-          _controller.clear();
-          _sending = false;
-        });
-        _scrollToEnd();
-        await _load();
-        return;
-      }
-
       setState(() {
-        _messages = [
-          ..._messages,
-          sent ??
-              MessageModel(
-                id: DateTime.now().millisecondsSinceEpoch,
-                senderId: _repository.currentUserId,
-                receiverId: conversation.peerId > 0
-                    ? conversation.peerId
-                    : (supportRecipient?.id ?? 0),
-                message: text,
-                createdAt: DateTime.now(),
-              ),
-        ];
+        _messages = [..._messages, sent];
         _controller.clear();
         _sending = false;
       });
       _scrollToEnd();
+
+      
+      if (conversation == null) {
+        _load();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -183,53 +122,6 @@ class _SupportScreenState extends State<SupportScreen> {
         errorMessageFrom(e, fallback: context.tr('couldNotSendMessage')),
       );
     }
-  }
-
-  ConversationModel? _pickSupportConversation(
-    List<ConversationModel> conversations,
-    {int? preferredConversationId, int? preferredPeerId}
-  ) {
-    if (preferredConversationId != null && preferredConversationId > 0) {
-      for (final item in conversations) {
-        if (item.id == preferredConversationId) {
-          return item;
-        }
-      }
-    }
-
-    if (preferredPeerId != null && preferredPeerId > 0) {
-      for (final item in conversations) {
-        if (item.peerId == preferredPeerId || item.peer?.id == preferredPeerId) {
-          return item;
-        }
-      }
-    }
-
-    for (final item in conversations) {
-      if (_isSupportConversation(item)) {
-        return item;
-      }
-    }
-
-    return null;
-  }
-
-  bool _isSupportConversation(ConversationModel item) {
-    if (item.id <= 0) return false;
-
-    final candidates = <String>[
-      item.name,
-      item.displayName,
-      item.peer?.fullName ?? '',
-      item.peer?.email ?? '',
-      item.peer?.status ?? '',
-    ].map((value) => value.toLowerCase()).join(' ');
-
-    return candidates.contains('support') ||
-        candidates.contains('admin') ||
-        candidates.contains('help') ||
-        candidates.contains('system') ||
-        candidates.contains('الدعم');
   }
 
   void _scrollToEnd() {
@@ -254,198 +146,217 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     final localeCode = Localizations.localeOf(context).languageCode;
+    final backText = widget.backButtonText ?? 'Sgin in';
     return Scaffold(
-      backgroundColor: MoreUi.bg(context),
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: MoreUi.bg(context),
+        backgroundColor: Colors.black,
         scrolledUnderElevation: 0,
         elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: _SupportPalette.header(context),
+        leadingWidth: 110,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.arrow_back_ios_new,
+                    color: Colors.white,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    backText,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: AppFonts.s13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-        titleSpacing: 0,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.support_agent, color: _SupportPalette.header(context)),
+            const Icon(Icons.headset_mic_outlined, color: Colors.white),
             const SizedBox(width: 8),
-            Text(
-              context.tr('support'),
+            const Text(
+              'Support',
               style: TextStyle(
-                color: _SupportPalette.header(context),
+                color: Colors.white,
                 fontWeight: FontWeight.w700,
+                fontSize: AppFonts.s17,
               ),
             ),
           ],
         ),
+        centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: _SupportPalette.divider(context)),
+          child: Divider(height: 1, color: Colors.white.withValues(alpha: 0.2)),
         ),
       ),
-      bottomNavigationBar: const AppBottomNavBar(currentItem: AppNavItem.more),
       body: AdaptiveBody(
         maxWidth: 700,
         child: Column(
-        children: [
-          Expanded(
-            child: Builder(
-              builder: (context) {
-                if (_loading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+          children: [
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  if (_loading && _messages.isEmpty) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-                if (_error != null && _messages.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: MoreUi.text(context),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                if (_conversation == null && _messages.isEmpty) {
-                  return Center(
-                    child: Text(
-                      _supportRecipient == null
-                          ? context.tr('noSupportConversationAvailable')
-                          : context.tr('noMessagesYet'),
-                      style: TextStyle(
-                        color: MoreUi.text(context),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                    children: [
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _SupportPalette.datePill(context),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            DateFormat(
-                              'EEE, MMM d',
-                              localeCode,
-                            ).format(DateTime.now()),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
+                  if (_error != null && _messages.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      if (_messages.isEmpty)
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                      children: [
                         Center(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 40),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: Text(
-                              context.tr('noMessagesYet'),
-                              style: TextStyle(color: MoreUi.muted(context)),
+                              DateFormat(
+                                'EEE, MMM d',
+                                localeCode,
+                              ).format(DateTime.now()),
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
-                        )
-                      else
-                        ..._messages.map(
-                          (message) => _MessageBubble(
-                            message: message,
-                            isMine: message.isMine(_repository.currentUserId),
-                          ),
                         ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: _SupportPalette.inputBackground(context),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: TextField(
-                      controller: _controller,
-                      enabled: !_sending,
-                      onSubmitted: (_) => _send(),
-                      style: TextStyle(
-                        color: _SupportPalette.inputText(context),
-                        fontSize: AppFonts.s15,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: context.tr('writeMessage'),
-                        hintStyle: TextStyle(
-                          color: _SupportPalette.inputHint(context),
-                          fontSize: AppFonts.s15,
-                        ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: _send,
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: _SupportPalette.sendButton(context),
-                    child: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                        const SizedBox(height: 20),
+                        if (_messages.isEmpty && !_loading)
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 40),
+                              child: Text(
+                                context.tr('noMessagesYet'),
+                                style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.5)),
+                              ),
                             ),
                           )
-                        : const Icon(
-                            Icons.near_me_rounded,
-                            color: Colors.white,
-                            size: 21,
+                        else
+                          ..._messages.map(
+                            (message) => _MessageBubble(
+                              message: message,
+                              isMine: message.isMine(_currentUserId),
+                            ),
                           ),
-                  ),
-                ),
-              ],
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4B4C4F),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: TextField(
+                        controller: _controller,
+                        enabled: !_sending,
+                        onSubmitted: (_) => _send(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: AppFonts.s15,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'How are you today?',
+                          hintStyle: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: AppFonts.s15,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: _send,
+                    child: CircleAvatar(
+                      radius: 24,
+                      backgroundColor: const Color(0xFF2D74FF),
+                      child: _sending
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: Icon(
+                                Icons.send_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -461,67 +372,60 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localeCode = Localizations.localeOf(context).languageCode;
-    final timeColor = _SupportPalette.time(context);
-    final alignment = isMine
-        ? CrossAxisAlignment.end
-        : CrossAxisAlignment.start;
-    final bubbleColor = _SupportPalette.bubble(context, isMine: isMine);
-    return Column(
-      crossAxisAlignment: alignment,
-      children: [
-        Row(
-          mainAxisAlignment: isMine
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (!isMine)
-              Container(
-                constraints: const BoxConstraints(maxWidth: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: bubbleColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  message.message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: AppFonts.s15,
-                    height: 1.6,
-                  ),
-                ),
-              ),
-            if (!isMine) const SizedBox(width: 8),
-            Text(
-              _formatTime(message.createdAt, localeCode),
-              style: TextStyle(
-                color: timeColor,
-                fontSize: AppFonts.s11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (isMine) const SizedBox(width: 8),
-            if (isMine)
-              Container(
-                constraints: const BoxConstraints(maxWidth: 190),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: bubbleColor,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  message.message,
-                  style: const TextStyle(color: Colors.white, fontSize: AppFonts.s15),
-                ),
-              ),
-          ],
+    final bubbleColor = isMine ? const Color(0xFF2D74FF) : const Color(0xFF2A2D34);
+    final textColor = Colors.white;
+
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 12,
+      ),
+      decoration: BoxDecoration(
+        color: bubbleColor,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(12),
+          topRight: const Radius.circular(12),
+          bottomLeft: Radius.circular(isMine ? 12 : 4),
+          bottomRight: Radius.circular(isMine ? 4 : 12),
         ),
-        const SizedBox(height: 12),
-      ],
+      ),
+      child: Text(
+        message.message,
+        style: TextStyle(
+          color: textColor,
+          fontSize: AppFonts.s14,
+          height: 1.4,
+        ),
+      ),
+    );
+
+    final time = Text(
+      _formatTime(message.createdAt, localeCode),
+      style: const TextStyle(
+        color: Colors.white70,
+        fontSize: AppFonts.s11,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (isMine) ...[
+            time,
+            const SizedBox(width: 8),
+            Flexible(child: bubble),
+          ] else ...[
+            Flexible(child: bubble),
+            const SizedBox(width: 8),
+            time,
+          ],
+        ],
+      ),
     );
   }
 
@@ -529,39 +433,4 @@ class _MessageBubble extends StatelessWidget {
     if (value == null) return '--';
     return DateFormat.jm(localeCode).format(value.toLocal());
   }
-}
-
-class _SupportPalette {
-  static bool _isDark(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark;
-
-  static Color header(BuildContext context) =>
-      _isDark(context) ? Colors.white : AppColors.primary;
-
-  static Color divider(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF334155) : const Color(0xFFDCDCDC);
-
-  static Color datePill(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF58A9B7) : const Color(0xFF4A84E2);
-
-  static Color bubble(BuildContext context, {required bool isMine}) {
-    if (_isDark(context)) {
-      return isMine ? const Color(0xFF58A9B7) : const Color(0xFF0F172A).withValues(alpha: 0.6);
-    }
-    return isMine ? const Color(0xFF6291DC) : const Color(0xFF6C99E8);
-  }
-
-  static Color time(BuildContext context) =>
-      _isDark(context) ? Colors.grey : const Color(0xFF8E97A6);
-
-  static Color inputBackground(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF0F172A).withValues(alpha: 0.6) : const Color(0xFFC7CDD8);
-
-  static Color inputText(BuildContext context) => 
-      _isDark(context) ? Colors.white : const Color(0xFF3E4654);
-
-  static Color inputHint(BuildContext context) => 
-      _isDark(context) ? Colors.white54 : const Color(0xFF586172);
-
-  static Color sendButton(BuildContext context) => const Color(0xFF58A9B7);
 }

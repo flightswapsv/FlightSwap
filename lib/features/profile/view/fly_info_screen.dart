@@ -300,14 +300,14 @@ class _FlyInfoViewState extends State<_FlyInfoView> {
                       ),
                     _buildAvatarHeader(user),
                     const SizedBox(height: 32),
-                    // Base row
+
                     _FigmaFlyRow(
                       text: 'Base : ${_baseController.text}',
                       isSaving: _isSaving('country_base'),
                       onTap: _pickBaseAirport,
                     ),
                     const SizedBox(height: 16),
-                    // Employee ID row
+
                     _FigmaFlyRow(
                       text: 'Employee ID : ${_employeeIdController.text}',
                       isSaving: _isSaving('employee_id'),
@@ -320,21 +320,21 @@ class _FlyInfoViewState extends State<_FlyInfoView> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    // Company row
+
                     _FigmaFlyRow(
                       text: 'Company : ${_companyController.text}',
                       isSaving: _isSaving('airline_id'),
                       onTap: _pickAirline,
                     ),
                     const SizedBox(height: 16),
-                    // Aircraft row
+
                     _FigmaFlyRow(
                       text: 'Aircraft : ${_planeTypeController.text}',
                       isSaving: _isSaving('plane_type_id'),
                       onTap: _pickPlaneType,
                     ),
                     const SizedBox(height: 16),
-                    // Position row
+
                     _FigmaFlyRow(
                       text: 'Position : ${_positionController.text}',
                       isSaving: _isSaving('position_id'),
@@ -392,7 +392,7 @@ class _FlyInfoViewState extends State<_FlyInfoView> {
   }
 }
 
-/// A fly info row matching Figma: "Label : Value" text on left, edit icon on right
+
 class _FigmaFlyRow extends StatelessWidget {
   const _FigmaFlyRow({
     required this.text,

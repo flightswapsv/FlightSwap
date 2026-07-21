@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:crew_swap/core/theme/app_fonts.dart';
+import 'package:flight_swap/core/theme/app_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -9,7 +9,7 @@ class CustomButton extends StatelessWidget {
     required this.text,
     required this.onPressed,
     this.isLoading = false,
-    this.height = 52,
+    this.height = 56,
   });
 
   final String text;
@@ -25,13 +25,12 @@ class CustomButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2F6FD8),
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF2F6FD8).withValues(alpha: 0.8),
-          elevation: 6,
-          shadowColor: Colors.black26,
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.8),
+          elevation: 0, 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24), // Pill shape
+            borderRadius: BorderRadius.circular(12), 
           ),
         ),
         child: isLoading
@@ -43,12 +42,19 @@ class CustomButton extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
-            : Text(
-                text,
-                style: const TextStyle(
-                  fontSize: AppFonts.s16,
-                  fontWeight: FontWeight.w700, // Bolder text
-                ),
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      fontSize: AppFonts.s16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward, size: 20),
+                ],
               ),
       ),
     );

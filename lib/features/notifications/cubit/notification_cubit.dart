@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_endpoints.dart';
@@ -13,16 +14,23 @@ class NotificationCubit extends Cubit<NotificationState> {
 
   Future<void> initialize() async {
     try {
+      // Wrap entire initialization in a timeout so the app never hangs
+      // even if Firebase/APNs stalls.
+      await _doInitialize().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint('🔥 NotificationCubit.initialize() timeout/error: $e');
+      emit(state.copyWith(initialized: true));
+    }
+  }
 
-      print('🔥 NotificationCubit.initialize() start');
+  Future<void> _doInitialize() async {
+    try {
+      debugPrint('🔥 NotificationCubit.initialize() start');
       await NotificationService.instance.initialize();
-
-      print('🔥 NotificationService.initialize() done');
-
+      debugPrint('🔥 NotificationService.initialize() done');
 
       NotificationService.instance.onTokenRefresh((token) {
-
-        print('🔥 Token received via onTokenRefresh: $token');
+        debugPrint('🔥 Token received via onTokenRefresh: $token');
         if (token.isNotEmpty && _authRepository.hasToken) {
           _sendTokenToServer(token);
         }
@@ -35,13 +43,10 @@ class NotificationCubit extends Cubit<NotificationState> {
       if (token != null && token.isNotEmpty && _authRepository.hasToken) {
         await _sendTokenToServer(token);
       } else if (token == null) {
-
-        print('🔥 Token is null, will use onTokenRefresh to register when available');
-
+        debugPrint('🔥 Token is null, will use onTokenRefresh to register when available');
       }
     } catch (e) {
-
-      print('🔥 NotificationCubit.initialize() error: $e');
+      debugPrint('🔥 NotificationCubit._doInitialize() error: $e');
       emit(state.copyWith(initialized: true));
     }
   }

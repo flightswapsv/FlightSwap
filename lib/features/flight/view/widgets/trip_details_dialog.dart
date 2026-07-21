@@ -52,7 +52,7 @@ Future<void> showTripDetailsDialogFromFlight(
   );
 }
 
-// ─── From-flight variant ──────────────────────────────────────────────────────
+
 
 class _FlightTripDetailsDialog extends StatelessWidget {
   const _FlightTripDetailsDialog({required this.flight, this.showMessageButton = false});
@@ -84,9 +84,9 @@ class _FlightTripDetailsDialog extends StatelessWidget {
                 constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
                 padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
                 decoration: BoxDecoration(
-                  color: Colors.transparent,
+                  color: isDark ? const Color(0xFF0F172A) : Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary, width: 1.2),
+                  border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.15) : AppColors.primary, width: 1.2),
                 ),
                 child: SingleChildScrollView(
                   child: Column(
@@ -106,13 +106,13 @@ class _FlightTripDetailsDialog extends StatelessWidget {
                       const SizedBox(height: 12),
                       _TripInfoRow(label: context.tr('name'), value: _v(flight.userName)),
                       _TripInfoRow(label: context.tr('employeeId'), value: _v(flight.userEmployeeId)),
-                      // _TripInfoRow(label: context.tr('flightNumber'), value: _v(flight.flightNumber)),
+
                       _TripInfoRow(
                         label: context.tr('destination'),
                         value: '${_v(flight.departureCode)}  ${context.tr('forLabel')}  ${_v(flight.arrivalCode)}',
                       ),
-                      // _TripInfoRow(label: context.tr('departureDate'), value: _v(flight.departureDate ?? flight.date)),
-                      // _TripInfoRow(label: context.tr('arrivalDate'), value: _v(flight.arrivalDate ?? flight.date)),
+
+                      
                       _TripInfoRow(label: context.tr('reportTime'), value: _v(flight.displayReportTime)),
                       _TripInfoRow(
                         label: context.tr('legs'),
@@ -121,8 +121,8 @@ class _FlightTripDetailsDialog extends StatelessWidget {
                       _TripInfoRow(label: context.tr('flyType'), value: _v(flight.displayFlyType)),
                       _TripLoRow(label: context.tr('offerLo'), items: flight.offerLoItems, fallback: none),
                       _TripLoRow(label: context.tr('askLo'), items: flight.askLoItems, fallback: none),
-                      // _TripInfoRow(label: context.tr('airline'), value: _v(flight.airline)),
-                      // _TripInfoRow(label: context.tr('planeType'), value: _v(flight.planeType)),
+
+                      
                       _TripInfoRow(label: context.tr('details'), value: _v(flight.details)),
                       if ((flight.imagePath ?? '').trim().isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -207,7 +207,7 @@ class _FlightTripDetailsDialog extends StatelessWidget {
   }
 }
 
-// ─── Browse/API variant ───────────────────────────────────────────────────────
+
 
 class _BrowseTripDetailsDialog extends StatefulWidget {
   const _BrowseTripDetailsDialog({
@@ -272,12 +272,6 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
     final details = _details;
     if (details == null || _submitting) return;
 
-    final recipientId = details.userId;
-    if (recipientId <= 0) {
-      showAppErrorSnackBar(screenContext, context.tr('unknownUser'));
-      return;
-    }
-
     final message = _messageController.text.trim();
     if (message.isEmpty) {
       showAppErrorSnackBar(screenContext, context.tr('pleaseEnterMessage'));
@@ -286,16 +280,49 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
 
     setState(() => _submitting = true);
     try {
-      final chatRepository = ChatRepository(screenContext.read<AuthRepository>());
-      await chatRepository.sendMessage(recipientId: recipientId, message: message);
+      // Prefer swap API from updated collection; fall back to chat.
+      try {
+        final flightRepo = FlightRepository(screenContext.read<AuthRepository>());
+        await flightRepo.requestSwap(
+          publishedTripId: details.id,
+          message: message,
+        );
+      } catch (_) {
+        final recipientId = details.userId;
+        if (recipientId <= 0) {
+          throw Exception(screenContext.tr('unknownUser'));
+        }
+        final chatRepository =
+            ChatRepository(screenContext.read<AuthRepository>());
+        await chatRepository.sendMessage(
+          recipientId: recipientId,
+          message: message,
+          messageType: 'trip_card',
+          tripId: details.id,
+        );
+      }
+
+      final chatRepository =
+          ChatRepository(screenContext.read<AuthRepository>());
+      final recipientId = details.userId;
       final convPage = await chatRepository.getConversations();
-      final conversation = _findConversationForUser(convPage.items, recipientId, details.userName);
+      final conversation = recipientId > 0
+          ? _findConversationForUser(
+              convPage.items,
+              recipientId,
+              details.userName,
+            )
+          : null;
       if (!mounted || !screenContext.mounted) return;
       Navigator.pop(context);
+      showAppSuccessSnackBar(
+        screenContext,
+        screenContext.tr('swapRequestWasSent') == 'swapRequestWasSent'
+            ? 'Swap request was sent'
+            : screenContext.tr('swapRequestWasSent'),
+      );
       if (conversation != null && conversation.id > 0) {
         screenContext.push(RouteNames.chat, extra: conversation);
-      } else {
-        screenContext.go(RouteNames.chatConversation);
       }
     } catch (e) {
       if (!mounted || !screenContext.mounted) return;
@@ -344,9 +371,9 @@ class _BrowseTripDetailsDialogState extends State<_BrowseTripDetailsDialog> {
                 constraints: BoxConstraints(maxWidth: 340, maxHeight: maxDialogHeight),
                 padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
                 decoration: BoxDecoration(
-                  color: Colors.transparent,
+                  color: isDark ? const Color(0xFF0F172A) : Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary, width: 1.2),
+                  border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.15) : AppColors.primary, width: 1.2),
                 ),
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
@@ -491,13 +518,13 @@ class _BrowseTripDetailsContent extends StatelessWidget {
           const SizedBox(height: 12),
           _TripInfoRow(label: context.tr('name'), value: _dv(details.userName)),
           _TripInfoRow(label: context.tr('employeeId'), value: _dv(details.userEmployeeId)),
-          // _TripInfoRow(label: context.tr('flightNumber'), value: _dv(details.flightNumber)),
+
           _TripInfoRow(
             label: context.tr('destination'),
             value: '${_dv(details.departure)}  ${context.tr('forLabel')}  ${_dv(details.arrival)}',
           ),
-          // _TripInfoRow(label: context.tr('departureDate'), value: _dv(details.departureDate)),
-          // _TripInfoRow(label: context.tr('arrivalDate'), value: _dv(details.arrivalDate)),
+
+          
           _TripInfoRow(label: context.tr('reportTime'), value: _dv(details.reportTime)),
           _TripInfoRow(
             label: context.tr('legs'),
@@ -506,8 +533,8 @@ class _BrowseTripDetailsContent extends StatelessWidget {
           _TripInfoRow(label: context.tr('flyType'), value: _dv(details.flyType)),
           _TripLoRow(label: context.tr('offerLo'), items: details.offerLo, fallback: none),
           _TripLoRow(label: context.tr('askLo'), items: details.askLo, fallback: none),
-          // _TripInfoRow(label: context.tr('airline'), value: _dv(details.airline)),
-          // _TripInfoRow(label: context.tr('planeType'), value: _dv(details.planeType)),
+
+          
           _TripInfoRow(label: context.tr('details'), value: _dv(details.details)),
           if (details.imageUrl.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -570,7 +597,7 @@ class _BrowseTripDetailsContent extends StatelessWidget {
   }
 }
 
-// ─── Shared row widgets ───────────────────────────────────────────────────────
+
 
 class _TripLoRow extends StatelessWidget {
   const _TripLoRow({required this.label, required this.items, required this.fallback});

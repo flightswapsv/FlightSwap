@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 class StarryBackground extends StatelessWidget {
   const StarryBackground({super.key, required this.child});
   final Widget child;
@@ -11,9 +12,9 @@ class StarryBackground extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color(0xFF02040A), // Deep dark space background
-            Color(0xFF080F25),
-            Color(0xFF0C1635),
+            AppColors.starryTop,
+            AppColors.starryMid,
+            AppColors.starryBottom,
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -48,7 +49,7 @@ class StarryPainter extends CustomPainter {
       final x = rand.nextDouble() * size.width;
       final y = rand.nextDouble() * size.height;
       final radius = rand.nextDouble() * 1.5;
-      final opacity = rand.nextDouble() * 0.7 + 0.3; // opacity between 0.3 and 1.0
+      final opacity = rand.nextDouble() * 0.7 + 0.3; 
 
       paint.color = Colors.white.withValues(alpha: opacity);
       canvas.drawCircle(Offset(x, y), radius, paint);

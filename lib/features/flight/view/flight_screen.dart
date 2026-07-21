@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/route_names.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_fonts.dart';
@@ -11,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_layout.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/starry_background.dart';
 import '../../auth/data/repositories/auth_repository.dart';
 import '../cubit/flight_cubit.dart';
 import '../cubit/flight_state.dart';
@@ -31,11 +34,13 @@ class FlightScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          FlightCubit(FlightRepository(context.read<AuthRepository>()))
-            ..initialize(),
-      child: const _FlightView(),
+    return StarryBackground(
+      child: BlocProvider(
+        create: (_) =>
+            FlightCubit(FlightRepository(context.read<AuthRepository>()))
+              ..initialize(),
+        child: const _FlightView(),
+      ),
     );
   }
 }
@@ -142,8 +147,8 @@ class _FlightViewState extends State<_FlightView> {
       _flyType = flight.displayFlyType;
       _reportTime = flight.displayReportTime;
       _imagePath = flight.imagePath;
+
       
-      // Update image label to show that an image exists
       if (flight.imagePath != null && flight.imagePath!.isNotEmpty) {
         _imageLabel = context.tr('image');
       } else {
@@ -226,15 +231,15 @@ class _FlightViewState extends State<_FlightView> {
   }
 
   Future<_ImagePreviewAction?> _showImagePreviewDialog(String imagePath) {
-    // Determine if the image path is network-based or local
+
     final bool isNetworkUrl = imagePath.startsWith('http') || imagePath.startsWith('https');
     final String resolvedPath = isNetworkUrl ? imagePath : AppConstants.resolveAssetUrl(imagePath);
+
     
-    // Check if the original path exists locally
     final File localFile = File(imagePath);
     final bool existsLocally = !isNetworkUrl && localFile.existsSync();
+
     
-    // During editing, if it's not local, we treat it as a network image
     final bool treatAsNetwork = isNetworkUrl || (!existsLocally && _editingFlightId != null);
 
     return showDialog<_ImagePreviewAction>(
@@ -400,6 +405,12 @@ class _FlightViewState extends State<_FlightView> {
       flyType: _flyType.trim().isEmpty ? null : _flyType.trim(),
       offerLo: _offerLo,
       askLo: _askLo,
+      offerType: 'flight',
+      askType: 'flight',
+      offerDestination: departure,
+      askDestination: arrival,
+      layoverFrom: _offerLo.isNotEmpty ? _offerLo.first.split(' ').first : null,
+      layoverTo: _askLo.isNotEmpty ? _askLo.first.split(' ').first : null,
     );
 
     final cubit = context.read<FlightCubit>();
@@ -436,6 +447,7 @@ class _FlightViewState extends State<_FlightView> {
       child: BlocBuilder<FlightCubit, FlightState>(
         builder: (context, state) {
           return Scaffold(
+            backgroundColor: Colors.transparent,
             bottomNavigationBar: const AppBottomNavBar(
               currentItem: AppNavItem.flight,
             ),
@@ -477,21 +489,23 @@ class _FlightViewState extends State<_FlightView> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.notifications_none,
-                                  color: Color(0xFF2F6FD8),
-                                  size: 24,
-                                ),
+                          GestureDetector(
+                            onTap: () => context.push(RouteNames.notification),
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.notifications_none,
+                                    color: Color(0xFF2F6FD8),
+                                    size: 24,
+                                  ),
                                 Positioned(
                                   top: 6,
                                   left: 6,
@@ -507,6 +521,7 @@ class _FlightViewState extends State<_FlightView> {
                               ],
                             ),
                           ),
+                          )
                         ],
                       ),
                       const SizedBox(height: 18),
@@ -524,7 +539,8 @@ class _FlightViewState extends State<_FlightView> {
                           children: [
                             if (state.currentTab == FlightTab.mine) ...[
                               GestureDetector(
-                                onTap: () => context.read<FlightCubit>().toggleComposer(),
+                                onTap: () =>
+                                    context.read<FlightCubit>().toggleComposer(),
                                 child: Container(
                                   width: 40,
                                   height: 40,
@@ -532,38 +548,66 @@ class _FlightViewState extends State<_FlightView> {
                                     color: Color(0xFF2F6FD8),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.add, color: Colors.white, size: 24),
+                                  child: const Icon(
+                                    Icons.add,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
                             ],
-                            GestureDetector(
-                              onTap: () => setState(() => _showFilter = !_showFilter),
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: _showFilter ? const Color(0xFF2F6FD8) : Colors.white,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF2F6FD8), width: 1.5),
-                                ),
-                                child: Icon(
-                                  Icons.tune,
-                                  color: _showFilter ? Colors.white : const Color(0xFF2F6FD8),
-                                  size: 22,
+                            // Filter appears on Browse/Saved only — design videos
+                            // for My swap show only (+) + Card ID search.
+                            if (state.currentTab != FlightTab.mine) ...[
+                              GestureDetector(
+                                onTap: () =>
+                                    setState(() => _showFilter = !_showFilter),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: _showFilter
+                                        ? const Color(0xFF2F6FD8)
+                                        : Colors.white,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF2F6FD8),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.tune,
+                                    color: _showFilter
+                                        ? Colors.white
+                                        : const Color(0xFF2F6FD8),
+                                    size: 22,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
+                              const SizedBox(width: 8),
+                            ],
                             Expanded(
                               child: FlightSearchBar(
                                 controller: _searchController,
-                                hintText: context.tr('flightNumber'),
-                                onChanged: (value) =>
-                                    context.read<FlightCubit>().updateQuery(value),
+                                hintText: state.currentTab == FlightTab.mine
+                                    ? 'Card ID'
+                                    : context.tr('flightNumber'),
+                                onChanged: (value) => context
+                                    .read<FlightCubit>()
+                                    .updateQuery(value),
                                 onSearchPressed: () {
                                   FocusScope.of(context).unfocus();
-                                  context.read<FlightCubit>().updateQuery(_searchController.text);
+                                  final q = _searchController.text.trim();
+                                  if (state.currentTab == FlightTab.mine) {
+                                    context
+                                        .read<FlightCubit>()
+                                        .searchByCardId(q);
+                                  } else {
+                                    context
+                                        .read<FlightCubit>()
+                                        .updateQuery(q);
+                                  }
                                 },
                               ),
                             ),
@@ -571,7 +615,9 @@ class _FlightViewState extends State<_FlightView> {
                         ),
                       const SizedBox(height: 16),
 
-                      if (_showFilter && state.currentTab != FlightTab.roster) ...[
+                      if (_showFilter &&
+                          state.currentTab != FlightTab.roster &&
+                          state.currentTab != FlightTab.mine) ...[
                         FlightFilterSection(
                           isDark: isDark,
                           airports: state.airports,
@@ -643,18 +689,9 @@ class _FlightViewState extends State<_FlightView> {
                               setState(() => _flightNumberController.text = value);
                             }
                           },
-                          onPickLegs: () async {
-                            final value = await showLegsDialog(context, initial: _legs);
-                            if (value != null) setState(() => _legs = value);
-                          },
-                          onPickFlyType: () async {
-                            final value = await showFlyTypeDialog(context, initial: _flyType);
-                            if (value != null) setState(() => _flyType = value);
-                          },
-                          onPickReportTime: () async {
-                            final value = await showTimeDialog(context, initial: _reportTime);
-                            if (value != null) setState(() => _reportTime = value);
-                          },
+                          onPickLegs: (val) => setState(() => _legs = val),
+                          onPickFlyType: (val) => setState(() => _flyType = val),
+                          onPickReportTime: (val) => setState(() => _reportTime = val),
                           onPickImage: _onImageFieldTap,
                           onPickDetails: () async {
                             final value = await showDetailsDialog(
@@ -665,70 +702,18 @@ class _FlightViewState extends State<_FlightView> {
                               setState(() => _detailsController.text = value);
                             }
                           },
-                          onPickOfferAirport: () async {
-                            final baseAirports = state.airports.isEmpty
-                                ? const ['JED', 'RUH', 'CDG']
-                                : state.airports;
-                            final offerOptions = buildOfferAirportOptions(baseAirports);
-                            final value = await showAirportDialog(
-                              context,
-                              title: context.tr('offerAirport'),
-                              options: offerOptions,
-                              initial: _offerAirport,
-                              alignment: const Alignment(-0.56, 0.06),
-                            );
-                            if (value != null) setState(() => _offerAirport = value);
-                          },
-                          onPickAskAirport: () async {
-                            final baseAirports = state.airports.isEmpty
-                                ? const ['JED', 'RUH', 'CDG']
-                                : state.airports;
-                            final askOptions = buildAskAirportOptions(baseAirports);
-                            final value = await showAirportDialog(
-                              context,
-                              title: context.tr('askAirport'),
-                              options: askOptions,
-                              initial: _askAirport,
-                              alignment: const Alignment(0.56, 0.06),
-                            );
-                            if (value != null) setState(() => _askAirport = value);
-                          },
-                          onPickOfferDate: () async {
-                            final value = await showFlightDateDialog(
-                              context,
-                              initial: _offerDate,
-                            );
-                            if (value != null) setState(() => _offerDate = value);
-                          },
-                          onPickAskDate: () async {
-                            final value = await showFlightDateDialog(
-                              context,
-                              initial: _askDate,
-                            );
-                            if (value != null) setState(() => _askDate = value);
-                          },
-                          onPickOfferLo: () async {
-                            final value = await showLoDialog(
-                              context,
-                              initialItems: _offerLo,
-                            );
-                            if (value != null) {
-                              setState(() {
-                                _offerLo..clear()..addAll(value);
-                              });
-                            }
-                          },
-                          onPickAskLo: () async {
-                            final value = await showLoDialog(
-                              context,
-                              initialItems: _askLo,
-                            );
-                            if (value != null) {
-                              setState(() {
-                                _askLo..clear()..addAll(value);
-                              });
-                            }
-                          },
+                          onPickOfferAirport: (val) => setState(() => _offerAirport = val),
+                          onPickAskAirport: (val) => setState(() => _askAirport = val),
+                          onPickOfferDate: (val) => setState(() => _offerDate = val),
+                          onPickAskDate: (val) => setState(() => _askDate = val),
+                          onPickOfferLo: (val) => setState(() {
+                            _offerLo.clear();
+                            _offerLo.addAll(val);
+                          }),
+                          onPickAskLo: (val) => setState(() {
+                            _askLo.clear();
+                            _askLo.addAll(val);
+                          }),
                           onCancel: () {
                             _resetComposer();
                             context.read<FlightCubit>().toggleComposer();
@@ -742,7 +727,11 @@ class _FlightViewState extends State<_FlightView> {
                           child: Center(child: CircularProgressIndicator()),
                         ),
                       ] else if (state.currentTab == FlightTab.roster) ...[
-                        const RosterCalendarView(),
+                        RosterCalendarView(
+                          onPublishTrip: (request) {
+                            context.read<FlightCubit>().publishFlight(request);
+                          },
+                        ),
                       ] else ...[
                         ...state.visibleFlights.map(
                           (flight) => Padding(

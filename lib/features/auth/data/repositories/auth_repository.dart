@@ -126,7 +126,7 @@ class AuthRepository {
     await HydratedBloc.storage.delete('session_user');
   }
 
-  // Password Reset
+  
   Future<Map<String, dynamic>> forgotPassword(String email) {
     return _remote.forgotPassword(email);
   }
@@ -161,7 +161,7 @@ class AuthRepository {
     );
   }
 
-  // Biometric
+  
   Future<Map<String, dynamic>> setupBiometricCode({
     required String code,
     required String codeConfirmation,

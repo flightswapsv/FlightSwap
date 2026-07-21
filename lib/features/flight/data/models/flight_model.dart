@@ -27,6 +27,11 @@ class FlightModel extends Equatable {
     this.userId,
     this.userName,
     this.userEmployeeId,
+    this.cardId,
+    this.matchingPercentage,
+    this.willingToFly,
+    this.offerType,
+    this.askType,
   });
 
   final int id;
@@ -52,8 +57,16 @@ class FlightModel extends Equatable {
   final int? userId;
   final String? userName;
   final String? userEmployeeId;
+  final String? cardId;
+  final int? matchingPercentage;
+  final String? willingToFly;
+  final String? offerType;
+  final String? askType;
 
   bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
+  String get displayCardId => cardId?.trim().isNotEmpty == true
+      ? cardId!.trim()
+      : effectiveTripId.toString();
 
   String get departureCode => _normalizeAirportCode(departure, fallback: '---');
   String get arrivalCode => _normalizeAirportCode(arrival, fallback: 'OFF');
@@ -206,6 +219,7 @@ class FlightModel extends Equatable {
         'employee_id',
       ]),
       departure: readString([
+        'offer_destination',
         'departure',
         'from',
         'origin',
@@ -215,6 +229,7 @@ class FlightModel extends Equatable {
         'from_month',
       ]),
       arrival: readString([
+        'ask_destination',
         'arrival',
         'to',
         'destination',
@@ -254,6 +269,17 @@ class FlightModel extends Equatable {
       userId: _toNullableInt(userObj['id']),
       userName: (userObj['name'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
       userEmployeeId: (userObj['employee_id'] ?? userObj['employeeId'] ?? '').toString().trim().let((v) => v.isEmpty ? null : v),
+      cardId: readString(['card_id', 'cardId']).let((v) => v.isEmpty ? null : v),
+      matchingPercentage: _toNullableInt(
+        json['matching_percentage'] ??
+            json['match_percentage'] ??
+            json['matchingPercentage'] ??
+            trip['matching_percentage'] ??
+            trip['match_percentage'],
+      ),
+      willingToFly: readString(['willing_to_fly', 'willingToFly']).let((v) => v.isEmpty ? null : v),
+      offerType: readString(['offer_type', 'offerType', 'swap_type']).let((v) => v.isEmpty ? null : v),
+      askType: readString(['ask_type', 'askType']).let((v) => v.isEmpty ? null : v),
     );
   }
 
@@ -347,6 +373,11 @@ class FlightModel extends Equatable {
       'flight_number',
       'departure',
       'arrival',
+      'offer_destination',
+      'ask_destination',
+      'offer_type',
+      'ask_type',
+      'card_id',
       'date',
       'flight_date',
       'departure_airport',
@@ -496,6 +527,11 @@ class FlightModel extends Equatable {
     userId,
     userName,
     userEmployeeId,
+    cardId,
+    matchingPercentage,
+    willingToFly,
+    offerType,
+    askType,
   ];
 }
 

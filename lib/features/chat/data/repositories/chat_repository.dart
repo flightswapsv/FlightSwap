@@ -1,5 +1,6 @@
 import '../../../auth/data/models/user_model.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../crew/data/crew_user.dart';
 import '../datasources/chat_remote_data_source.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
@@ -38,11 +39,15 @@ class ChatRepository {
     int? conversationId,
     int? recipientId,
     required String message,
+    String messageType = 'text',
+    int? tripId,
   }) async {
     final response = await _remote.sendMessage(
       conversationId: conversationId,
       recipientId: recipientId,
       message: message,
+      messageType: messageType,
+      tripId: tripId,
     );
 
     final data = response['data'];
@@ -55,6 +60,21 @@ class ChatRepository {
 
   Future<void> markConversationRead(int conversationId) {
     return _remote.markConversationRead(conversationId);
+  }
+
+  Future<int> getUnreadCount() async {
+    return _remote.getUnreadCount();
+  }
+
+  Future<List<CrewUser>> searchCrewUsers({
+    String? search,
+    String? status,
+  }) async {
+    final users = await _remote.getUsers(search: search, status: status);
+    return users
+        .map(CrewUser.fromJson)
+        .where((item) => item.user.id > 0 && item.user.id != currentUserId)
+        .toList();
   }
 
   Future<UserModel?> getUser(int userId) async {
