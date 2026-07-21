@@ -92,7 +92,8 @@ class _CrewSwapAppState extends State<CrewSwapApp> {
               builder: (context, child) => StarryBackground(
                 child: Stack(
                   children: [
-                    child ?? const SizedBox.shrink(),
+                    child ??
+                        const ColoredBox(color: AppColors.starryTop),
                     const Positioned(
                       top: 0,
                       left: 0,

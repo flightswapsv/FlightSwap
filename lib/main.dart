@@ -10,6 +10,10 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'core/constants/app_assets.dart';
+import 'core/constants/feature_flags.dart';
+import 'core/storage/in_memory_hydrated_storage.dart';
+import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,12 +30,63 @@ Future<void> main() async {
     return true;
   };
 
-  // Never block app launch on Firebase — a hang here causes iOS white screen.
   unawaited(_initFirebaseSafely());
 
-  HydratedBloc.storage = await _buildStorage();
+  if (kHydratedDiskStorageEnabled) {
+    runApp(const _ImmediateStartupShell());
+    await _initDiskHydratedStorage();
+  } else {
+    HydratedBloc.storage = InMemoryHydratedStorage();
+    debugPrint('Hydrated: using in-memory storage (disk disabled)');
+  }
 
   runApp(const CrewSwapApp());
+}
+
+Future<void> _initDiskHydratedStorage() async {
+  try {
+    HydratedBloc.storage = await _buildStorage().timeout(
+      const Duration(seconds: 8),
+    );
+  } catch (e) {
+    debugPrint('Hydrated disk init failed, falling back to memory: $e');
+    HydratedBloc.storage = InMemoryHydratedStorage();
+  }
+}
+
+class _ImmediateStartupShell extends StatelessWidget {
+  const _ImmediateStartupShell();
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: AppColors.starryTop,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image(
+                image: AssetImage(AppAssets.logo),
+                height: 96,
+                color: Colors.white,
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Flight Swap',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> _initFirebaseSafely() async {
@@ -43,7 +98,6 @@ Future<void> _initFirebaseSafely() async {
     if (kIsWeb) return;
 
     if (Platform.isIOS) {
-      // Avoid awaiting APNs token on startup; it can hang without push capability.
       FirebaseMessaging.instance.onTokenRefresh.listen((token) {
         debugPrint('🔥 FCM Device Token (iOS): $token');
       });
