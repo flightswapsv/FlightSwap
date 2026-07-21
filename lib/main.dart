@@ -29,14 +29,7 @@ Future<void> main() async {
   // Never block app launch on Firebase — a hang here causes iOS white screen.
   unawaited(_initFirebaseSafely());
 
-  try {
-    HydratedBloc.storage = await _buildStorage().timeout(
-      const Duration(seconds: 5),
-    );
-  } catch (e, stack) {
-    debugPrint('🔥 HydratedBloc init error: $e');
-    debugPrintStack(stackTrace: stack);
-  }
+  HydratedBloc.storage = await _buildStorage();
 
   runApp(const CrewSwapApp());
 }
